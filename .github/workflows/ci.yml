@@ -1,0 +1,52 @@
+permissions:
+  contents: read
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test with coverage
+        run: npm test
+
+      - name: Fail if @omega/ scope appears in package files
+        run: |
+          if grep -q "@omega/" package.json package-lock.json; then
+            echo "::error::@omega/ scope is forbidden in package files"
+            exit 1
+          fi
+
+      - name: Fail if a secret-looking string is committed
+        run: |
+          if git ls-files | grep -v '^package-lock.json$' | xargs -r grep -nE 'sk-or-v1-[0-9a-f]{20,}|ghp_[A-Za-z0-9]{30,}|SONAR_TOKEN=[0-9a-f]{40}'; then
+            echo "::error::Secret-looking string found in tracked files"
+            exit 1
+          fi
+
+      - name: SonarQube Cloud scan
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

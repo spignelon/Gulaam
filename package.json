@@ -1,0 +1,32 @@
+{
+  "name": "gulaam",
+  "version": "0.1.0",
+  "description": "Overnight Omega agent crew that hardens test coverage via SonarQube Cloud, Stryker mutation testing, and Tirion.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "license": "MIT",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage",
+    "preflight": "node -e \"console.error('not implemented yet'); process.exit(1)\"",
+    "start": "node -e \"console.error('not implemented yet'); process.exit(1)\"",
+    "start:once": "node -e \"console.error('not implemented yet'); process.exit(1)\"",
+    "demo": "node -e \"console.error('not implemented yet'); process.exit(1)\"",
+    "report": "node -e \"console.error('not implemented yet'); process.exit(1)\""
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "1.9.0",
+    "@future-agi/omega-sdk": "1.9.0",
+    "@future-agi/omega-memory": "1.9.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "tsx": "^4",
+    "typescript": "^5",
+    "vitest": "^3",
+    "@vitest/coverage-v8": "^3"
+  }
+}
