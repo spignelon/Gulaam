@@ -31,3 +31,12 @@
 - r3: files written; permission_fail on `npm install` (network) → run by supervisor.
 - Review: `TS5097` `.ts` import extension in tests/version.test.ts → r4 Tirion fixed (`.js` NodeNext import). Supervisor re-ran `npm ci && typecheck && build && test`: pass, 100 % coverage.
 - CI: all steps green; SonarCloud Code Analysis check `success` on PR and on `main`. Sonar raised no issues (nothing to fix). The SonarCloud project is not readable through the public API (private), so the gate is read from the GitHub check.
+
+## T02 — Types, config, logger, manifest (in progress, branch `task/02-core-types-config-logger`, 5104ff3)
+
+- Tirion session `sess_82982811291e85f5`, `nvidia/nemotron-3.5-super-vl:free`.
+- r1: 18 requests, success. Supervisor check: typecheck pass, 20/20 tests, coverage 88 %.
+- Review sent back: (1) `affordableItems` returned MAX_SAFE_INTEGER on NaN → unlimited spend on a failed quota read; (2) duplicate TARGET_REPO_PATH error; (3) cognitive complexity > 12 in `buildConfigFromEnv` / `validateNumberRanges`; (4) `catch { return {} }` swallowed a corrupt manifest and `recordRestart` wrote `start: ''`; (5) manifest branch coverage 46 %.
+- r2 attempt on local `qwen3:8b` (Ollama): smoke test worked (3 requests, ~40 s/request), but the round and the Ollama server were killed by Claude Code for critical memory pressure on this 16 GiB machine. No files changed. **Local fallback abandoned.**
+- r2 on OpenRouter, 9 requests (all that was left): `incomplete / step_limit`. Fixes 1–4 applied (table-driven parsing, safe `affordableItems`, single error, manifest throws on corrupt/missing). Fix 5 (manifest tests) not done: manifest branch coverage 42.85 %. typecheck pass, 22/22 tests, overall 96.5 % lines.
+- Daily free quota exhausted: `{used: 50, limit: 50, remaining: 0}` at 02:20 IST. Next reset 05:30 IST.
