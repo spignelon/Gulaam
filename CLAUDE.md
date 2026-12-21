@@ -21,7 +21,7 @@
   - Verified in 1.9.0: `defineWorkflow`, `AgentWorkflowRunner`, `toolStep`, `agentStep`, `createWorkflowCheckpointer` (with `FileWorkflowRunStore`), `createRetryingModelProvider` from `@future-agi/omega-core`; `withCallBudget` from `@future-agi/omega-core/testing`.
 - **Coding worker:** headless Tirion (`tirion --prompt …`) run as a supervised child process against `TARGET_REPO_PATH`.
 - **Model:** Tirion uses a funded or local provider chosen with `--build-provider-profile` / `--build-base-model` (there is **no** `--model` flag). `openrouter/free` is a last-resort fallback only (see `plan.md` §4). The short Omega PR-body step uses `OMEGA_MODEL`.
-- **Quality tooling:** `vitest`, `@stryker-mutator/core` + `@stryker-mutator/vitest-runner` (in the target), SonarQube Cloud REST API, GitHub CLI (`gh`).
+- **Quality tooling:** `vitest`, `@stryker-mutator/core` + `@stryker-mutator/vitest-runner` (in the target), SonarQube Cloud REST API, the official SonarScanner for npm (`@sonar/scan`, run through `npx` with an argument array), GitHub CLI (`gh`).
 
 ## 3. Commands
 
@@ -84,7 +84,7 @@ tirion
 - After Tirion writes tests: run Vitest first (fast fail), then `npx stryker run -m "<relativeFile>" --reporters json` in the target (timeouts, no shell).
 - Kill-rate = killed / (killed + survived + timeout). Reject below `MIN_MUTATION_SCORE` (default 70).
 - At most **one** retry per item, passing concrete surviving mutants (line, mutator, original vs mutated) back to Tirion. Still failing → revert all target changes, store a structured record via `src/state/quarantineMemory.ts` (`@future-agi/omega-memory`), mark `QUARANTINED`, never retry it in later cycles.
-- Gatekeeper requires the Sonar PR Quality Gate `OK` **and** zero new Sonar issues on the changed files; otherwise the item is flagged `needs-human`/reverted and reported.
+- Gatekeeper **triggers the Sonar analysis itself** (the fork has no CI): run `@sonar/scan` in the target on the PR branch with the vitest lcov and `sonar.pullrequest.key/branch/base`, wait for the analysis task (`/api/ce/task`) to finish, then require the PR Quality Gate `OK` **and** zero new Sonar issues on the changed files. Otherwise the item is flagged `needs-human`/reverted and reported. `SONAR_TOKEN` comes from the environment only and is never logged.
 
 ### 4.5 SonarQube Cloud standards for Gulaam's own code
 - Cognitive complexity per function `<= 12`; small focused helpers.

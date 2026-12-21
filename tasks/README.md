@@ -40,11 +40,13 @@ Never commit `.env`, tokens or `node_modules/`. Never install from the `@omega/*
 | 07 | [Omega shift workflow](07-shift-workflow.md) | 03–06 | agent | Dec 22 late afternoon | todo |
 | 08 | [CLI, loop, preflight, demo mode](08-cli-loop-preflight-demo.md) | 07 | agent | Dec 22 evening | todo |
 | 09 | [Morning report](09-morning-report.md) | 02, 03 | agent | Dec 22 evening (parallel with 08) | todo |
-| 10 | [Pull-the-plug verification](10-pull-the-plug.md) | 08, 00 | agent + **human** | **Dec 22 ~20:00 gate** | todo |
-| 12 | [Real 6.5 h unattended shift](12-unattended-shift.md) | 10, 09 | **human**, or Claude Code if autopilot `START_SHIFT=yes` (then hands-off) | **start ≤ Dec 22 22:00; absolute latest Dec 23 12:00** | todo |
-| 11 | [README & disclosure](11-readme-disclosure.md) | 08 | agent | during the shift | todo |
-| 13 | [Demo, social & submission](13-demo-submission.md) | 12, 11 | **human** | **submit by Dec 23 18:00** | todo |
+| 10 | [Pull-the-plug verification](10-pull-the-plug.md) | 08, 00 | agent + **human** | **T10 green: Dec 22 ~20:00 (day build) or Dec 23 ~08:00 (overnight build)** | todo |
+| 12 | [Real 6.5 h unattended shift](12-unattended-shift.md) | 10, 09 | **human**, or Claude Code if autopilot `START_SHIFT=yes` (then hands-off) | **start as soon as 09 + 10 are green; absolute latest Dec 23 10:00** | todo |
+| 11 | [README & disclosure](11-readme-disclosure.md) | 08, 10 | agent | during the shift | todo |
+| 13 | [Demo, social & submission](13-demo-submission.md) | 12, 11 | **human** | **submit by Dec 23 21:00** | todo |
 | S1 | [Stretch: review open PRs](S1-stretch-pr-review.md) | 12 running | optional | only if all else is done | todo |
+
+The target times assume a daytime build. For an overnight autopilot build, shift them by the build duration; the **binding gates** are T10 green by Dec 23 ~08:00 and the shift started by Dec 23 10:00 IST.
 
 If a task slips past its target, **cut scope** (see `plan.md` §8), don't push the shift later. A late shift cannot be recovered.
 

@@ -23,18 +23,18 @@ Target: fork of **`Comfy-Org/comfy-typescript-sdk`** (MIT). Work in a directory 
 
 1. **Forking creates a public repo on the user's account, so it needs the user's go-ahead**: ask in an interactive session, or require `FORK_TARGET: yes` in the autopilot kickoff (otherwise log to `tasks/BLOCKED.md` and stop this task). Then:
    `gh repo fork Comfy-Org/comfy-typescript-sdk --clone --fork-name gulaam-target`
-   Record `TARGET_GITHUB_REPO=<user>/gulaam-target` and the absolute clone path as `TARGET_REPO_PATH`.
+   Clone next to this repo as `../gulaam-target`. Record `TARGET_GITHUB_REPO=<user>/gulaam-target` and the absolute clone path as `TARGET_REPO_PATH`.
 2. Verify the remotes: `origin` must be the user's fork, `upstream` the Comfy-Org repo. **Never push to or open PRs on `upstream`.** Optionally `gh repo set-default <user>/gulaam-target`.
-3. `npm ci && npx vitest run` — it must pass; record the duration (target < 5 s). If the target needs network, secrets or services to pass, stop and ask the user.
-4. `npx vitest run --coverage` — list files under ~80% line coverage. **Checkpoint:** if fewer than 6 non-generated files qualify, stop and tell the user; do not silently pick another repo.
+3. `npm ci && npx vitest run` — it must pass; record the duration (target < 5 s). If the target needs network, secrets or services to pass, stop (ask if interactive; otherwise log to `tasks/BLOCKED.md`).
+4. `npx vitest run --coverage` — list files under ~80% line coverage. **Checkpoint:** if fewer than 6 non-generated files qualify, stop (tell the user, or log to `tasks/BLOCKED.md` if unattended); do not silently pick another repo.
 5. Find generated or vendored files (the repo has an `openapi-ts` generate script and a spec-drift check). Produce a glob list for `TARGET_EXCLUDE_GLOBS`.
-6. Install `@stryker-mutator/core` and `@stryker-mutator/vitest-runner` in the **fork**, add a minimal `stryker.config.json`, commit it on the fork's `main`, and confirm `npx stryker run -m "src/<one-low-coverage-file>.ts"` completes; record the duration. If one file takes more than ~2 minutes, report that to the user (it changes the cycle plan).
-7. SonarQube Cloud: import the fork, run a baseline scan on `main` with coverage (CI-based analysis; ask the user for the org, project key and to add `SONAR_TOKEN` as a secret on the fork). Confirm coverage and issues are visible via the API.
+6. Install `@stryker-mutator/core` and `@stryker-mutator/vitest-runner` in the **fork**, add a minimal `stryker.config.json`, commit it on the fork's `main` and push to `origin` (our fork) only, and confirm `npx stryker run -m "src/<one-low-coverage-file>.ts"` completes; record the duration. If one file takes more than ~2 minutes, report that (user, or `tasks/HANDOVER.md` if unattended); it changes the cycle plan.
+7. SonarQube Cloud: using the org and target project key from the kickoff (`SONAR_ORG`, `SONAR_TARGET_PROJECT_KEY`) and `SONAR_TOKEN` from the environment, run a baseline scan of the fork's `main` **locally** with `npx @sonar/scan` and the vitest lcov (no GitHub Actions or secrets on the fork). If the project must be created in the SonarQube Cloud UI first and doesn't exist, log it to `tasks/BLOCKED.md`. Confirm coverage and issues are visible via the API.
 8. Leave the working tree clean and report: fork URL, clone path, test duration, coverage gaps (top 10 files), exclude globs, Stryker duration, Sonar project key.
 
 ## Acceptance
 - [ ] Part A boxes confirmed by the user, with the Tirion provider profile and base model stated
-- [ ] Part B steps 1–8 completed with real output pasted into the PR or a message to the user
+- [ ] Part B steps 1–8 completed with real output recorded in `docs/BUILD_LOG.md` and reported to the user (or `tasks/HANDOVER.md` if unattended)
 - [ ] No write, push or PR has been made to anything under `Comfy-Org/`
 
 ## Rules

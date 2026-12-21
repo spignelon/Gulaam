@@ -1,7 +1,7 @@
 # 11 — README & tool disclosure
 
 - **Status:** todo
-- **Depends on:** 08 (write it while the shift runs)
+- **Depends on:** 08, 10 (write it while the shift runs)
 - **Branch:** `task/11-readme-disclosure`
 - **Plan reference:** plan.md §1; hackathon submission item 1
 
