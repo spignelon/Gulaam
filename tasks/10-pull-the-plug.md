@@ -6,7 +6,7 @@
 - **Plan reference:** plan.md §1, §7; CLAUDE.md §1 rule 4, §4.3
 
 ## Goal
-Reproducible proof that `kill -9` mid-item loses no finished work and duplicates nothing. **This is the Dec 22 ~20:00 IST gate: if it fails, cut features, not the test.**
+Reproducible proof that `kill -9` mid-item loses no finished work and duplicates nothing. **This is the gate for starting the shift (Dec 22 ~20:00 IST for a daytime build; Dec 23 ~08:00 IST for an overnight build): if it fails, cut features, not the test.**
 
 ## Deliverables
 - `scripts/pull-the-plug.sh` (shellcheck-clean, `set -euo pipefail`): starts a multi-item run, waits until item 1 is complete and item 2 is mid-pipeline, `kill -9`, restarts, and asserts:

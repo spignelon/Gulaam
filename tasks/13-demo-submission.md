@@ -3,7 +3,7 @@
 - **Status:** todo
 - **Depends on:** 12, 11
 - **Who:** the user.
-- **Clock:** submit by **Dec 23, 18:00 IST** (deadline 23:59 IST; the gap is slack, not feature time)
+- **Clock:** submit by **Dec 23, 21:00 IST** (deadline 23:59 IST; the gap is slack, not feature time)
 
 ## Checklist
 - [ ] Demo video **≤ 3:00**: what/why (15 s) → Tirion building + Sonar PR history with an issue found and fixed (35 s) → `npm run demo` with `kill -9` and resume (60 s) → real 6.5 h log, PRs, green gate (35 s) → Morning Report incl. quarantines (35 s)

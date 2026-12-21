@@ -46,6 +46,7 @@ v2 changes (from a mock-judge audit): realistic quota math, Tirion-as-executor f
    - **Setup is done by Claude Code** (T00 Part B): fork, clone, verify tests and coverage, find generated files to exclude, install Stryker. Setting up a target is not Gulaam's code, so this does not conflict with "Tirion builds Gulaam".
    - **Safety rule:** on a fork, `gh pr create` defaults to the *upstream* repo. Gulaam must **never** open PRs, push, or comment on `Comfy-Org/*`. Every `gh`/git write names `--repo $TARGET_GITHUB_REPO` explicitly, and `githubClient` refuses to run if `TARGET_GITHUB_REPO` equals the upstream or isn't owned by us (`TARGET_UPSTREAM`).
    - **Coverage precondition:** the repo already has many tests. If `vitest run --coverage` shows too few files under ~80% to feed a 6.5 h shift (preflight needs >= 6 candidates), Claude Code stops (asks the user, or in an unattended session writes `tasks/BLOCKED.md`) rather than switching targets silently.
+   - **Sonar analysis of the target is triggered by Gulaam, not by GitHub Actions** (forks have Actions disabled by default, and we don't want secrets on the fork). The baseline scan and every PR scan run the SonarQube scanner locally with `SONAR_TOKEN` from the environment.
    - **Generated code** (the repo has an `openapi-ts` generation step) is excluded from the Scout queue via `TARGET_EXCLUDE_GLOBS`.
    - Keep the upstream `LICENSE`; the README credits the upstream project.
 3. **`fixtures/demo-target/`** (inside Gulaam): a tiny TS + Vitest package with deliberately under-tested modules. `npm run demo` runs the **real** pipeline (real Tirion, real Vitest, real Stryker) against it in **local mode** (local branches/commits, no push, no PR, no Sonar polling on the target). This lets a judge reproduce the pull-the-plug test without our fork, GitHub write access or a target Sonar project. It is a reproducibility aid, not a substitute for the real run, and is labelled as such.
@@ -61,7 +62,7 @@ v2 changes (from a mock-judge audit): realistic quota math, Tirion-as-executor f
 2. **Cap every Tirion call** with `--max-model-requests $TIRION_MAX_MODEL_REQUESTS` (default 40) and `--timeout`. Worst case per item = 2 invocations (initial + one mutant retry) = 80 requests + 1 Omega LLM call.
 3. **Derive the item budget from the daily cap:** `maxItems = floor(DAILY_REQUEST_CAP × 0.8 / (2 × TIRION_MAX_MODEL_REQUESTS + 2))`. With 1,000 RPD → 9 items. Pace: `CYCLE_INTERVAL_MINUTES=30`, `MAX_ITEMS_PER_CYCLE=1`, `SHIFT_DURATION_HOURS=6.5` → up to 13 cycles; the guard stops starting items when the budget is gone and the shift keeps running (heartbeat + Scout rescans + report) until the clock ends.
 4. **`npm run preflight` refuses to start the 6-hour shift** unless: `tirion auth status` OK, Omega packages installed, `gh auth status` OK, Sonar token valid, target repo clean, and the budget math gives ≥ 6 items.
-5. **Building burns the same quota.** Tirion build rounds (and README work during the shift) draw from the daily request cap the shift needs. Use a **separate Tirion provider profile or key for building**, or keep a reserve of `maxItems × 82` requests; the supervisor tracks `usage` from each result and stops building before breaching the reserve (`tasks/AUTOPILOT.md`).
+5. **Developing Gulaam burns the same quota.** Tirion development rounds (and README work during the shift) draw from the daily request cap the shift needs. Use a **separate Tirion provider profile or key for development (the "dev profile")**, or keep a reserve of `maxItems × 82` requests; the supervisor tracks `usage` from each result and stops building before breaching the reserve (`tasks/AUTOPILOT.md`).
 6. **Deterministic work uses zero LLM calls** (Sonar/GitHub REST, git, Vitest, Stryker, parsing, report). The only Omega LLM call per item is the short PR-body/review summary, with a template fallback if refused or rate-limited.
 7. **Backoff:** Tirion exit `75` (provider connection lost) → retry after 30 s / 60 s / 120 s, max 3, then defer the item to the next cycle. HTTP 429 handled by Omega's retrying provider. Wrap the physical provider with `withCallBudget` (import from `@future-agi/omega-core/testing`) **before** `createRetryingModelProvider`; the reverse order throws at construction.
 
@@ -83,7 +84,9 @@ v2 changes (from a mock-judge audit): realistic quota math, Tirion-as-executor f
         │         surviving mutants back to TestForge once; second failure → revert + QUARANTINE. → MUTATION_VERIFIED
         ▼
  4. GATEKEEPER   (deterministic + one short LLM step) commit, push, draft PR (PR body summarises killed
-                   mutants, coverage delta, Tirion session id); poll Sonar PR gate AND require 0 new issues.
+                   mutants, coverage delta, Tirion session id); **runs the SonarQube scanner itself** on the PR
+                   branch (`@sonar/scan` via `npx`, args array, with the vitest lcov and `sonar.pullrequest.*`),
+                   waits for the analysis task (`/api/ce/task`), then reads the PR gate AND requires 0 new issues.
                    OK → SONAR_VERIFIED. ERROR → revert/flag `needs-human`, record in report.
 ```
 Stages per item: `QUEUED → BRANCH_READY → TESTS_WRITTEN → MUTATION_VERIFIED → PR_SYNCED → SONAR_VERIFIED`, terminal `QUARANTINED`.
@@ -106,7 +109,9 @@ Gulaam/
 ├── CLAUDE.md  plan.md  README.md  LICENSE  .env.example  .gitignore
 ├── package.json  tsconfig.json  vitest.config.ts  sonar-project.properties
 ├── .github/workflows/ci.yml            # typecheck, tests+coverage, secret/@omega grep, Sonar scan
-├── tasks/                              # task board (agents work from here)
+├── tasks/                              # task board + AUTOPILOT.md (agents work from here)
+├── docs/                               # BUILD_LOG.md (Tirion rounds), submission-drafts.md
+├── .build/                             # raw Tirion result files (gitignored)
 ├── fixtures/demo-target/               # tiny real TS+Vitest target for `npm run demo`
 ├── scripts/pull-the-plug.sh
 ├── src/
@@ -129,11 +134,11 @@ Gulaam/
 | **Now → Dec 22 morning** | T00 Part A (human): tooling, funded model. T00 Part B (Claude Code): target fork, Sonar on target. T01: scaffold + CI + Sonar gate green. The build can run unattended under `tasks/AUTOPILOT.md` (Claude Code supervises, Tirion builds) once the pre-sleep checklist is done. |
 | Dec 22 day | T02–T07 via Tirion, one PR each. Merge only when CI + Sonar are green. |
 | Dec 22 late afternoon | T08 (CLI/loop/demo mode), T09 (report). |
-| **Dec 22 ~20:00 gate** | T10 pull-the-plug passes on `--demo` and on the real target. If not, cut features, don't slip. |
-| **Dec 22 night → start the real shift** | T12: `npm run preflight` then start. Target start ≤ 22:00 so it ends ≈ 04:30. |
-| **ABSOLUTE LATEST START: Dec 23, 12:00 IST** | A 6.5 h run starting later leaves under 5 h for log commit, video, posts, submission. If the first attempt dies, a second full run must start by this time. |
+| **Gate: T10 green** | T10 pull-the-plug passes on `--demo` and on the real target. Daytime build: by **Dec 22 ~20:00**. Overnight build: by **Dec 23 ~08:00**, so preflight and the start fit before the 10:00 cutoff. If not green, cut features, don't slip. |
+| **Start the real shift as soon as T09 + T10 are green** | T12: `npm run preflight` then start. Ideal: Dec 22 evening/night (ends ≈ 04:30 and leaves a full day for the demo). |
+| **ABSOLUTE LATEST START: Dec 23, 10:00 IST** | A 10:00 start ends 16:30, leaving ~7.5 h for log commit, video, posts and submission. Later than that is too risky. If the first attempt dies, a second full run must also start by this time. |
 | Dec 23 morning–afternoon | Commit `runs/`, README (T11), demo video (≤ 3 min), social posts, feedback form. |
-| **Submit by Dec 23, 18:00 IST** (5.9 h of slack) | Deadline is 23:59; do not use the slack for features. |
+| **Submit by Dec 23, 21:00 IST** (3 h of slack) | Deadline is 23:59; do not use the slack for features. Even in the worst case (10:00 start) the shift ends 16:30, then log commit, demo and submission fit before 21:00. |
 
 **Demo outline (≤ 3:00):** 0:00 what/why (15 s) → Tirion building Gulaam + Sonar PR history with an issue found and fixed (35 s) → `npm run demo`: real pipeline, `kill -9` mid-item, restart, "skipped (checkpoint)", zero duplicates (60 s) → the real 6.5 h log with timestamps + PRs + green Sonar gate (35 s) → Morning Report walkthrough, quarantine section (35 s).
 
