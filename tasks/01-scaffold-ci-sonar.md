@@ -1,6 +1,6 @@
 # 01 — Scaffold + CI + SonarQube gate
 
-- **Status:** todo
+- **Status:** in-progress
 - **Depends on:** —
 - **Branch:** `task/01-scaffold-ci-sonar`
 - **Plan reference:** plan.md §1, §6; CLAUDE.md §2, §3, §4.5
