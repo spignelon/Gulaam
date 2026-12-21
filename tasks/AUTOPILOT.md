@@ -42,7 +42,7 @@ Autopilot **never**:
 
 ## Per-task loop
 
-For each task from the board whose dependencies are `done` (human tasks are skipped and logged to `tasks/BLOCKED.md`):
+For each task from the board whose dependencies are `done` (do a mixed task's agent parts; its human parts go to `tasks/BLOCKED.md`; purely human tasks are skipped and logged there):
 
 1. **Brief.** Read `CLAUDE.md`, `plan.md`, the task file. Write a Tirion brief containing: the task file path, the exact deliverables and acceptance criteria, relevant code already merged, the Omega/Tirion API facts that must be verified from installed types (not guessed), the Sonar rules in `CLAUDE.md` §4.5, and the "do not touch" list.
 2. **Branch.** `git switch main && git pull && git switch -c task/<NN>-<slug>`; set the task `Status: in-progress` in the first commit.
@@ -81,9 +81,9 @@ For each task from the board whose dependencies are `done` (human tasks are skip
 
 Gates: T09 and T10 merged and green; `npm run preflight` passes with budget for >= 6 items; target clean; test artifacts cleared; `RUN_MODE=real`; local time <= **Dec 23, 12:00 IST** (earlier is much better, target <= Dec 22 22:00).
 
-1. Start in tmux under `systemd-inhibit`: `tmux new -d -s gulaam 'systemd-inhibit --what=sleep npm run start'`.
-2. Record the start time and PID in `tasks/BLOCKED.md`-style notes (not in the log).
-3. **Hands off for 6.5 hours.** Claude Code may only observe read-only (`tail`, `cat`, `tmux capture-pane`, Sonar/GitHub reads). It must not send keys, answer prompts, edit files in the repo or target, restart anything, or run `npm` in that directory.
+1. Clone Gulaam to a **dedicated directory** (`../gulaam-shift`) at a pinned commit on `main`, `npm ci`, then start there in tmux under `systemd-inhibit`: `tmux new -d -s gulaam 'cd ../gulaam-shift && systemd-inhibit --what=sleep npm run start'`.
+2. Record the start time, PID and pinned SHA in `tasks/HANDOVER.md` (not in the shift's log).
+3. **Hands off for 6.5 hours.** Claude Code may only observe read-only (`tail`, `cat`, `tmux capture-pane`, Sonar/GitHub reads). It must not send keys, answer prompts, edit anything in `../gulaam-shift` or the target repo, restart anything, or run `npm` there. Work in the *main* checkout (T11 README, docs, drafts) continues as normal, but any Tirion use then must use the **build** profile so it cannot consume the shift's quota.
 4. If the process dies before the end: do **not** quietly restart. Record the time and `tmux`/log evidence, stop, and leave the decision to the user. (A restart is a pull-the-plug event that the manifest records; whether the run still counts as continuous is the user's call. If it's before the latest-start time, a clean full re-run may be the better choice.)
 5. When it ends: verify log span >= 6 h and the manifest hash, scrub secrets from `runs/`, commit `runs/` through a PR (T12 checklist), and confirm the Sonar gate is still green.
 

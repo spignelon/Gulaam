@@ -13,7 +13,7 @@ Never claim Tirion wrote something it did not. If Claude hand-writes anything, s
 
 ## Workflow
 
-1. Pick the lowest-numbered `todo` task whose dependencies are `done`. Stop and ask on **human** tasks.
+1. Pick the lowest-numbered `todo` task whose dependencies are `done`. Do the agent parts; for **human** parts, ask (interactive) or log to `tasks/BLOCKED.md` (unattended) and continue with what is possible.
 2. Read `CLAUDE.md`, `plan.md` and the task file completely.
 3. `git switch main && git pull && git switch -c task/<NN>-<slug>`. First commit sets `Status: in-progress`.
 4. Implement only the **Deliverables**. Extra ideas go in the PR description.
@@ -41,7 +41,7 @@ Never commit `.env`, tokens or `node_modules/`. Never install from the `@omega/*
 | 08 | [CLI, loop, preflight, demo mode](08-cli-loop-preflight-demo.md) | 07 | agent | Dec 22 evening | todo |
 | 09 | [Morning report](09-morning-report.md) | 02, 03 | agent | Dec 22 evening (parallel with 08) | todo |
 | 10 | [Pull-the-plug verification](10-pull-the-plug.md) | 08, 00 | agent + **human** | **Dec 22 ~20:00 gate** | todo |
-| 12 | [Real 6.5 h unattended shift](12-unattended-shift.md) | 10, 09 | **human** | **start ≤ Dec 22 22:00; absolute latest Dec 23 12:00** | todo |
+| 12 | [Real 6.5 h unattended shift](12-unattended-shift.md) | 10, 09 | **human**, or Claude Code if autopilot `START_SHIFT=yes` (then hands-off) | **start ≤ Dec 22 22:00; absolute latest Dec 23 12:00** | todo |
 | 11 | [README & disclosure](11-readme-disclosure.md) | 08 | agent | during the shift | todo |
 | 13 | [Demo, social & submission](13-demo-submission.md) | 12, 11 | **human** | **submit by Dec 23 18:00** | todo |
 | S1 | [Stretch: review open PRs](S1-stretch-pr-review.md) | 12 running | optional | only if all else is done | todo |

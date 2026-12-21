@@ -2,7 +2,9 @@
 
 - **Status:** todo
 - **Depends on:** 10, 09
-- **Who:** the user.
+- **Who:** the user, **or** Claude Code when the autopilot kickoff has `START_SHIFT: yes` (then Claude may only start it and afterwards observe read-only; see `AUTOPILOT.md`).
+- **Run from a dedicated checkout.** Clone Gulaam to a separate directory (for example `../gulaam-shift`) at a pinned commit on `main`, `npm ci`, and run the shift **there**. Never `git pull`, switch branches or edit anything in that directory during the run. This is what lets README/docs work (T11) and other merges continue in the main checkout while the shift stays untouched. The manifest records the pinned SHA. Afterwards copy/commit `runs/` from the shift checkout into the main repo via a PR.
+- **Quota during the shift:** README/doc work and any Tirion use during the 6.5 h must use the **build** profile, never the shift's, so it cannot eat the shift's budget.
 - **Clock:** start **≤ Dec 22, 22:00 IST**. **Absolute latest start: Dec 23, 12:00 IST.** If the first run dies, a second full run must also start by then. A late run cannot be recovered.
 - **Plan reference:** plan.md §4, §7
 
@@ -10,9 +12,9 @@
 One genuine, uninterrupted 6+ hour run with a timestamped log, real PRs, and a Morning Report.
 
 ## Checklist
-- [ ] Clear test artifacts (`runs/omega`, `runs/items`, `runs/effects.jsonl`, `runs/pull-the-plug`, old logs); target clean; `RUN_MODE=real`
+- [ ] Copy `.env` into the dedicated checkout (never commit it). Clear test artifacts (`runs/omega`, `runs/items`, `runs/effects.jsonl`, `runs/pull-the-plug`, old logs); target clean; `RUN_MODE=real`
 - [ ] `npm run preflight` passes (it must show budget for >= 6 items)
-- [ ] Start in tmux with sleep inhibited: `tmux new -s gulaam`, then `systemd-inhibit --what=sleep npm run start`
+- [ ] Start in tmux with sleep inhibited, from the dedicated checkout: `tmux new -d -s gulaam 'cd ../gulaam-shift && systemd-inhibit --what=sleep npm run start'`
 - [ ] Power and network stable (plugged in, no suspend, no VPN flaps)
 - [ ] **Do not touch it** for the whole run. Answering anything counts as touching
 - [ ] Afterwards: check log span >= 6 h, `runs/shift-manifest.json` (end time, log hash), the PRs and the report
