@@ -2,7 +2,7 @@
 
 - **Status:** todo
 - **Depends on:** —
-- **Who:** two parts. **Part A is the user's** (accounts, billing, installs). **Part B is Claude Code's** (fork and verify the target). Claude Code must not attempt Part A and must stop at Part B's checkpoints if a precondition fails.
+- **Who:** two parts. **Part A is the user's** (accounts, billing, installs) and is the pre-sleep checklist in `AUTOPILOT.md`. **Part B is Claude Code's** (fork and verify the target). Claude Code must not attempt Part A and must stop at Part B's checkpoints if a precondition fails. Where a step says "stop and ask", an unattended session writes `tasks/BLOCKED.md` instead.
 - **Plan reference:** plan.md §3, §4
 
 ## Goal
@@ -21,7 +21,7 @@ The machine, the model quota and the target codebase are ready so nothing blocks
 ## Part B — Claude Code (target repo setup)
 Target: fork of **`Comfy-Org/comfy-typescript-sdk`** (MIT). Work in a directory next to this repo, **not inside it**. Do each step and report the actual output; do not assume.
 
-1. **Confirm with the user before forking** (it creates a public repo on their account), then:
+1. **Forking creates a public repo on the user's account, so it needs the user's go-ahead**: ask in an interactive session, or require `FORK_TARGET: yes` in the autopilot kickoff (otherwise log to `tasks/BLOCKED.md` and stop this task). Then:
    `gh repo fork Comfy-Org/comfy-typescript-sdk --clone --fork-name gulaam-target`
    Record `TARGET_GITHUB_REPO=<user>/gulaam-target` and the absolute clone path as `TARGET_REPO_PATH`.
 2. Verify the remotes: `origin` must be the user's fork, `upstream` the Comfy-Org repo. **Never push to or open PRs on `upstream`.** Optionally `gh repo set-default <user>/gulaam-target`.
