@@ -21,9 +21,9 @@ Everything else is bootstrapped by autopilot (next section). These need *you*, o
 
 - [ ] **Model credentials**, exported in the shell that launches Claude Code (never pasted into chat, never committed):
   - `TIRION_DEV_KEY`: API key for the provider used while **developing** Gulaam
-  - `TIRION_SHIFT_KEY`: API key for the provider used by the **real shift** (a second key or account so the two budgets are separate; the same key works but then the reserve rule below is all that protects the shift)
+  - `TIRION_SHIFT_KEY`: API key for the provider used by the **real shift**. On one OpenRouter account, extra keys do **not** add quota; the same key can serve all three variables
   - `OPENROUTER_API_KEY`: for Omega's one-line PR-body step (can be the same OpenRouter key; the volume is tiny)
-  - A funded OpenRouter account (>= $10 lifetime credit, 1,000 requests/day) or another provider Tirion supports. `openrouter/free` at 50/day will not survive
+  - **Free models are allowed.** On a free OpenRouter account the cap is 50 requests/day (1,000 at ~9+ credits purchased) and `openrouter/free` is a random model, so pick a specific `:free` id as `BASE_MODEL`. Autopilot reads the real remaining quota from `GET /api/v1/key`. Never create extra accounts or keys to get around limits
 - [ ] **SonarQube Cloud**: an account (sign in with GitHub, which also imports your org), the organization key (`SONAR_ORG`), and a token exported as `SONAR_TOKEN`
 - [ ] **Claude Code runs without approval prompts** (for example auto mode with sensible allow rules) and has access to the sibling directories `../gulaam-target` and `../gulaam-shift`. Otherwise it stalls on the first prompt
 - [ ] **The machine stays awake, plugged in and online** until the shift ends (run Claude Code under `systemd-inhibit --what=sleep`, or equivalent)
@@ -39,11 +39,11 @@ Record every step and its output in `docs/BUILD_LOG.md`. Anything that fails goe
 2. **Install Tirion.** Download the installer to a file first, **read it fully**, and only run it if it does what the docs say (installs the `tirion` binary, no surprises). Then `tirion --version` and `tirion doctor`. If it asks for an interactive login that can't be avoided, log to `BLOCKED.md`.
 3. **Install Omega.** `npm i -g @future-agi/omega` (use a user-writable npm prefix if global installs need root; never `sudo`). `omega --version`. Never install anything from the `@omega/*` scope. Run `omega setup` only if it can be done non-interactively; otherwise skip it, because Gulaam depends on the `@future-agi/omega-*` libraries, not on the CLI being configured.
 4. **Check the rest:** `node -v` (>= 22.18; note if it differs from CI's Node 22), `gh auth status`, `git`, `tmux`, `jq`, `systemd-inhibit`. Install missing ones only through the system package manager if it works without `sudo`; otherwise `BLOCKED.md`.
-5. **Configure Tirion providers without storing keys on disk.** From `tirion providers list` and https://www.tirioncode.com/docs/providers/ find the correct `service` identifier, then write two profiles (`dev` and `shift`) into `$TIRION_HOME/config/user-settings.toml` whose authentication is `source = "environment"` pointing at `TIRION_DEV_KEY` / `TIRION_SHIFT_KEY`. Verify with `tirion auth status` (it never prints key values) and a real headless smoke test: `tirion --cd <empty dir> --prompt "say hi" --format result-json --prompt-permission-mode fail-on-ask --build-provider-profile dev`. Use profile `dev` for development and put `shift` in `.env` as `TIRION_PROVIDER_PROFILE`. The model for both comes from the kickoff's `BASE_MODEL` (pass it as `--build-base-model` and set `TIRION_BASE_MODEL` in `.env`). **Never fall back to `openrouter/free` or any `:free` model unless `BASE_MODEL` says so**; if `BASE_MODEL` is missing or the smoke test shows the model can't use tools, stop and write `BLOCKED.md`.
+5. **Configure Tirion providers without storing keys on disk.** From `tirion providers list` and https://www.tirioncode.com/docs/providers/ find the correct `service` identifier, then write two profiles (`dev` and `shift`) into `$TIRION_HOME/config/user-settings.toml` whose authentication is `source = "environment"` pointing at `TIRION_DEV_KEY` / `TIRION_SHIFT_KEY`. Verify with `tirion auth status` (it never prints key values) and a real headless smoke test: `tirion --cd <empty dir> --prompt "say hi" --format result-json --prompt-permission-mode fail-on-ask --build-provider-profile dev`. Use profile `dev` for development and put `shift` in `.env` as `TIRION_PROVIDER_PROFILE`. The model comes from the kickoff: `DEV_SERVICE`/`DEV_BASE_MODEL` for the `dev` profile and `BASE_MODEL` for the `shift` profile (pass as `--build-base-model`, set `TIRION_BASE_MODEL` in `.env`). Free models are fine, but **do not silently switch model or provider**; if a model is missing or the smoke test shows it can't call tools, stop and write `BLOCKED.md`.
 6. **Create `.env` files.** In the main checkout, `.env` holds only non-secret values (profiles, org, project keys, paths, `TARGET_UPSTREAM`). The shift's `.env` in `../gulaam-shift` is created with `umask 077` and also receives the secrets copied from the environment (`TIRION_SHIFT_KEY`, `OPENROUTER_API_KEY`, `SONAR_TOKEN`), because a tmux session started from an already-running tmux server does **not** inherit your exported variables. Verify `git check-ignore .env` **before** writing any secret, never print the file, and never commit it.
 7. **SonarQube Cloud projects.** With `SONAR_TOKEN` and `SONAR_ORG`, try to create the `Gulaam` and `gulaam-target` projects through the SonarQube Cloud API (manual projects; analysis is run by the scanner and CI, so no GitHub import is needed). If the API refuses, log to `BLOCKED.md` with the exact error.
 8. **Repo setup** (each only if authorized): make `Gulaam` public (`MAKE_REPO_PUBLIC`), set the `SONAR_TOKEN` Actions secret on `Gulaam` from the environment (`SET_SECRETS`), star `future-agi/omega` (`STAR_OMEGA`).
-9. **Budget check.** Compute `maxItems` from `SHIFT_DAILY_REQUEST_CAP` (kickoff). If it's under 6, stop and put it in `BLOCKED.md`; the shift can't qualify on that quota.
+9. **Quota check.** If the service is OpenRouter, call `GET https://openrouter.ai/api/v1/key` and read `free_model_daily_requests {used, limit, remaining}` (never print the key). Compute `maxItems` per `plan.md` §4. If `maxItems < 1` for the shift, stop and write `BLOCKED.md`. If `< 6`, **continue but warn** in `HANDOVER.md`: the shift still meets the 6-hour rule but will do fewer items. Do the same check for the dev profile; if dev quota is a few dozen requests, say plainly in `HANDOVER.md` that the build will stall on quota (see the dev-quota rule in the loop).
 
 Only after bootstrap passes does the per-task loop start. Bootstrap replaces T00 Part A and the human steps of T01 where authorized.
 
@@ -94,14 +94,15 @@ For each task from the board whose dependencies are `done` (do a mixed task's ag
 ## Stop conditions
 
 - **3 failed rounds** on one task → mark `blocked` in `tasks/BLOCKED.md` with the evidence (exact failing output, what was tried). Continue with any task that does not depend on it; if none, stop.
-- Tirion unreachable or the model quota/reserve exhausted → stop building, write the state to `tasks/BLOCKED.md`.
+- **Dev quota:** before every Tirion round read the remaining quota. If it is below the round's worst case (`--max-model-requests`), wait for the reset (05:30 IST for OpenRouter) when the clock gates below still allow it, with a heartbeat note in `docs/BUILD_LOG.md`; otherwise stop and write the state to `tasks/BLOCKED.md` and `HANDOVER.md`. **Never hand-write code to compensate for lack of quota, and never create extra accounts or keys.** In free-tight mode use `--max-model-requests` 15–25 for dev rounds and prefer the smallest task slice that makes progress.
+- Tirion unreachable → stop building, write the state to `tasks/BLOCKED.md`.
 - Any authorization marked `no` is needed → write to `BLOCKED.md`, continue where possible.
 - A Sonar failure that only a gate/rule change could fix → stop; do not touch the gate.
 - Clock gates (IST): T10 (pull-the-plug) must pass by **Dec 22 ~20:00** for a daytime build, or by **Dec 23 ~08:00** if the build runs overnight. If it doesn't, stop adding features, cut to the minimum in plan.md §8, and report. Never delay the shift start past **Dec 23, 10:00 IST** to finish features.
 
 ## T12 — the real shift (only if `START_SHIFT=yes`)
 
-Gates: T09 and T10 merged and green; `npm run preflight` passes with budget for >= 6 items; target clean; test artifacts cleared; `RUN_MODE=real`; local time <= **Dec 23, 10:00 IST** (earlier is much better; start as soon as the gates are green).
+Gates: T09 and T10 merged and green; `npm run preflight` passes (budget for at least 1 item; warn below 6); target clean; test artifacts cleared; `RUN_MODE=real`; local time <= **Dec 23, 10:00 IST** (earlier is much better; start as soon as the gates are green).
 
 1. Clone Gulaam to a **dedicated directory** (`../gulaam-shift`) at a pinned commit on `main`, `npm ci`, then start there in tmux under `systemd-inhibit`: `tmux new -d -s gulaam 'cd ../gulaam-shift && systemd-inhibit --what=sleep npm run start'`.
 2. Record the start time, PID and pinned SHA in `tasks/HANDOVER.md` (not in the shift's log).
@@ -136,12 +137,15 @@ MERGE_PRS: yes            # merge Gulaam PRs with merge commits once CI and the 
 START_SHIFT: yes          # start the real 6.5h shift once T09/T10 are green and preflight passes
 
 VALUES:
-BASE_MODEL: <OpenRouter model id for Tirion: a paid model with tool calling, chosen by the key's owner>
+BASE_MODEL: <model id for the SHIFT, free allowed; prefer a specific ":free" OpenRouter id that supports tool calling>
+DEV_SERVICE: <provider for developing Gulaam; default openrouter. If OpenRouter-free (50/day) is all you have, use another provider's own free tier or a local model here>
+DEV_BASE_MODEL: <model id for development>
+QUOTA_MODE: auto          # auto = read the live OpenRouter counter; static = use SHIFT_DAILY_REQUEST_CAP
 SONAR_ORG: <your SonarQube Cloud organization key>
 SONAR_GULAAM_PROJECT_KEY: <e.g. org_Gulaam>
 SONAR_TARGET_PROJECT_KEY: <e.g. org_gulaam-target>
-SHIFT_DAILY_REQUEST_CAP: <requests/day available to the shift key, e.g. 1000>
-SHIFT_RESERVE_REQUESTS: <requests kept for the shift while developing, e.g. 800>
+SHIFT_DAILY_REQUEST_CAP: <only used when QUOTA_MODE=static, e.g. 50 or 1000>
+SHIFT_RESERVE_REQUESTS: <requests kept for the shift while developing; 0 if development uses a different provider>
 LATEST_SHIFT_START: 2026-12-23T10:00+05:30
 
 Credentials are in my environment: TIRION_DEV_KEY, TIRION_SHIFT_KEY, OPENROUTER_API_KEY, SONAR_TOKEN. Never print, log or commit them.

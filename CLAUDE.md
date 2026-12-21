@@ -20,7 +20,7 @@
 - **Agent framework:** `@future-agi/omega-core`, `-sdk`, `-memory` (all published at 1.9.0). **Read the installed `.d.ts` files and cookbook recipes before using any API; never guess.** Recipes: `39-crash-safe-workflow`, `41-nightly-scheduled-agent`, `46-planner-solver-verifier-team`, `52-supervise-cli-subagents`.
   - Verified in 1.9.0: `defineWorkflow`, `AgentWorkflowRunner`, `toolStep`, `agentStep`, `createWorkflowCheckpointer` (with `FileWorkflowRunStore`), `createRetryingModelProvider` from `@future-agi/omega-core`; `withCallBudget` from `@future-agi/omega-core/testing`.
 - **Coding worker:** headless Tirion (`tirion --prompt …`) run as a supervised child process against `TARGET_REPO_PATH`.
-- **Model:** Tirion uses a funded or local provider chosen with `--build-provider-profile` / `--build-base-model` (there is **no** `--model` flag). `openrouter/free` is a last-resort fallback only (see `plan.md` §4). The short Omega PR-body step uses `OMEGA_MODEL`.
+- **Model:** Tirion uses any provider (free models allowed), chosen with `--build-provider-profile` / `--build-base-model` (there is **no** `--model` flag). Prefer a specific `:free` id over the random `openrouter/free` router. The short Omega PR-body step uses `OMEGA_MODEL` (and is skipped for a template when quota is tight). Quota rules, free-mode facts and the 05:30 IST reset are in `plan.md` §4. **Never create extra accounts or keys to bypass limits.**
 - **Quality tooling:** `vitest`, `@stryker-mutator/core` + `@stryker-mutator/vitest-runner` (in the target), SonarQube Cloud REST API, the official SonarScanner for npm (`@sonar/scan`, run through `npx` with an argument array), GitHub CLI (`gh`).
 
 ## 3. Commands
@@ -45,7 +45,7 @@ Always run `npm run typecheck && npm test` before considering any change complet
 - Scout, git, Vitest, Stryker, mutant parsing, Sonar/GitHub REST, and report rendering are deterministic Omega `toolStep`s. **Zero LLM calls.**
 - LLM use is limited to: (1) headless Tirion invocations, (2) one short Omega `agentStep` per item that writes the PR body/summary, with a deterministic template fallback when refused or rate-limited.
 - Wrap the physical model provider with `withCallBudget` **before** `createRetryingModelProvider` (reverse order throws).
-- Budget math lives in `src/config.ts`: `maxItems = floor(DAILY_REQUEST_CAP × 0.8 / (2 × TIRION_MAX_MODEL_REQUESTS + 2))`. Stop *starting* items when the budget is spent, but keep the shift (heartbeat, rescans, report) alive until the clock ends.
+- Budget math lives in `src/config.ts`: `cost = 2 × TIRION_MAX_MODEL_REQUESTS + (PR body LLM ? 1 : 0)` and `maxItems = floor(remaining × 0.8 / cost)`, where `remaining` is read **live** from `GET https://openrouter.ai/api/v1/key` (`free_model_daily_requests.remaining`) before every item when `QUOTA_SOURCE=openrouter-key`, else from `DAILY_REQUEST_CAP`. Don't start an item you can't finish; log `[QUOTA] …` and wait for the UTC reset (05:30 IST) if the shift clock allows. Keep the shift alive (heartbeat, rescans, report) until the clock ends.
 
 ### 4.2 Headless Tirion invocation (verified flags)
 In `src/integrations/tirionWorker.ts` always use `spawn('tirion', args)` with an argument array. Never build a shell string.

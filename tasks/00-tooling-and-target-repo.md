@@ -1,4 +1,4 @@
-# 00 — Tooling, funded model & target repo
+# 00 — Tooling, model & target repo
 
 - **Status:** todo
 - **Depends on:** —
@@ -12,7 +12,7 @@ The machine, the model quota and the target codebase are ready so nothing blocks
 With `INSTALL_TOOLS: yes`, autopilot installs and configures Tirion and Omega itself (see `AUTOPILOT.md` → Bootstrap). The user only supplies credentials and accounts. The checklist below is what must be true when Part A is done, whoever did it.
 - [ ] `node -v` >= 22.18
 - [ ] Tirion installed (`curl -fsSL https://raw.githubusercontent.com/tirioncode/tirion/main/install.sh | sh`), `tirion --version` works
-- [ ] **A model with enough daily quota** (plan.md §4): OpenRouter with >= $10 lifetime credit (1,000 req/day), another provider Tirion supports, or a local model. `openrouter/free` at 50 req/day will not survive a shift
+- [ ] **A model with a usable quota** (plan.md §4). Free models are allowed. Know your cap: OpenRouter free = 50 requests/day (1,000 at ~9+ credits purchased); check the live value with `GET https://openrouter.ai/api/v1/key`. If development will use OpenRouter-free, expect it to stall on quota; use another provider's own free tier or a local model for development
 - [ ] Tirion configured for it (`tirion auth login --setup`; https://www.tirioncode.com/docs/providers/); record the provider profile and base model names for `.env`
 - [ ] Headless smoke test passes: `tirion --cd <dir> --prompt "say hi" --format result-json --prompt-permission-mode fail-on-ask`
 - [ ] `npm i -g @future-agi/omega`, `omega setup`; star `future-agi/omega` on GitHub

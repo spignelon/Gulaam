@@ -30,7 +30,7 @@ Never commit `.env`, tokens or `node_modules/`. Never install from the `@omega/*
 
 | # | Task | Depends on | Who | Target (IST) | Status |
 |---|------|-----------|-----|--------------|--------|
-| 00 | [Tooling, funded model & target repo](00-tooling-and-target-repo.md) | — | **human** (Part A) + Claude Code (Part B: fork `comfy-typescript-sdk`) | Dec 22 AM | todo |
+| 00 | [Tooling, model & target repo](00-tooling-and-target-repo.md) | — | **human** (Part A) + Claude Code (Part B: fork `comfy-typescript-sdk`) | Dec 22 AM | todo |
 | 01 | [Scaffold + CI + Sonar gate](01-scaffold-ci-sonar.md) | — | agent + **human** | Dec 22 AM | todo |
 | 02 | [Types, config, logger, manifest](02-core-types-config-logger.md) | 01 | agent | Dec 22 midday | todo |
 | 03 | [State: ledger, effects journal, quarantine](03-state-layer.md) | 02 | agent | Dec 22 midday | todo |
