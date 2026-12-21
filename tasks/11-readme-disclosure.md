@@ -1,0 +1,22 @@
+# 11 — README & tool disclosure
+
+- **Status:** todo
+- **Depends on:** 08 (write it while the shift runs)
+- **Branch:** `task/11-readme-disclosure`
+- **Plan reference:** plan.md §1; hackathon submission item 1
+
+## Goal
+A README a judge can follow in five minutes.
+
+## Deliverables
+- What Gulaam does and why mutation testing; the four-role diagram; how Tirion, Omega and SonarQube Cloud connect (Sonar supplies queue and verdict, Omega orchestrates and persists, Tirion edits)
+- Setup (`.env`, target, `npm run preflight`, `npm run start`), the **judge quick path** (`npm run demo` then `bash scripts/pull-the-plug.sh`), where the 6 h log and manifest live, SonarQube Cloud link and badge
+- The name note: "Gulaam" as the author describes it
+- **Tool disclosure:** Tirion built the project; list any secondary tool (Claude Code for X) derived from the PR `Built-with:` lines (`gh pr list --state merged --json body`)
+- Honest limitations: free-tier quotas, what gets quarantined and why, what is not built (open-PR review is stretch)
+- Only commands that were actually run; no claims without evidence
+
+## Acceptance criteria
+- [ ] A fresh clone following only the README reaches green `npm test`, and `npm run demo` works
+- [ ] No secrets or personal paths
+- [ ] Links resolve

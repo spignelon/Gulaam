@@ -1,24 +1,23 @@
-# 09 — Morning report generator
+# 09 — Morning report
 
 - **Status:** todo
 - **Depends on:** 02, 03
 - **Branch:** `task/09-morning-report`
-- **Plan reference:** PLAN.md §1 (Morning Report bonus), §6 Phase 3; CLAUDE.md §4.6
+- **Plan reference:** plan.md §2 (bonus); CLAUDE.md §4.6
 
 ## Goal
-Regenerate an honest report from checkpoints alone, so it works after a crash and with zero LLM calls.
+A report that is clear, useful, a bit fun, and **honest about failures**, regenerated from saved state alone (works after a crash, zero LLM calls).
 
 ## Deliverables
-- `src/report/morningReport.ts`: reads `runs/checkpoints/`, `runs/effects.jsonl`, quarantine memory and the log; writes `runs/morning-report.md` and `runs/morning-report.html`
-- HTML is a **single self-contained file**: inline CSS, no CDN, no external fonts, dark mode, readable on a phone. HTML-escape all dynamic text
-- Sections: shift summary (duration, cycles, coverage delta, mutation kill-rate), PRs reviewed/hardened and draft PRs opened (clickable URLs + Sonar status badge), **Refused to Merge / Quarantined** (every rollback, surviving mutant, gate failure — stated plainly), Crash Resilience (restarts, steps skipped via checkpoint, duplicate effects = 0), Tirion & OpenRouter efficiency
-- Optional narrative paragraph slot: filled by an LLM `agentStep` later (T10); the generator must have a deterministic template fallback
+- `src/report/morningReport.ts`: reads `runs/items/`, `runs/effects.jsonl`, quarantine memory, `runs/shift-manifest.json`, the log; writes `runs/morning-report.md` and a **single self-contained** `runs/morning-report.html` (inline CSS, no CDN/fonts, dark mode, phone-readable, every dynamic string HTML-escaped)
+- Sections: shift summary (duration, cycles, coverage delta, mutation kill-rate); PRs opened with links and Sonar status; **Refused to Merge / Quarantined** (every revert, surviving mutant, gate failure in plain words, or an explicit "nothing refused" line); crash resilience (restarts, steps skipped via checkpoint, duplicate effects = 0); Tirion/model efficiency (invocations, retries, durations, usage); the log's SHA-256 so readers can verify it
+- A one-line plain-language "what the night looked like" opener generated from counts by a template (no LLM)
 - `npm run report` works standalone
-- `tests/morningReport.test.ts` with fixtures, including a run with quarantined items and a run with zero items
+- Tests with fixtures: normal run, run with quarantines, empty run, hostile input (`<script>` in a reason)
 
 ## Acceptance criteria
-- [ ] Generated HTML contains no `http(s)://` resource loads (only links to PR/Sonar URLs)
-- [ ] Injection test: a checkpoint with `<script>` in a reason renders escaped
-- [ ] Quarantined section is present and non-empty when quarantines exist; says so explicitly when none
-- [ ] Coverage >= 80%; `npm run typecheck && npm test` pass
-- [ ] A sample report is rendered and visually checked (screenshot noted in the PR)
+- [ ] HTML loads no external resources
+- [ ] The hostile-input test renders escaped text
+- [ ] Quarantine section is non-empty when quarantines exist and says so when none
+- [ ] A sample report is rendered and visually inspected; mention that in the PR
+- [ ] Coverage >= 80%; typecheck/tests pass; Sonar gate green

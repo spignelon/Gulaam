@@ -1,52 +1,56 @@
-# Gulaam — Task Board
+# Gulaam — Task Board (v2)
 
-Each file in this folder is one self-contained unit of work derived from `PLAN.md` and `CLAUDE.md`.
-**One task = one branch = one PR = one merge.** Tasks are done in order unless the dependency column allows parallel work.
+Each file here is one unit of work from `plan.md` and `CLAUDE.md`.
+**One task = one branch = one PR = one merge.** Deadline: **Dec 23, 2026, 11:59 PM IST**. See `plan.md` §7 for the clock.
 
-## Workflow (for Claude Code / Tirion)
+## Who does the work
 
-1. Pick the lowest-numbered task whose status is `todo` and whose dependencies are all `done`.
-   If a task is marked **human**, stop and ask the user — do not attempt it.
-2. Read `CLAUDE.md`, `PLAN.md`, and the task file completely. Do not start without them.
-3. Branch from up-to-date `main`: `git switch main && git pull && git switch -c task/<NN>-<slug>`.
-4. Set the task's `Status:` to `in-progress` in its file (first commit on the branch).
-5. Implement only what the task's **Deliverables** list. Out-of-scope ideas go in the PR description, not the diff.
-6. Run `npm run typecheck && npm test` (once T01 exists). Every **Acceptance criteria** box must be genuinely true.
-7. Set `Status: done` and tick the boxes in the task file, add a one-line entry to the log table below.
-8. Commit small and imperative (`feat(state): add atomic checkpoint store`), push, and open a PR with `gh pr create`.
-   The PR body must contain: what changed, how it was verified (commands + results), and any deviation from the task.
-9. Merge only when checks pass (typecheck, tests and — after T10 — the SonarQube Cloud Quality Gate). Squash-merge, delete the branch.
-   If a check fails, fix it on the branch. Never weaken tests, Sonar rules, or the gate to get green.
-10. Switch back to `main`, pull, and move to the next task.
+**Tirion is the executor.** The hackathon requires Tirion to be the main tool, so each task is built by running Tirion on it:
 
-Never commit `.env`, tokens, or `node_modules/`. Never install anything from the `@omega/*` npm scope (the correct packages are `@future-agi/omega-*`).
-If Claude Code (not Tirion) writes a task's code, note it in the PR so `README.md` disclosure (T13) stays accurate.
+```bash
+tirion --cd . --mode build --prompt "Read CLAUDE.md, plan.md and tasks/<file>. Implement exactly that task. Run npm run typecheck && npm test. Do not touch other tasks."
+```
 
-## Index
+Claude Code may do **secondary** work: reviewing the diff, fixing failing CI, resolving merge conflicts, running `gh` and merging. If Claude writes any non-trivial code, say so in the PR (`Built-with: Claude Code (secondary: …)`). Never claim Tirion wrote something it did not. Tasks marked **human** must be left to the user.
 
-| # | Task | Depends on | Who | Status |
-|---|------|-----------|-----|--------|
-| 00 | [Tooling & target repo setup](00-tooling-and-target-repo.md) | — | **human** | todo |
-| 01 | [Project scaffold](01-project-scaffold.md) | — | agent | todo |
-| 02 | [Types, config & shift logger](02-types-config-logger.md) | 01 | agent | todo |
-| 03 | [Checkpoint store & effects journal](03-checkpoint-and-effects.md) | 02 | agent | todo |
-| 04 | [Quarantine memory](04-quarantine-memory.md) | 02 | agent | todo |
-| 05 | [SonarQube & GitHub clients](05-sonar-and-github-clients.md) | 02, 03 | agent | todo |
-| 06 | [Tirion worker](06-tirion-worker.md) | 02 | agent | todo |
-| 07 | [Mutation runner](07-mutation-runner.md) | 02 | agent | todo |
-| 08 | [OpenRouter provider](08-openrouter-provider.md) | 02 | agent | todo |
-| 09 | [Morning report generator](09-morning-report.md) | 02, 03 | agent | todo |
-| 10 | [Omega shift workflow](10-shift-workflow.md) | 03–09 | agent | todo |
-| 11 | [CLI entry & durable overnight loop](11-cli-and-durable-loop.md) | 10 | agent | todo |
-| 12 | [SonarQube Cloud + CI, gate green](12-sonarqube-cloud-and-ci.md) | 01 (ideally early) | agent + **human** | todo |
-| 13 | [Pull-the-plug verification](13-pull-the-plug-verification.md) | 11, 00 | agent + **human** | todo |
-| 14 | [README & tool disclosure](14-readme-and-disclosure.md) | 11 | agent | todo |
-| 15 | [Real 6.5h unattended shift](15-unattended-shift.md) | 13, 00 | **human** | todo |
-| 16 | [Demo, social & submission](16-demo-and-submission.md) | 15, 14 | **human** | todo |
+## Workflow
 
-Task 12 only needs the scaffold, so do it right after T01/T02 — a green Sonar gate from the first commits is worth 25 points.
+1. Pick the lowest-numbered `todo` task whose dependencies are `done`. Stop and ask on **human** tasks.
+2. Read `CLAUDE.md`, `plan.md` and the task file completely.
+3. `git switch main && git pull && git switch -c task/<NN>-<slug>`. First commit sets `Status: in-progress`.
+4. Implement only the **Deliverables**. Extra ideas go in the PR description.
+5. Verify every Omega/Tirion API against installed types and `--help`; never guess.
+6. Run `npm run typecheck && npm test` (after T01). Every acceptance box must be genuinely true.
+7. Set `Status: done`, tick the boxes, append a line to the Log below.
+8. Open the PR with `gh pr create`. Body: what changed, verification commands + results, deviations, and the two trailer lines (`Built-with:` and `Tirion-session:`, see `CLAUDE.md` §5).
+9. If CI or the **SonarQube Cloud Quality Gate** flags anything, fix it with Tirion in follow-up commits on the same PR. Never weaken tests, rules, exclusions or the gate.
+10. Merge with a **merge commit** (`gh pr merge --merge --delete-branch`), never squash, so the found-and-fixed history stays visible. Then `git switch main && git pull`.
 
-## Log (append one line per merged task)
+Never commit `.env`, tokens or `node_modules/`. Never install from the `@omega/*` npm scope (the packages are `@future-agi/omega-*`).
+
+## Index and clock
+
+| # | Task | Depends on | Who | Target (IST) | Status |
+|---|------|-----------|-----|--------------|--------|
+| 00 | [Tooling, funded model & target repo](00-tooling-and-target-repo.md) | — | **human** | Dec 22 AM | todo |
+| 01 | [Scaffold + CI + Sonar gate](01-scaffold-ci-sonar.md) | — | agent + **human** | Dec 22 AM | todo |
+| 02 | [Types, config, logger, manifest](02-core-types-config-logger.md) | 01 | agent | Dec 22 midday | todo |
+| 03 | [State: ledger, effects journal, quarantine](03-state-layer.md) | 02 | agent | Dec 22 midday | todo |
+| 04 | [Sonar & GitHub clients](04-sonar-github-clients.md) | 02, 03 | agent | Dec 22 afternoon | todo |
+| 05 | [Tirion worker](05-tirion-worker.md) | 02 | agent | Dec 22 afternoon | todo |
+| 06 | [Mutation runner](06-mutation-runner.md) | 02 | agent | Dec 22 afternoon | todo |
+| 07 | [Omega shift workflow](07-shift-workflow.md) | 03–06 | agent | Dec 22 late afternoon | todo |
+| 08 | [CLI, loop, preflight, demo mode](08-cli-loop-preflight-demo.md) | 07 | agent | Dec 22 evening | todo |
+| 09 | [Morning report](09-morning-report.md) | 02, 03 | agent | Dec 22 evening (parallel with 08) | todo |
+| 10 | [Pull-the-plug verification](10-pull-the-plug.md) | 08, 00 | agent + **human** | **Dec 22 ~20:00 gate** | todo |
+| 12 | [Real 6.5 h unattended shift](12-unattended-shift.md) | 10, 09 | **human** | **start ≤ Dec 22 22:00; absolute latest Dec 23 12:00** | todo |
+| 11 | [README & disclosure](11-readme-disclosure.md) | 08 | agent | during the shift | todo |
+| 13 | [Demo, social & submission](13-demo-submission.md) | 12, 11 | **human** | **submit by Dec 23 18:00** | todo |
+| S1 | [Stretch: review open PRs](S1-stretch-pr-review.md) | 12 running | optional | only if all else is done | todo |
+
+If a task slips past its target, **cut scope** (see `plan.md` §8), don't push the shift later. A late shift cannot be recovered.
+
+## Log (one line per merged task)
 
 | Task | PR | Merged | Notes |
 |------|----|--------|-------|

@@ -1,27 +1,28 @@
-# 00 — Tooling & target repo setup (human)
+# 00 — Tooling, funded model & target repo (human)
 
 - **Status:** todo
 - **Depends on:** —
-- **Who:** the user. Agents must not attempt this; they may only help verify it.
-- **Plan reference:** PLAN.md §2, §6 Phase 0
+- **Who:** the user. Agents must not attempt this; they may only help verify.
+- **Plan reference:** plan.md §3, §4
 
 ## Goal
-The machine and the target codebase are ready so agents can be developed and run against something real.
+The machine, the model quota, and the target codebase are ready, so nothing blocks the 6.5 h shift later.
 
 ## Checklist
-- [ ] `node -v` is `>= 22.18`
-- [ ] Tirion installed and `tirion --version` works; authenticated with OpenRouter (`openrouter/free`)
-- [ ] `npm i -g @future-agi/omega` done, `omega setup` run
-- [ ] `gh auth status` is logged in
-- [ ] `OPENROUTER_API_KEY` obtained (note the 50 requests/day cap unless the account has $10+ credit)
-- [ ] Target repo forked as `gulaam-target` (small TypeScript + Vitest repo, 25–60 source files, tests < 3s), cloned locally
-- [ ] Target repo connected to SonarQube Cloud, baseline scan on `main` done
-- [ ] Stryker installed in the target; `npx stryker run -m "src/<file>.ts"` works on one file
-- [ ] 2–3 realistic open PRs seeded in the target (new code with missing tests or edge-case bugs)
-- [ ] Target repo has a working tree that is clean and `TARGET_REPO_PATH` is known
+- [ ] `node -v` >= 22.18 (note: `omega` and `tirion` were not on PATH when this board was written)
+- [ ] Tirion installed (`curl -fsSL https://raw.githubusercontent.com/tirioncode/tirion/main/install.sh | sh`), `tirion --version` works
+- [ ] **A model with enough daily quota** (see plan.md §4). One of: OpenRouter with >= $10 lifetime credit (1,000 req/day), another provider Tirion supports, or a local model (Ollama / LM Studio). `openrouter/free` at 50 req/day will *not* survive a shift
+- [ ] Tirion configured for that provider (`tirion auth login --setup`; docs: https://www.tirioncode.com/docs/providers/); write down the provider profile and base model names for `.env`
+- [ ] A real headless smoke test passes: `tirion --cd <some dir> --prompt "say hi" --format result-json --prompt-permission-mode fail-on-ask`
+- [ ] `npm i -g @future-agi/omega` and `omega setup` done; star `future-agi/omega` on GitHub
+- [ ] `gh auth status` OK
+- [ ] Target: fork a small public TypeScript + Vitest repo as `gulaam-target`; clone it; `npx vitest run` passes in < 5 s; it has real untested code
+- [ ] Stryker + `@stryker-mutator/vitest-runner` installed in the target and `npx stryker run -m "src/<file>.ts"` works on one file
+- [ ] SonarQube Cloud: target imported, baseline scan on `main` done, coverage visible
+- [ ] Target working tree clean; `TARGET_REPO_PATH` noted
 
 ## Acceptance
-User confirms each box. Record the target repo URL and local path in the PR/commit message of the task that follows (not in a committed file if it reveals anything private).
+User confirms every box, and states the Tirion provider profile / base model names.
 
-## Note
-The target must be a repo you are allowed to use: your own, an open-source fork, or a sample app. No employer code.
+## Rules
+The target must be a repo you are allowed to use (OSS fork or sample). No employer code.
