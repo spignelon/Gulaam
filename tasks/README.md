@@ -5,13 +5,11 @@ Each file here is one unit of work from `plan.md` and `CLAUDE.md`.
 
 ## Who does the work
 
-**Tirion is the executor.** The hackathon requires Tirion to be the main tool, so each task is built by running Tirion on it:
+**Tirion builds, Claude Code supervises.** The hackathon requires Tirion to be the main tool, so Tirion writes all of Gulaam's code. Claude Code briefs and runs Tirion, reviews each diff critically, re-runs the checks itself, sends concrete failures back to Tirion (max 3 rounds), then handles the PR, CI/Sonar, merge and bookkeeping. It does not edit source files. Claude Code also does **T00 Part B** (forking and verifying `comfy-typescript-sdk`), which is setup, not Gulaam's code.
 
-```bash
-tirion --cd . --mode build --prompt "Read CLAUDE.md, plan.md and tasks/<file>. Implement exactly that task. Run npm run typecheck && npm test. Do not touch other tasks."
-```
+**For an unattended overnight session, read `AUTOPILOT.md`** — it has the pre-sleep checklist, authorization limits, stop conditions, the hands-off rule during the real shift, and a kickoff prompt to paste.
 
-Claude Code does the **target-repo setup in T00 Part B** (forking and verifying `comfy-typescript-sdk`), which is not Gulaam's code. It may also do **secondary** work: reviewing the diff, fixing failing CI, resolving merge conflicts, running `gh` and merging. If Claude writes any non-trivial code, say so in the PR (`Built-with: Claude Code (secondary: …)`). Never claim Tirion wrote something it did not. Tasks marked **human** must be left to the user.
+Never claim Tirion wrote something it did not. If Claude hand-writes anything, say so in the PR. Tasks marked **human** are left to the user and logged to `tasks/BLOCKED.md`.
 
 ## Workflow
 
@@ -22,7 +20,7 @@ Claude Code does the **target-repo setup in T00 Part B** (forking and verifying 
 5. Verify every Omega/Tirion API against installed types and `--help`; never guess.
 6. Run `npm run typecheck && npm test` (after T01). Every acceptance box must be genuinely true.
 7. Set `Status: done`, tick the boxes, append a line to the Log below.
-8. Open the PR with `gh pr create`. Body: what changed, verification commands + results, deviations, and the two trailer lines (`Built-with:` and `Tirion-session:`, see `CLAUDE.md` §5).
+8. Open the PR with `gh pr create`. Body: what changed, verification commands + results, deviations, and the three trailer lines (`Built-with:`, `Supervised-by:`, `Tirion-session:`, see `CLAUDE.md` §5). Append the round to `docs/BUILD_LOG.md`.
 9. If CI or the **SonarQube Cloud Quality Gate** flags anything, fix it with Tirion in follow-up commits on the same PR. Never weaken tests, rules, exclusions or the gate.
 10. Merge with a **merge commit** (`gh pr merge --merge --delete-branch`), never squash, so the found-and-fixed history stays visible. Then `git switch main && git pull`.
 

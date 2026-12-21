@@ -7,7 +7,7 @@
 - **Project name:** `Gulaam` (the author's local-language word for "beautiful and intelligent" — never rename it).
 - **What it does:** an overnight Omega agent crew that reads **SonarQube Cloud** coverage gaps and issues on a target repo, has headless **Tirion** write tests, proves them with **Stryker mutation testing**, opens a draft PR only when the **SonarQube Cloud Quality Gate** is green, quarantines what it can't make trustworthy (`@future-agi/omega-memory`), and writes an honest Morning Report.
 - **Hackathon rules (violating any can disqualify us):**
-  1. **Tirion is the main tool.** Build every task with `tirion --prompt`. Claude Code may review, fix CI, and merge, but must be disclosed (see §5). Never present Claude-written work as Tirion-written.
+  1. **Tirion is the main tool and writes all of Gulaam's code.** Claude Code is the **supervisor**: it briefs and runs Tirion, reviews diffs, runs checks, feeds failures back, and does git/PR/merge and board bookkeeping (`tasks/AUTOPILOT.md`). Claude Code must **not** edit `src/`, `tests/`, `scripts/`, `fixtures/`, `.github/` or the README itself. If it ever hand-writes code, it says so in the PR and the README disclosure (see §5). Never present Claude-written work as Tirion-written.
   2. Agents run on `@future-agi/omega-core`, `@future-agi/omega-sdk`, `@future-agi/omega-memory`. **NEVER** install anything from the `@omega/*` scope.
   3. The default SonarQube Cloud Quality Gate must pass on `main`. **Never** weaken the gate, rules, or exclusions to get green, and never lazily suppress findings.
   4. Unattended 6+ hour run, real ISO-8601 timestamps in `runs/night-shift.log`, survives `SIGKILL` with no repeated finished steps and no duplicate commits/branches/PRs.
@@ -78,7 +78,7 @@ tirion
 - The target is our fork `gulaam-target`. **Never push to, open a PR on, comment on, or otherwise write to `Comfy-Org/*`.** On a fork `gh pr create` defaults to upstream, so every `gh` and `git push` write must pass `--repo "$TARGET_GITHUB_REPO"` (and `--base "$TARGET_BASE_BRANCH"`) explicitly.
 - `githubClient` must refuse to start if `TARGET_GITHUB_REPO` equals `TARGET_UPSTREAM`, is not owned by the authenticated `gh` user, or the `origin` remote of `TARGET_REPO_PATH` doesn't match. Test this.
 - Skip files matching `TARGET_EXCLUDE_GLOBS` (generated code) in Scout.
-- Setting up the fork (T00, agent steps) is done by Claude Code. Writing Gulaam's own code stays with Tirion (§1 rule 1).
+- Setting up the fork (T00 Part B) is done by Claude Code as supervisor. Writing Gulaam's own code stays with Tirion (§1 rule 1).
 
 ### 4.4 Mutation verification & quarantine
 - After Tirion writes tests: run Vitest first (fast fail), then `npx stryker run -m "<relativeFile>" --reporters json` in the target (timeouts, no shell).
@@ -107,9 +107,12 @@ tirion
 - One task = one branch (`task/NN-slug`) = one PR. **Merge with a merge commit (`gh pr merge --merge`), not squash**, so Sonar-fix commits stay visible.
 - Every PR body ends with these lines (they feed the README disclosure):
   ```
-  Built-with: Tirion          # or: Claude Code (secondary: <what it did>)
+  Built-with: Tirion          # add "; Claude Code hand-fix: <what and why>" if Claude wrote anything
+  Supervised-by: Claude Code
   Tirion-session: <session_id from result-json>
   ```
+- Append every Tirion build round to `docs/BUILD_LOG.md` (task, round, session id, usage, reviewer feedback, Sonar findings and fixes). It is evidence of how central Tirion was and feeds the feedback form.
+- When the user starts an unattended session, follow `tasks/AUTOPILOT.md` exactly, including its authorization limits and the hands-off rule during the real shift.
 - Never commit `.env`, `node_modules/`, `*.tmp*`, or real tokens. Scrub `runs/` for secrets before committing logs.
 
 ## 6. First-Step Protocol When Building

@@ -13,7 +13,7 @@ v2 changes (from a mock-judge audit): realistic quota math, Tirion-as-executor f
 
 | Rule | What we do |
 |---|---|
-| Built with **Tirion** as the main tool; others must be listed in the README | Every task is executed by `tirion --prompt`. Claude Code is secondary (review, CI fixes, merges) and is disclosed. Each PR carries a `Built-with:` line and the Tirion `session_id`. |
+| Built with **Tirion** as the main tool; others must be listed in the README | Tirion writes all the code. Claude Code supervises (`tasks/AUTOPILOT.md`: briefs Tirion, reviews, runs checks, feeds failures back, handles git/PR/merge) and is disclosed in the README. Each PR carries `Built-with:`, `Supervised-by:` and the Tirion `session_id`; `docs/BUILD_LOG.md` records every round. |
 | Agents run on **Omega** (`@future-agi/omega-core`, `-sdk`, `-memory`). Never `@omega/*` | Verified published at 1.9.0. CI greps for `@omega/`. |
 | Public repo, OSS license, README, no secrets; repo and SonarQube project created **during** the hackathon (Dec 17–23) | Repo created Dec 21; MIT license; `.env` gitignored; secret scan in CI. |
 | `main` passes the event's SonarQube Cloud gate, **never weakened**, on real code | Sonar scan from the very first code PR; no gate or rule edits. |
