@@ -58,22 +58,26 @@ v2 changes (from a mock-judge audit): realistic quota math, Tirion-as-executor f
 **The v1 mistake:** it treated one `tirion --prompt` as one model call. A headless Tirion run is an agent loop of many model requests (read files, edit, run tests). Quota, not code, is the main risk for a free-only run.
 
 **Facts (OpenRouter docs, read Dec 2026; re-check if in doubt)**
-- Free models: **20 requests/minute**; per day **50** if you have bought under ~9 credits lifetime, **1,000** at ~9+ credits (the "$10 top-up")
+- Free models (as documented *today*, for context only; the harness never hardcodes these): **20 requests/minute**; per day **50** if you have bought under ~9 credits lifetime, **1,000** at ~9+ credits (the "$10 top-up"). The live counter is authoritative and may report other values
 - Extra accounts or keys do **not** raise the limit (OpenRouter governs capacity globally). **We never create extra accounts or keys to get around limits.** The counter resets at **UTC midnight = 05:30 IST**
 - `GET https://openrouter.ai/api/v1/key` (Bearer key) returns `free_model_daily_requests {used, limit, remaining}` for the current UTC day. It is the source of truth for our budget
 - `openrouter/free` picks a **random** free model per request; it filters for tool calling when the request needs it but does not guarantee it. A `:free`-suffixed model id gives a **fixed** model. Free models are "usually not suitable for production use" and their prompts may be seen by providers: fine for a public OSS target, never use for private code
 
-**Rules**
+**Rules (nothing here hardcodes a provider limit; every number is read live or set in config)**
 1. **Any provider Tirion supports is allowed, including free models.** Pick the model with `BASE_MODEL` and Tirion's `--build-provider-profile` / `--build-base-model` (there is no `--model` flag). Prefer a specific `:free` id over the random `openrouter/free` router for consistent tool-calling behaviour; log the actual `model` returned on each call
-2. **Quota source.** `QUOTA_SOURCE=openrouter-key` (default when the service is OpenRouter) reads the live `free_model_daily_requests.remaining` before every item; `static` uses `DAILY_REQUEST_CAP`. Gulaam never trusts a stale number
-3. **Cap every Tirion call** with `--max-model-requests` (`TIRION_MAX_MODEL_REQUESTS`: 40 with a high daily cap, **15 in free-tight mode**) and `--timeout`. Worst case per item = 2 Tirion invocations (initial + one mutant retry)
-4. **Budget per item:** `cost = 2 × TIRION_MAX_MODEL_REQUESTS + (PR_BODY_LLM on ? 1 : 0)`. `maxItems = floor(remaining × 0.8 / cost)`. Examples: 1,000/day at cap 40 with the PR-body LLM on → 9 items; **50/day at cap 15 → 1 item**
-5. **When the budget is spent or `remaining < cost`**, the shift keeps running (heartbeat with `[QUOTA]` lines, Scout rescans, report) and waits for the 05:30 IST reset if the shift clock allows it, then continues. It never spends the last requests on a half-finished item. A shift that straddles 05:30 IST gets two daily budgets
-6. **Preflight blocks only if no item at all is affordable** (`maxItems < 1`). Below 6 items it **warns**: the hackathon rule is a 6-hour unattended run with a log, not a number of items, so a low-quota shift still qualifies on time but does less work and will score lower on "would a real team leave this running". The report states the quota honestly
-7. **`PR_BODY_LLM=auto`**: use the Omega LLM call for the PR body only when the budget is comfortable; otherwise the deterministic template (free-tight mode defaults to the template)
-8. **Developing Gulaam uses the same account quota as the shift** unless the services differ. Extra OpenRouter keys do not separate budgets. At 50 requests/day, OpenRouter-free alone **cannot** build the whole project with Tirion (about 11 tasks at tens of requests each). Use a *different provider's own free tier or a local model (Ollama / LM Studio)* for development (`DEV_SERVICE`, `DEV_BASE_MODEL`) and keep OpenRouter-free for the shift, or accept that the build stops when quota runs out. The supervisor reads the remaining quota before each Tirion round and either waits for the reset (if the clock gates allow) or writes `BLOCKED.md`/`HANDOVER.md`. **It never hand-writes code to compensate**
+2. **The harness imposes no cap of its own.** The 50 and 1,000 figures above are documentation of what OpenRouter says *today*. Code and prompts must never branch on them. If the live counter says `limit: 10000`, Gulaam uses 10,000. The only limits that ever stop work are: the live `remaining` reaching what an item needs, an actual provider error (HTTP 429, Tirion exit `75`), the shift clock, or a ceiling the **user** sets on purpose (`DAILY_REQUEST_CAP`, unset by default)
+3. **Quota source.** `QUOTA_SOURCE=openrouter-key` (default for OpenRouter) reads `free_model_daily_requests.remaining` live before every item; `static` uses `DAILY_REQUEST_CAP` as the budget; if both exist, the smaller wins. Other providers: `static` with a user-supplied cap, or `unlimited` (no pre-check, rely only on 429/75 backoff). The reset time is `QUOTA_RESET_AT_UTC` (OpenRouter: `00:00`, currently 05:30 IST), not a constant in code
+4. **Everything is derived, with settings as overrides.**
+   - `plannedItems` = cycles in the shift (`floor(SHIFT_DURATION_HOURS × 60 / CYCLE_INTERVAL_MINUTES)`) × items per cycle
+   - `TIRION_MAX_MODEL_REQUESTS=auto`: `clamp(floor(remaining × QUOTA_SAFETY / (2 × plannedItems)), TIRION_CAP_MIN, TIRION_CAP_MAX)`; defaults min 10, max 60, safety 0.8, all configurable. A big quota gives big per-call caps; a small one gives small caps. A number set explicitly always wins
+   - `MAX_ITEMS_PER_CYCLE=auto`: raised above 1 only when the budget affords more items than there are cycles, never beyond what `MAX_PARALLEL_ITEMS` (default 1) allows
+   - `cost = 2 × cap + (PR body LLM ? 1 : 0)`; `affordableItems = floor(remaining × QUOTA_SAFETY / cost)`
+5. **Spend discipline.** Before each item check `remaining ≥ cost`. If not, don't start it: log `[QUOTA] …`, keep the shift alive (heartbeat, rescans, report), and wait for `QUOTA_RESET_AT_UTC` if the shift clock allows, then continue. Re-read the counter after every Tirion call, so a mid-run limit change is respected in either direction
+6. **Preflight** blocks only if `affordableItems < MIN_ITEMS_TO_START` (default 1) or a tool is missing. It **warns** if `affordableItems < WARN_MIN_ITEMS` (default 6, configurable): the hackathon rule is a 6-hour unattended run with a log, not a number of items, so a small budget still qualifies on time but does less work. The report states the quota honestly
+7. **`PR_BODY_LLM=auto`**: use the Omega LLM call for the PR body when `remaining` after reserving every planned item's Tirion cost still covers it; otherwise the deterministic template. Not tied to any fixed threshold
+8. **Development shares the account's quota with the shift** unless the services differ; extra OpenRouter keys do not separate budgets, and we never create extra accounts or keys to bypass limits. Use `DEV_SERVICE` / `DEV_BASE_MODEL` for a different provider or a local model when the shared quota is too small for both. The supervisor reads the live remaining quota before each Tirion round, sets the round's `--max-model-requests` from it (same clamp), and if it can't afford even the minimum, waits for the reset (if the clock gates allow) or writes `BLOCKED.md`/`HANDOVER.md`. **It never hand-writes code to compensate**
 9. Deterministic work uses zero LLM calls (Sonar/GitHub REST, git, Vitest, Stryker, parsing, report)
-10. **Backoff:** Tirion exit `75` → 30 s / 60 s / 120 s, max 3, then defer. HTTP 429 handled by Omega's retrying provider. Wrap the physical provider with `withCallBudget` (from `@future-agi/omega-core/testing`) **before** `createRetryingModelProvider`; the reverse order throws at construction
+10. **Pacing and backoff:** `MIN_CALL_INTERVAL_MS` defaults to `0` (no assumed rate limit); set it only if your provider needs it. React to real signals: Tirion exit `75` → 30 s / 60 s / 120 s, max 3, then defer; HTTP 429 handled by Omega's retrying provider (honour `X-RateLimit-Reset` when present). Wrap the physical provider with `withCallBudget` (from `@future-agi/omega-core/testing`) **before** `createRetryingModelProvider`; the reverse order throws at construction. The `withCallBudget` count is a safety net sized from the same derived budget, never a fixed number
 
 **Be honest in the README and the report:** state which model and quota tier the run used and what it limited.
 
@@ -168,11 +172,19 @@ Gulaam/
 # Model used by Tirion (any provider, free models allowed; see §4). Names as in `tirion providers list`
 TIRION_PROVIDER_PROFILE=
 TIRION_BASE_MODEL=                # prefer a specific ":free" id over the random "openrouter/free"
-TIRION_MAX_MODEL_REQUESTS=15      # 15 in free-tight mode (50/day), 40 with a high cap
+TIRION_MAX_MODEL_REQUESTS=auto    # auto (derived from live quota) or an explicit number
+TIRION_CAP_MIN=10                 # clamp for auto
+TIRION_CAP_MAX=60
 TIRION_TIMEOUT_SECONDS=300
-QUOTA_SOURCE=openrouter-key       # openrouter-key (live /api/v1/key) | static
-DAILY_REQUEST_CAP=50              # only used when QUOTA_SOURCE=static, or as a ceiling
-PR_BODY_LLM=auto                  # auto | on | off (auto = template when quota is tight)
+
+# Quota (the harness imposes no provider limit of its own; see plan.md §4)
+QUOTA_SOURCE=openrouter-key       # openrouter-key (live) | static | unlimited
+DAILY_REQUEST_CAP=                # optional user ceiling; empty = none. Used as the budget when QUOTA_SOURCE=static
+QUOTA_RESET_AT_UTC=00:00          # when the provider's daily counter resets (OpenRouter: 00:00 UTC)
+QUOTA_SAFETY=0.8
+MIN_ITEMS_TO_START=1
+WARN_MIN_ITEMS=6
+PR_BODY_LLM=auto                  # auto | on | off
 
 # Omega model for the short PR-body step
 OPENROUTER_API_KEY=your-key-here
@@ -196,8 +208,9 @@ RUN_MODE=real            # real | local (local = demo; no push/PR/Sonar on the t
 # Shift pacing & guardrails
 SHIFT_DURATION_HOURS=6.5
 CYCLE_INTERVAL_MINUTES=30
-MAX_ITEMS_PER_CYCLE=1
+MAX_ITEMS_PER_CYCLE=auto          # auto or a number
+MAX_PARALLEL_ITEMS=1
 HEARTBEAT_MINUTES=5
 MIN_MUTATION_SCORE=70
-MIN_CALL_INTERVAL_MS=15000
+MIN_CALL_INTERVAL_MS=0            # set only if your provider needs pacing
 ```
