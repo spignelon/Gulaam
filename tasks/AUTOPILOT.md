@@ -23,7 +23,7 @@ Everything else is bootstrapped by autopilot (next section). These need *you*, o
   - `TIRION_DEV_KEY`: API key for the provider used while **developing** Gulaam
   - `TIRION_SHIFT_KEY`: API key for the provider used by the **real shift**. On one OpenRouter account, extra keys do **not** add quota; the same key can serve all three variables
   - `OPENROUTER_API_KEY`: for Omega's one-line PR-body step (can be the same OpenRouter key; the volume is tiny)
-  - **Free models are allowed.** On a free OpenRouter account the cap is 50 requests/day (1,000 at ~9+ credits purchased) and `openrouter/free` is a random model, so pick a specific `:free` id as `BASE_MODEL`. Autopilot reads the real remaining quota from `GET /api/v1/key`. Never create extra accounts or keys to get around limits
+  - **Free models are allowed, and the harness imposes no limit of its own.** Autopilot reads the live remaining quota from `GET https://openrouter.ai/api/v1/key` and uses whatever it reports (50, 1,000, 10,000, anything). `openrouter/free` is a random model, so prefer a specific `:free` id as `BASE_MODEL`. Never create extra accounts or keys to get around limits
 - [ ] **SonarQube Cloud**: an account (sign in with GitHub, which also imports your org), the organization key (`SONAR_ORG`), and a token exported as `SONAR_TOKEN`
 - [ ] **Claude Code runs without approval prompts** (for example auto mode with sensible allow rules) and has access to the sibling directories `../gulaam-target` and `../gulaam-shift`. Otherwise it stalls on the first prompt
 - [ ] **The machine stays awake, plugged in and online** until the shift ends (run Claude Code under `systemd-inhibit --what=sleep`, or equivalent)
@@ -43,7 +43,7 @@ Record every step and its output in `docs/BUILD_LOG.md`. Anything that fails goe
 6. **Create `.env` files.** In the main checkout, `.env` holds only non-secret values (profiles, org, project keys, paths, `TARGET_UPSTREAM`). The shift's `.env` in `../gulaam-shift` is created with `umask 077` and also receives the secrets copied from the environment (`TIRION_SHIFT_KEY`, `OPENROUTER_API_KEY`, `SONAR_TOKEN`), because a tmux session started from an already-running tmux server does **not** inherit your exported variables. Verify `git check-ignore .env` **before** writing any secret, never print the file, and never commit it.
 7. **SonarQube Cloud projects.** With `SONAR_TOKEN` and `SONAR_ORG`, try to create the `Gulaam` and `gulaam-target` projects through the SonarQube Cloud API (manual projects; analysis is run by the scanner and CI, so no GitHub import is needed). If the API refuses, log to `BLOCKED.md` with the exact error.
 8. **Repo setup** (each only if authorized): make `Gulaam` public (`MAKE_REPO_PUBLIC`), set the `SONAR_TOKEN` Actions secret on `Gulaam` from the environment (`SET_SECRETS`), star `future-agi/omega` (`STAR_OMEGA`).
-9. **Quota check.** If the service is OpenRouter, call `GET https://openrouter.ai/api/v1/key` and read `free_model_daily_requests {used, limit, remaining}` (never print the key). Compute `maxItems` per `plan.md` §4. If `maxItems < 1` for the shift, stop and write `BLOCKED.md`. If `< 6`, **continue but warn** in `HANDOVER.md`: the shift still meets the 6-hour rule but will do fewer items. Do the same check for the dev profile; if dev quota is a few dozen requests, say plainly in `HANDOVER.md` that the build will stall on quota (see the dev-quota rule in the loop).
+9. **Quota check.** If the service is OpenRouter, call `GET https://openrouter.ai/api/v1/key` and read `free_model_daily_requests {used, limit, remaining}` (never print the key). Compute `affordableItems` per `plan.md` §4 from the **live** numbers; do not assume any particular limit. If `affordableItems < MIN_ITEMS_TO_START` for the shift, stop and write `BLOCKED.md`. If `< WARN_MIN_ITEMS`, **continue but warn** in `HANDOVER.md`: the shift still meets the 6-hour rule but will do fewer items. Do the same check for the dev profile, and say plainly in `HANDOVER.md` if development is likely to stall on quota.
 
 Only after bootstrap passes does the per-task loop start. Bootstrap replaces T00 Part A and the human steps of T01 where authorized.
 
@@ -94,7 +94,7 @@ For each task from the board whose dependencies are `done` (do a mixed task's ag
 ## Stop conditions
 
 - **3 failed rounds** on one task → mark `blocked` in `tasks/BLOCKED.md` with the evidence (exact failing output, what was tried). Continue with any task that does not depend on it; if none, stop.
-- **Dev quota:** before every Tirion round read the remaining quota. If it is below the round's worst case (`--max-model-requests`), wait for the reset (05:30 IST for OpenRouter) when the clock gates below still allow it, with a heartbeat note in `docs/BUILD_LOG.md`; otherwise stop and write the state to `tasks/BLOCKED.md` and `HANDOVER.md`. **Never hand-write code to compensate for lack of quota, and never create extra accounts or keys.** In free-tight mode use `--max-model-requests` 15–25 for dev rounds and prefer the smallest task slice that makes progress.
+- **Dev quota:** before every Tirion round read the remaining quota. If it is below the round's worst case (`--max-model-requests`), wait for the provider's reset (`QUOTA_RESET_AT_UTC`) when the clock gates below still allow it, with a heartbeat note in `docs/BUILD_LOG.md`; otherwise stop and write the state to `tasks/BLOCKED.md` and `HANDOVER.md`. **Never hand-write code to compensate for lack of quota, and never create extra accounts or keys.** Set each dev round's `--max-model-requests` from the live remaining quota with the same clamp as the shift (`plan.md` §4), and prefer the smallest task slice that makes progress when quota is small.
 - Tirion unreachable → stop building, write the state to `tasks/BLOCKED.md`.
 - Any authorization marked `no` is needed → write to `BLOCKED.md`, continue where possible.
 - A Sonar failure that only a gate/rule change could fix → stop; do not touch the gate.
@@ -138,13 +138,13 @@ START_SHIFT: yes          # start the real 6.5h shift once T09/T10 are green and
 
 VALUES:
 BASE_MODEL: <model id for the SHIFT, free allowed; prefer a specific ":free" OpenRouter id that supports tool calling>
-DEV_SERVICE: <provider for developing Gulaam; default openrouter. If OpenRouter-free (50/day) is all you have, use another provider's own free tier or a local model here>
+DEV_SERVICE: <provider for developing Gulaam; default openrouter. If the live OpenRouter quota is too small to cover both development and the shift, use another provider's own free tier or a local model here>
 DEV_BASE_MODEL: <model id for development>
 QUOTA_MODE: auto          # auto = read the live OpenRouter counter; static = use SHIFT_DAILY_REQUEST_CAP
 SONAR_ORG: <your SonarQube Cloud organization key>
 SONAR_GULAAM_PROJECT_KEY: <e.g. org_Gulaam>
 SONAR_TARGET_PROJECT_KEY: <e.g. org_gulaam-target>
-SHIFT_DAILY_REQUEST_CAP: <only used when QUOTA_MODE=static, e.g. 50 or 1000>
+SHIFT_DAILY_REQUEST_CAP: <optional ceiling you choose, or none; used as the budget only when QUOTA_MODE=static>
 SHIFT_RESERVE_REQUESTS: <requests kept for the shift while developing; 0 if development uses a different provider>
 LATEST_SHIFT_START: 2026-12-23T10:00+05:30
 
