@@ -12,7 +12,7 @@ Reproducible proof that `kill -9` mid-item loses no finished work and duplicates
 - `scripts/pull-the-plug.sh` (shellcheck-clean, `set -euo pipefail`): starts a multi-item run, waits until item 1 is complete and item 2 is mid-pipeline, `kill -9`, restarts, and asserts:
   - item 1 logs `skipped (checkpoint)`
   - item 2 resumes from its next stage with no repeated Tirion call and no repeated commit
-  - `runs/effects.jsonl` has no duplicate keys; the target has no duplicate branch or PR
+  - `runs/effects.jsonl` has no duplicate keys; the target has no duplicate branch, PR or merge
   - Exits non-zero on any violated assertion
 - Works in both modes: `--demo` (`RUN_MODE=local`) and the real target
 - Output saved to `runs/pull-the-plug/` (separate from the real shift's log)

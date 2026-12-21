@@ -30,11 +30,11 @@ v2 changes (from a mock-judge audit): realistic quota math, Tirion-as-executor f
 | Criterion | Pts | How Gulaam earns it |
 |---|---|---|
 | Tirion + SonarQube (Sonar) | 25 | Tirion builds Gulaam *and* is the agents' coding worker. Sonar issues are found on our own PRs and **fixed by Tirion in visible follow-up commits** (merge commits, not squash, so the history shows it). Gate green on real code. |
-| Omega use (Future AGI) | 25 | Four named roles hand work to each other; state in Omega's own `createWorkflowCheckpointer` + `FileWorkflowRunStore`; `@future-agi/omega-memory` for quarantine; long unattended run with a readable log. |
-| Tools working together (Sonar + Future AGI), "Best" tier | 20 | Sonar supplies the queue (coverage **and** open issues on the file) → Omega dispatches → Tirion edits → Stryker verifies → Sonar gate (+ zero new issues) decides. The more the agents lean on Tirion and Sonar to check their work, the higher the score. |
+| Omega use (Future AGI) | 25 | Four named roles hand work to each other (structured like cookbook 46 planner/solver/verifier, with Tirion supervised as a CLI worker per recipe 52 if its API fits, and each handoff logged); state in Omega's own `createWorkflowCheckpointer` + `FileWorkflowRunStore`; `@future-agi/omega-memory` for quarantine; long unattended run with a readable log. |
+| Tools working together (Sonar + Future AGI) | 20 | The page's scale is **Good** (built with Tirion, runs on Omega), **Better** (Omega agents read SonarQube results such as failed checks or open issues and act on them), **Best** (Omega agents hand *every* code change to Tirion, and *nothing is merged until SonarQube passes it*). We target Best: Sonar supplies the queue (coverage **and** open issues) → Omega agents dispatch every edit to Tirion → Stryker verifies → Gulaam merges into the fork **only after** the Sonar gate passes with zero new issues; otherwise the item is REFUSED and reported. Tie-breaks go to this score. |
 | Would a real team leave this running? (WeMakeDevs) | 20 | Mutation-verified tests, hard timeouts, automatic revert, quota guard, honest report. |
 | Demo video | 10 | §7. |
-| Bonus: Best Morning Report | AirPods | Honest, scannable, fun; "Refused to Merge" section is the star. |
+| Bonus: Best Morning Report | AirPods | The page asks for a report that is "clear, useful, honest about what went wrong and fun to read". "Refused to Merge" is the star; the tone has to be genuinely readable and a little fun, not just correct. |
 | Bonus: social post / Omega star | Keychron / HomeView | Star `future-agi/omega`; post on X + LinkedIn before deadline. |
 
 ---
@@ -87,9 +87,9 @@ v2 changes (from a mock-judge audit): realistic quota math, Tirion-as-executor f
                    mutants, coverage delta, Tirion session id); **runs the SonarQube scanner itself** on the PR
                    branch (`@sonar/scan` via `npx`, args array, with the vitest lcov and `sonar.pullrequest.*`),
                    waits for the analysis task (`/api/ce/task`), then reads the PR gate AND requires 0 new issues.
-                   OK → SONAR_VERIFIED. ERROR → revert/flag `needs-human`, record in report.
+                   OK → SONAR_VERIFIED → **merge the PR into our fork's `main`** → MERGED (and re-scan `main`). ERROR → REFUSED: PR stays draft with `needs-human`, reported plainly.
 ```
-Stages per item: `QUEUED → BRANCH_READY → TESTS_WRITTEN → MUTATION_VERIFIED → PR_SYNCED → SONAR_VERIFIED`, terminal `QUARANTINED`.
+Stages per item: `QUEUED → BRANCH_READY → TESTS_WRITTEN → MUTATION_VERIFIED → PR_SYNCED → SONAR_VERIFIED → MERGED`; terminal `QUARANTINED` (tests untrustworthy) or `REFUSED` (Sonar said no). Merging only into our fork's `main`, never upstream.
 
 ### Crash safety (two layers, deliberately simple)
 - **Workflow state** lives in Omega's own checkpointer: `createWorkflowCheckpointer({ store: FileWorkflowRunStore, durability: "sync" })` under `runs/omega/`, one thread per item. Follow cookbook recipes 39 (crash-safe workflow), 41 (nightly scheduled agent), 46 (planner/solver/verifier), 52 (supervise CLI sub-agents). Read the installed types before using any API.
@@ -146,7 +146,7 @@ Gulaam/
 
 ## 8. Scope decisions
 
-**In:** coverage hardening of `main` backlog via draft PRs; mutation verification; Sonar gate + new-issues check; quarantine memory; Morning Report; `--demo` mode; preflight; manifest.
+**In:** coverage hardening of `main` backlog, merged into the fork only after Sonar passes; mutation verification; Sonar gate + new-issues check; quarantine memory; Morning Report; `--demo` mode; preflight; manifest.
 **Cut for now:** reviewing/hardening *existing open PRs*, PR seeding, Ollama fallback switching inside the loop, `status` command, LLM morning narrative, GitHub review comments. See `tasks/S1-stretch-pr-review.md` — only if everything else is done and the shift is already running.
 
 ---
