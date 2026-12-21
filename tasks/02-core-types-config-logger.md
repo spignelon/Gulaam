@@ -1,6 +1,6 @@
 # 02 — Types, config, logger, manifest
 
-- **Status:** todo
+- **Status:** in-progress
 - **Depends on:** 01
 - **Branch:** `task/02-core-types-config-logger`
 - **Plan reference:** plan.md §4, §5; CLAUDE.md §4.1, §4.6
