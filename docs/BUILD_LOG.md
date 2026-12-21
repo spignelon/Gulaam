@@ -1,0 +1,24 @@
+# Build log
+
+## 2026-12-22 — Bootstrap (Claude Code supervisor)
+
+- Tirion installer downloaded to a file and audited (sources only `github.com/tirioncode/tirion`; SHA-256 + Developer ID verified; no sudo/eval). Installed `tirion 0.6.0.998+810b44006d6a` to `~/.local/bin` with `--no-app --no-shell-update`. `tirion doctor`: all ok.
+- `npm i -g @future-agi/omega` → `omega 1.9.0`.
+- `node v22.22.2`, `gh` logged in (scopes gist, read:org, repo, workflow; push access on spignelon/Gulaam), git 2.54.0, jq, caffeinate; tmux installed via Homebrew (3.8a).
+- Tirion providers: openrouter not configured. OpenRouter key is free tier → blocked (see tasks/BLOCKED.md B1). Providers not configured; no keys written to disk.
+- T00 Part B steps 1–4: fork created, remotes verified, tests pass (40.6 s), coverage checkpoint failed (tasks/BLOCKED.md B2). Steps 5–8 not started.
+- Re-check after b20f2ed: free models allowed; live quota 50/50 remaining; kickoff model fields still missing; Sonar env still unset; target coverage blocker unchanged.
+
+### Supervisor decisions (user delegated: "take decision on your own")
+
+- **Target:** keep `PushpenderIndia/gulaam-target`. Line coverage alone gives 0 files < 80 %, so the gap criterion becomes **branch < 95 % or lines < 100 %** → 14 non-generated files (events, abortable-sleep, dispatcher, outputs, realtime, jobs, assets, models, client, modelRequests, modelRoutes, transport, credentials, exceptions). Mutation score stays the acceptance proof.
+- **Model:** `nvidia/nemotron-3.5-super-vl:free` for both `dev` and `shift` Tirion profiles (OpenRouter, keys read from env vars only). Smoke test: exit 0, `success`, 2 provider requests, file written via tool. Rejected: `z-ai/glm-5.3:free` (upstream rate-limited, 0 tool calls in 3 min), `google/gemma-4-31b-it:free` (429 upstream), `nvidia/nemotron-3-ultra-550b-a55b:free` (404).
+- **Quota:** one account, 50 free req/day, resets 00:00 UTC (05:30 IST). Dev uses the Dec 21/22 UTC days; the shift starts after 05:30 IST Dec 23 on a fresh day. Local fallback for dev: `ollama pull qwen3:8b`.
+- **Not used:** Tirion's `claude_code` provider (it is signed in to an employer Team plan).
+
+### T00 Part B steps 5–6
+
+- `TARGET_EXCLUDE_GLOBS=src/low/generated/**,src/low/version.ts,**/*.test.ts` (openapi-ts output; version file written by scripts/gen-version.mjs).
+- Target is a pnpm repo (`packageManager: pnpm@11.26.0`; its package-lock.json is stale). Stryker 10.2.0 + vitest-runner added with pnpm; `plugins` must be listed explicitly under pnpm. Pushed to fork `main` as 2d5fa28.
+- `pnpm exec stryker run -m src/sdk/events.ts`: 71 mutants, 57 killed, 7 survived, 7 no coverage, score 80.28 %, **1 m 18 s** (< 2 min OK).
+- Step 7 (Sonar baseline) blocked: `SONAR_TOKEN` / `SONAR_ORG` not in environment.
