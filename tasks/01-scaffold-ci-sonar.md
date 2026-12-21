@@ -8,9 +8,9 @@
 ## Goal
 A valid Node/TS ESM project with CI and SonarQube Cloud analysis, green from its **first** commit, so the gate is never red on `main`.
 
-## Human steps (must be done before an unattended session; ask the user if interactive, otherwise `BLOCKED.md`; do not attempt)
+## Repo and Sonar setup (done by autopilot Bootstrap when authorized: `MAKE_REPO_PUBLIC`, `SET_SECRETS`; otherwise the user does it, or `BLOCKED.md`)
 - [ ] Make `Gulaam` **public** (free SonarQube Cloud and hackathon requirement)
-- [ ] Import it into SonarQube Cloud (org + project key), turn off Automatic Analysis
+- [ ] Create the SonarQube Cloud project (via API as a manual project, or import it in the UI) and make sure Automatic Analysis is off, because CI runs the scan
 - [ ] `gh secret set SONAR_TOKEN`
 
 ## Agent deliverables

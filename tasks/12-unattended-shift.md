@@ -12,7 +12,7 @@
 One genuine, uninterrupted 6+ hour run with a timestamped log, real PRs, and a Morning Report.
 
 ## Checklist
-- [ ] Copy `.env` into the dedicated checkout (never commit it). Clear test artifacts (`runs/omega`, `runs/items`, `runs/effects.jsonl`, `runs/pull-the-plug`, old logs); target clean; `RUN_MODE=real`
+- [ ] Create the shift's `.env` in the dedicated checkout (mode 600, gitignored, secrets from the environment; never printed or committed). Clear test artifacts (`runs/omega`, `runs/items`, `runs/effects.jsonl`, `runs/pull-the-plug`, old logs); target clean; `RUN_MODE=real`
 - [ ] `npm run preflight` passes (it must show budget for >= 6 items)
 - [ ] Start in tmux with sleep inhibited, from the dedicated checkout: `tmux new -d -s gulaam 'cd ../gulaam-shift && systemd-inhibit --what=sleep npm run start'`
 - [ ] Power and network stable (plugged in, no suspend, no VPN flaps)

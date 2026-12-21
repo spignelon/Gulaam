@@ -117,7 +117,7 @@ tirion
 
 ## 6. First-Step Protocol When Building
 
-1. Read `plan.md`, this file, `tasks/README.md`, and the task file completely. Check `node -v`, `tirion --version`, `omega --version`, `gh auth status`.
+1. Read `plan.md`, this file, `tasks/README.md`, and the task file completely. In an autopilot session run the Bootstrap in `tasks/AUTOPILOT.md` first (it installs and configures Tirion and Omega itself, only from the official sources, after reading any installer). Then check `node -v`, `tirion --version`, `omega --version`, `gh auth status`.
 2. Follow `tasks/README.md`: lowest `todo` task whose dependencies are `done`. For the human part of any task: ask in an interactive session; in an unattended (autopilot) session log it to `tasks/BLOCKED.md` and continue with what is possible.
 3. Verify every Omega and Tirion API against installed types/`--help` before use.
 4. Run `npm run typecheck && npm test`, then the task's verification, before opening the PR.
