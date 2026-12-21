@@ -2,13 +2,14 @@
 
 - **Status:** todo
 - **Depends on:** —
-- **Who:** two parts. **Part A is the user's** (accounts, billing, installs) and is the pre-sleep checklist in `AUTOPILOT.md`. **Part B is Claude Code's** (fork and verify the target). Claude Code must not attempt Part A and must stop at Part B's checkpoints if a precondition fails. Where a step says "stop and ask", an unattended session writes `tasks/BLOCKED.md` instead.
+- **Who:** two parts. **Part A is the user's credentials and accounts** (`AUTOPILOT.md` → "What you must provide"); installs and configuration are done by autopilot's Bootstrap. **Part B is Claude Code's** (fork and verify the target). Claude Code must not attempt Part A and must stop at Part B's checkpoints if a precondition fails. Where a step says "stop and ask", an unattended session writes `tasks/BLOCKED.md` instead.
 - **Plan reference:** plan.md §3, §4
 
 ## Goal
 The machine, the model quota and the target codebase are ready so nothing blocks the 6.5 h shift later.
 
-## Part A — human
+## Part A — human credentials; tools are bootstrapped by autopilot
+With `INSTALL_TOOLS: yes`, autopilot installs and configures Tirion and Omega itself (see `AUTOPILOT.md` → Bootstrap). The user only supplies credentials and accounts. The checklist below is what must be true when Part A is done, whoever did it.
 - [ ] `node -v` >= 22.18
 - [ ] Tirion installed (`curl -fsSL https://raw.githubusercontent.com/tirioncode/tirion/main/install.sh | sh`), `tirion --version` works
 - [ ] **A model with enough daily quota** (plan.md §4): OpenRouter with >= $10 lifetime credit (1,000 req/day), another provider Tirion supports, or a local model. `openrouter/free` at 50 req/day will not survive a shift

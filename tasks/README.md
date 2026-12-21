@@ -7,7 +7,7 @@ Each file here is one unit of work from `plan.md` and `CLAUDE.md`.
 
 **Tirion builds, Claude Code supervises.** The hackathon requires Tirion to be the main tool, so Tirion writes all of Gulaam's code. Claude Code briefs and runs Tirion, reviews each diff critically, re-runs the checks itself, sends concrete failures back to Tirion (max 3 rounds), then handles the PR, CI/Sonar, merge and bookkeeping. It does not edit source files. Claude Code also does **T00 Part B** (forking and verifying `comfy-typescript-sdk`), which is setup, not Gulaam's code.
 
-**For an unattended overnight session, read `AUTOPILOT.md`** — it has the pre-sleep checklist, authorization limits, stop conditions, the hands-off rule during the real shift, and a kickoff prompt to paste.
+**For an unattended overnight session, read `AUTOPILOT.md`** — it has what you must provide (credentials), the self-bootstrap of Tirion/Omega, authorization limits, stop conditions, the hands-off rule during the real shift, and a kickoff prompt to paste.
 
 Never claim Tirion wrote something it did not. If Claude hand-writes anything, say so in the PR. Tasks marked **human** are left to the user and logged to `tasks/BLOCKED.md`.
 

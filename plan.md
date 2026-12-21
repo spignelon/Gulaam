@@ -131,7 +131,7 @@ Gulaam/
 
 | When (IST) | Work |
 |---|---|
-| **Now → Dec 22 morning** | T00 Part A (human): tooling, funded model. T00 Part B (Claude Code): target fork, Sonar on target. T01: scaffold + CI + Sonar gate green. The build can run unattended under `tasks/AUTOPILOT.md` (Claude Code supervises, Tirion builds) once the pre-sleep checklist is done. |
+| **Now → Dec 22 morning** | T00 Part A: you supply credentials; autopilot installs/configures Tirion and Omega itself (`tasks/AUTOPILOT.md` Bootstrap). T00 Part B (Claude Code): target fork, Sonar on target. T01: scaffold + CI + Sonar gate green. The build can run unattended under `tasks/AUTOPILOT.md` (Claude Code supervises, Tirion builds) once the pre-sleep checklist is done. |
 | Dec 22 day | T02–T07 via Tirion, one PR each. Merge only when CI + Sonar are green. |
 | Dec 22 late afternoon | T08 (CLI/loop/demo mode), T09 (report). |
 | **Gate: T10 green** | T10 pull-the-plug passes on `--demo` and on the real target. Daytime build: by **Dec 22 ~20:00**. Overnight build: by **Dec 23 ~08:00**, so preflight and the start fit before the 10:00 cutoff. If not green, cut features, don't slip. |
