@@ -13,6 +13,7 @@ A README a judge can follow in five minutes.
 - Setup (`.env`, target, `npm run preflight`, `npm run start`), the **judge quick path** (`npm run demo` then `bash scripts/pull-the-plug.sh`), where the 6 h log and manifest live, SonarQube Cloud link and badge
 - The name note: "Gulaam" as the author describes it
 - **Tool disclosure:** Tirion built the project; list any secondary tool (Claude Code for X) derived from the PR `Built-with:` lines (`gh pr list --state merged --json body`)
+- Target credit: the real shift runs against our fork of `Comfy-Org/comfy-typescript-sdk` (MIT). State that Gulaam only ever writes to the fork, never upstream
 - Honest limitations: free-tier quotas, what gets quarantined and why, what is not built (open-PR review is stretch)
 - Only commands that were actually run; no claims without evidence
 

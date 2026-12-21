@@ -11,7 +11,7 @@ Each file here is one unit of work from `plan.md` and `CLAUDE.md`.
 tirion --cd . --mode build --prompt "Read CLAUDE.md, plan.md and tasks/<file>. Implement exactly that task. Run npm run typecheck && npm test. Do not touch other tasks."
 ```
 
-Claude Code may do **secondary** work: reviewing the diff, fixing failing CI, resolving merge conflicts, running `gh` and merging. If Claude writes any non-trivial code, say so in the PR (`Built-with: Claude Code (secondary: …)`). Never claim Tirion wrote something it did not. Tasks marked **human** must be left to the user.
+Claude Code does the **target-repo setup in T00 Part B** (forking and verifying `comfy-typescript-sdk`), which is not Gulaam's code. It may also do **secondary** work: reviewing the diff, fixing failing CI, resolving merge conflicts, running `gh` and merging. If Claude writes any non-trivial code, say so in the PR (`Built-with: Claude Code (secondary: …)`). Never claim Tirion wrote something it did not. Tasks marked **human** must be left to the user.
 
 ## Workflow
 
@@ -32,7 +32,7 @@ Never commit `.env`, tokens or `node_modules/`. Never install from the `@omega/*
 
 | # | Task | Depends on | Who | Target (IST) | Status |
 |---|------|-----------|-----|--------------|--------|
-| 00 | [Tooling, funded model & target repo](00-tooling-and-target-repo.md) | — | **human** | Dec 22 AM | todo |
+| 00 | [Tooling, funded model & target repo](00-tooling-and-target-repo.md) | — | **human** (Part A) + Claude Code (Part B: fork `comfy-typescript-sdk`) | Dec 22 AM | todo |
 | 01 | [Scaffold + CI + Sonar gate](01-scaffold-ci-sonar.md) | — | agent + **human** | Dec 22 AM | todo |
 | 02 | [Types, config, logger, manifest](02-core-types-config-logger.md) | 01 | agent | Dec 22 midday | todo |
 | 03 | [State: ledger, effects journal, quarantine](03-state-layer.md) | 02 | agent | Dec 22 midday | todo |

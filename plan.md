@@ -42,7 +42,12 @@ v2 changes (from a mock-judge audit): realistic quota math, Tirion-as-executor f
 ## 3. Two repositories + a demo target
 
 1. **`Gulaam`** (this repo): the engine. Public, MIT, Sonar-gated.
-2. **`gulaam-target`**: a fork of a small public TypeScript + Vitest repo (25–60 source files, test run < 5 s, real untested code). Pick one that already works with `npx vitest run`; do not trust any name until it passes that check. Connected to SonarQube Cloud with a baseline scan; Stryker + `@stryker-mutator/vitest-runner` installed and confirmed on one file.
+2. **`gulaam-target`**: a fork of **`Comfy-Org/comfy-typescript-sdk`** (MIT, TypeScript, Vitest, ~32 source files; chosen over alternatives because it uses Vitest natively and is actively maintained). It is a public open-source project we are allowed to fork; it is not employer code. Connected to SonarQube Cloud with a baseline scan; Stryker + `@stryker-mutator/vitest-runner` installed and confirmed on one file.
+   - **Setup is done by Claude Code** (T00, agent steps): fork, clone, verify tests and coverage, find generated files to exclude, install Stryker. Setting up a target is not Gulaam's code, so this does not conflict with "Tirion builds Gulaam".
+   - **Safety rule:** on a fork, `gh pr create` defaults to the *upstream* repo. Gulaam must **never** open PRs, push, or comment on `Comfy-Org/*`. Every `gh`/git write names `--repo $TARGET_GITHUB_REPO` explicitly, and `githubClient` refuses to run if `TARGET_GITHUB_REPO` equals the upstream or isn't owned by us (`TARGET_UPSTREAM`).
+   - **Coverage precondition:** the repo already has many tests. If `vitest run --coverage` shows too few files under ~80% to feed a 6.5 h shift (preflight needs >= 6 candidates), Claude Code stops and asks the user rather than switching targets silently.
+   - **Generated code** (the repo has an `openapi-ts` generation step) is excluded from the Scout queue via `TARGET_EXCLUDE_GLOBS`.
+   - Keep the upstream `LICENSE`; the README credits the upstream project.
 3. **`fixtures/demo-target/`** (inside Gulaam): a tiny TS + Vitest package with deliberately under-tested modules. `npm run demo` runs the **real** pipeline (real Tirion, real Vitest, real Stryker) against it in **local mode** (local branches/commits, no push, no PR, no Sonar polling on the target). This lets a judge reproduce the pull-the-plug test without our fork, GitHub write access or a target Sonar project. It is a reproducibility aid, not a substitute for the real run, and is labelled as such.
 
 ---
@@ -163,8 +168,10 @@ SONAR_TARGET_ORG=your-org
 
 # Target repository
 TARGET_REPO_PATH=/absolute/path/to/gulaam-target
-TARGET_GITHUB_REPO=your-user/gulaam-target
+TARGET_GITHUB_REPO=your-github-user/gulaam-target     # OUR fork; every write goes here
+TARGET_UPSTREAM=Comfy-Org/comfy-typescript-sdk        # never write here; used as a refusal guard
 TARGET_BASE_BRANCH=main
+TARGET_EXCLUDE_GLOBS=                                 # comma-separated generated files to skip (set in T00)
 RUN_MODE=real            # real | local (local = demo; no push/PR/Sonar on the target)
 
 # Shift pacing & guardrails

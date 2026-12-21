@@ -74,6 +74,12 @@ tirion
 - `runs/items/<id>.json` (written to `<path>.tmp.<pid>` then `renameSync`) is a derived record for the report, never the resume source.
 - Before each item, recover a clean tree: discard uncommitted leftovers from a crash.
 
+### 4.3b Target repo (fork of `Comfy-Org/comfy-typescript-sdk`)
+- The target is our fork `gulaam-target`. **Never push to, open a PR on, comment on, or otherwise write to `Comfy-Org/*`.** On a fork `gh pr create` defaults to upstream, so every `gh` and `git push` write must pass `--repo "$TARGET_GITHUB_REPO"` (and `--base "$TARGET_BASE_BRANCH"`) explicitly.
+- `githubClient` must refuse to start if `TARGET_GITHUB_REPO` equals `TARGET_UPSTREAM`, is not owned by the authenticated `gh` user, or the `origin` remote of `TARGET_REPO_PATH` doesn't match. Test this.
+- Skip files matching `TARGET_EXCLUDE_GLOBS` (generated code) in Scout.
+- Setting up the fork (T00, agent steps) is done by Claude Code. Writing Gulaam's own code stays with Tirion (§1 rule 1).
+
 ### 4.4 Mutation verification & quarantine
 - After Tirion writes tests: run Vitest first (fast fail), then `npx stryker run -m "<relativeFile>" --reporters json` in the target (timeouts, no shell).
 - Kill-rate = killed / (killed + survived + timeout). Reject below `MIN_MUTATION_SCORE` (default 70).
