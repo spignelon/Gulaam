@@ -45,7 +45,7 @@ v2 changes (from a mock-judge audit): realistic quota math, Tirion-as-executor f
 2. **`gulaam-target`**: a fork of **`Comfy-Org/comfy-typescript-sdk`** (MIT, TypeScript, Vitest, ~32 source files; chosen over alternatives because it uses Vitest natively and is actively maintained). It is a public open-source project we are allowed to fork; it is not employer code. Connected to SonarQube Cloud with a baseline scan; Stryker + `@stryker-mutator/vitest-runner` installed and confirmed on one file.
    - **Setup is done by Claude Code** (T00 Part B): fork, clone, verify tests and coverage, find generated files to exclude, install Stryker. Setting up a target is not Gulaam's code, so this does not conflict with "Tirion builds Gulaam".
    - **Safety rule:** on a fork, `gh pr create` defaults to the *upstream* repo. Gulaam must **never** open PRs, push, or comment on `Comfy-Org/*`. Every `gh`/git write names `--repo $TARGET_GITHUB_REPO` explicitly, and `githubClient` refuses to run if `TARGET_GITHUB_REPO` equals the upstream or isn't owned by us (`TARGET_UPSTREAM`).
-   - **Coverage precondition:** the repo already has many tests. If `vitest run --coverage` shows too few files under ~80% to feed a 6.5 h shift (preflight needs >= 6 candidates), Claude Code stops (asks the user, or in an unattended session writes `tasks/BLOCKED.md`) rather than switching targets silently.
+   - **Coverage precondition:** the repo already has many tests. If `vitest run --coverage` shows too few files under ~80% to feed a 6.5 h shift (preflight needs enough candidates for the affordable item count, ideally >= 6), Claude Code stops (asks the user, or in an unattended session writes `tasks/BLOCKED.md`) rather than switching targets silently.
    - **Sonar analysis of the target is triggered by Gulaam, not by GitHub Actions** (forks have Actions disabled by default, and we don't want secrets on the fork). The baseline scan and every PR scan run the SonarQube scanner locally with `SONAR_TOKEN` from the environment.
    - **Generated code** (the repo has an `openapi-ts` generation step) is excluded from the Scout queue via `TARGET_EXCLUDE_GLOBS`.
    - Keep the upstream `LICENSE`; the README credits the upstream project.
@@ -53,18 +53,29 @@ v2 changes (from a mock-judge audit): realistic quota math, Tirion-as-executor f
 
 ---
 
-## 4. Model & quota strategy (rewritten — the old plan under-counted)
+## 4. Model & quota strategy (free models supported; the budget is read live)
 
-**The mistake in v1:** it treated one `tirion --prompt` as one model call. A headless Tirion run is an agent loop of many model requests (reads files, edits, runs tests). With `openrouter/free` at **50 requests/day** (unfunded) or **1,000/day** (≥$10 lifetime credit) and **20 RPM**, v1 would have run dry within ~2 items.
+**The v1 mistake:** it treated one `tirion --prompt` as one model call. A headless Tirion run is an agent loop of many model requests (read files, edit, run tests). Quota, not code, is the main risk for a free-only run.
 
-**v2 rules**
-1. **Use a funded or local model for Tirion.** Fund OpenRouter with $10 (1,000 RPD) *or* use any provider Tirion supports, or a local model (Ollama / LM Studio). Select via Tirion's `--build-provider-profile` / `--build-base-model` (there is no `--model` flag). `openrouter/free` is allowed only as a fallback because it routes to arbitrary models with unreliable tool calling.
-2. **Cap every Tirion call** with `--max-model-requests $TIRION_MAX_MODEL_REQUESTS` (default 40) and `--timeout`. Worst case per item = 2 invocations (initial + one mutant retry) = 80 requests + 1 Omega LLM call.
-3. **Derive the item budget from the daily cap:** `maxItems = floor(DAILY_REQUEST_CAP × 0.8 / (2 × TIRION_MAX_MODEL_REQUESTS + 2))`. With 1,000 RPD → 9 items. Pace: `CYCLE_INTERVAL_MINUTES=30`, `MAX_ITEMS_PER_CYCLE=1`, `SHIFT_DURATION_HOURS=6.5` → up to 13 cycles; the guard stops starting items when the budget is gone and the shift keeps running (heartbeat + Scout rescans + report) until the clock ends.
-4. **`npm run preflight` refuses to start the 6-hour shift** unless: `tirion auth status` OK, Omega packages installed, `gh auth status` OK, Sonar token valid, target repo clean, and the budget math gives ≥ 6 items.
-5. **Developing Gulaam burns the same quota.** Tirion development rounds (and README work during the shift) draw from the daily request cap the shift needs. Use a **separate Tirion provider profile or key for development (the "dev profile")**, or keep a reserve of `maxItems × 82` requests; the supervisor tracks `usage` from each result and stops building before breaching the reserve (`tasks/AUTOPILOT.md`).
-6. **Deterministic work uses zero LLM calls** (Sonar/GitHub REST, git, Vitest, Stryker, parsing, report). The only Omega LLM call per item is the short PR-body/review summary, with a template fallback if refused or rate-limited.
-7. **Backoff:** Tirion exit `75` (provider connection lost) → retry after 30 s / 60 s / 120 s, max 3, then defer the item to the next cycle. HTTP 429 handled by Omega's retrying provider. Wrap the physical provider with `withCallBudget` (import from `@future-agi/omega-core/testing`) **before** `createRetryingModelProvider`; the reverse order throws at construction.
+**Facts (OpenRouter docs, read Dec 2026; re-check if in doubt)**
+- Free models: **20 requests/minute**; per day **50** if you have bought under ~9 credits lifetime, **1,000** at ~9+ credits (the "$10 top-up")
+- Extra accounts or keys do **not** raise the limit (OpenRouter governs capacity globally). **We never create extra accounts or keys to get around limits.** The counter resets at **UTC midnight = 05:30 IST**
+- `GET https://openrouter.ai/api/v1/key` (Bearer key) returns `free_model_daily_requests {used, limit, remaining}` for the current UTC day. It is the source of truth for our budget
+- `openrouter/free` picks a **random** free model per request; it filters for tool calling when the request needs it but does not guarantee it. A `:free`-suffixed model id gives a **fixed** model. Free models are "usually not suitable for production use" and their prompts may be seen by providers: fine for a public OSS target, never use for private code
+
+**Rules**
+1. **Any provider Tirion supports is allowed, including free models.** Pick the model with `BASE_MODEL` and Tirion's `--build-provider-profile` / `--build-base-model` (there is no `--model` flag). Prefer a specific `:free` id over the random `openrouter/free` router for consistent tool-calling behaviour; log the actual `model` returned on each call
+2. **Quota source.** `QUOTA_SOURCE=openrouter-key` (default when the service is OpenRouter) reads the live `free_model_daily_requests.remaining` before every item; `static` uses `DAILY_REQUEST_CAP`. Gulaam never trusts a stale number
+3. **Cap every Tirion call** with `--max-model-requests` (`TIRION_MAX_MODEL_REQUESTS`: 40 with a high daily cap, **15 in free-tight mode**) and `--timeout`. Worst case per item = 2 Tirion invocations (initial + one mutant retry)
+4. **Budget per item:** `cost = 2 × TIRION_MAX_MODEL_REQUESTS + (PR_BODY_LLM on ? 1 : 0)`. `maxItems = floor(remaining × 0.8 / cost)`. Examples: 1,000/day at cap 40 with the PR-body LLM on → 9 items; **50/day at cap 15 → 1 item**
+5. **When the budget is spent or `remaining < cost`**, the shift keeps running (heartbeat with `[QUOTA]` lines, Scout rescans, report) and waits for the 05:30 IST reset if the shift clock allows it, then continues. It never spends the last requests on a half-finished item. A shift that straddles 05:30 IST gets two daily budgets
+6. **Preflight blocks only if no item at all is affordable** (`maxItems < 1`). Below 6 items it **warns**: the hackathon rule is a 6-hour unattended run with a log, not a number of items, so a low-quota shift still qualifies on time but does less work and will score lower on "would a real team leave this running". The report states the quota honestly
+7. **`PR_BODY_LLM=auto`**: use the Omega LLM call for the PR body only when the budget is comfortable; otherwise the deterministic template (free-tight mode defaults to the template)
+8. **Developing Gulaam uses the same account quota as the shift** unless the services differ. Extra OpenRouter keys do not separate budgets. At 50 requests/day, OpenRouter-free alone **cannot** build the whole project with Tirion (about 11 tasks at tens of requests each). Use a *different provider's own free tier or a local model (Ollama / LM Studio)* for development (`DEV_SERVICE`, `DEV_BASE_MODEL`) and keep OpenRouter-free for the shift, or accept that the build stops when quota runs out. The supervisor reads the remaining quota before each Tirion round and either waits for the reset (if the clock gates allow) or writes `BLOCKED.md`/`HANDOVER.md`. **It never hand-writes code to compensate**
+9. Deterministic work uses zero LLM calls (Sonar/GitHub REST, git, Vitest, Stryker, parsing, report)
+10. **Backoff:** Tirion exit `75` → 30 s / 60 s / 120 s, max 3, then defer. HTTP 429 handled by Omega's retrying provider. Wrap the physical provider with `withCallBudget` (from `@future-agi/omega-core/testing`) **before** `createRetryingModelProvider`; the reverse order throws at construction
+
+**Be honest in the README and the report:** state which model and quota tier the run used and what it limited.
 
 ---
 
@@ -154,12 +165,14 @@ Gulaam/
 ## 9. Environment variables (`.env.example`)
 
 ```bash
-# Model used by Tirion (a funded or local provider; see §4). Names as in `tirion providers list`
+# Model used by Tirion (any provider, free models allowed; see §4). Names as in `tirion providers list`
 TIRION_PROVIDER_PROFILE=
-TIRION_BASE_MODEL=
-TIRION_MAX_MODEL_REQUESTS=40
+TIRION_BASE_MODEL=                # prefer a specific ":free" id over the random "openrouter/free"
+TIRION_MAX_MODEL_REQUESTS=15      # 15 in free-tight mode (50/day), 40 with a high cap
 TIRION_TIMEOUT_SECONDS=300
-DAILY_REQUEST_CAP=1000
+QUOTA_SOURCE=openrouter-key       # openrouter-key (live /api/v1/key) | static
+DAILY_REQUEST_CAP=50              # only used when QUOTA_SOURCE=static, or as a ceiling
+PR_BODY_LLM=auto                  # auto | on | off (auto = template when quota is tight)
 
 # Omega model for the short PR-body step
 OPENROUTER_API_KEY=your-key-here

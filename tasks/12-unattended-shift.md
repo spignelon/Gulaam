@@ -4,6 +4,7 @@
 - **Depends on:** 10, 09
 - **Who:** the user, **or** Claude Code when the autopilot kickoff has `START_SHIFT: yes` (then Claude may only start it and afterwards observe read-only; see `AUTOPILOT.md`).
 - **Run from a dedicated checkout.** Clone Gulaam to a separate directory (for example `../gulaam-shift`) at a pinned commit on `main`, `npm ci`, and run the shift **there**. Never `git pull`, switch branches or edit anything in that directory during the run. This is what lets README/docs work (T11) and other merges continue in the main checkout while the shift stays untouched. The manifest records the pinned SHA. Afterwards copy/commit `runs/` from the shift checkout into the main repo via a PR.
+- **Free-tight tip:** an OpenRouter free account resets at 05:30 IST. A shift that straddles that time gets two daily budgets (about 50 requests each), so prefer a start roughly 1–3 hours before 05:30 IST over a late-morning start, as long as the shift still finishes with time to spare.
 - **Quota during the shift:** README/doc work and any Tirion use during the 6.5 h must use the **dev** profile (the one used to develop Gulaam), never the shift's, so it cannot eat the shift's budget.
 - **Clock:** start as soon as T09 and T10 are green (ideal: Dec 22 evening/night). **Absolute latest start: Dec 23, 10:00 IST.** If the first run dies, a second full run must also start by then. A late run cannot be recovered.
 - **Plan reference:** plan.md §4, §7
@@ -13,7 +14,7 @@ One genuine, uninterrupted 6+ hour run with a timestamped log, real PRs, and a M
 
 ## Checklist
 - [ ] Create the shift's `.env` in the dedicated checkout (mode 600, gitignored, secrets from the environment; never printed or committed). Clear test artifacts (`runs/omega`, `runs/items`, `runs/effects.jsonl`, `runs/pull-the-plug`, old logs); target clean; `RUN_MODE=real`
-- [ ] `npm run preflight` passes (it must show budget for >= 6 items)
+- [ ] `npm run preflight` passes (budget for at least 1 item; read any warning below 6 items, and note in the README and report which model and quota tier this run used)
 - [ ] Start in tmux with sleep inhibited, from the dedicated checkout: `tmux new -d -s gulaam 'cd ../gulaam-shift && systemd-inhibit --what=sleep npm run start'`
 - [ ] Power and network stable (plugged in, no suspend, no VPN flaps)
 - [ ] **Do not touch it** for the whole run. Answering anything counts as touching
