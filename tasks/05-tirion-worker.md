@@ -1,6 +1,6 @@
 # 05 — Tirion worker
 
-- **Status:** todo
+- **Status:** in-progress
 - **Depends on:** 02
 - **Branch:** `task/05-tirion-worker`
 - **Plan reference:** plan.md §4; CLAUDE.md §4.1, §4.2
