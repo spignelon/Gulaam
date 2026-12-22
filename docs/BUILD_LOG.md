@@ -77,3 +77,37 @@
 - r1: 58 requests, 19 m 18 s, 55 files. Four roles as declared Omega `agent`s with no tools (Scout, TestForge, MutationJudge, Gatekeeper) owning `toolStep`s in one `defineWorkflow` graph; the only LLM call is Gatekeeper's `agentStep('body')` (PR body, template fallback). Checkpointer: `FileWorkflowRunStore` under `runs/omega/`, durability sync.
 - Supervisor check: typecheck + build pass, 375/375 tests, src/workflow 97.0 % lines; no `@omega/` import; merge guarded twice (Gatekeeper → REFUSED, and `githubClient.markReadyAndMerge` throws `MergeRefusedError` unless OK + 0 new issues).
 - Deviations accepted: (1) failed tool steps are resumed by stamping Omega's public `WORKFLOW_CHECKPOINT_RUNNING_METADATA_KEY` (a real SIGKILL already leaves it; T10 will prove the real case); (2) recipe 52's `CommandSubagentRunner` not used (stdin task, no result file / exit policy) — TestForge supervises Tirion via tirionWorker and journals each round as `<item>:tirion:r<n>`; (3) Omega's run store needs a writable `OMEGA_HOME` (default `~/.omega`); (4) extra outcomes `DEFERRED` (exit 75 exhausted) and `LOCAL_ONLY` (demo mode).
+
+## T09 — Morning report (built in parallel with T08 in a separate worktree)
+
+- Tirion session `sess_0b6d85d0d363918a`, `claude-sonnet-5-5`.
+- r1: 32 requests, 7 m 31 s. 403/403 tests, src/report 98.3 % lines. Supervisor rendered the sample report and screenshotted it in headless Chrome at 1280 px and in a 375 px frame (the first 390 px screenshot looked cut off only because headless Chrome has a minimum window width); layout and escaping verified.
+- Sonar on PR #8: **Quality Gate FAILED** (Reliability D on new code): `.sort()` without a compare function (src/report/load.ts:158) → r2 (4 requests) `localeCompare` + ordering test. 404/404 tests; gate green, 0 new issues, 97.0 % new coverage. Merged.
+
+## T08 — CLI, shift loop, preflight, demo (PR #9)
+
+- Tirion session `sess_7d397917122276bd`, `claude-sonnet-5-5`.
+- r1: ended `permission_fail` after writing the CLI, loop, preflight, quota and demo fixture (559 tests); committed as the base for review.
+- r2 (16 requests): wire the real T09 report, `npm ci` for a missing fixture install, thin `src/index.ts`.
+- First real `npm run demo`: the pipeline ran end to end but every Tirion call ended `permission_fail` — the copy's `node_modules` was a symlink to the fixture, so Vite wrote `.vite-temp` outside Tirion's workspace.
+- r3 (cancelled once part-way by a user stop, then resumed; 6 + 2 requests): install dependencies inside the throwaway copy; `budget=N/unlimited` display.
+- Second real demo: 5 files, all Tirion rounds `success` (20 requests), Stryker kill-rates 100 / 97.33 / 95.83 / 94.29 / 90.57 % (258 of 269 mutants killed), 5 min, all `LOCAL_ONLY`.
+- r4 (10 requests): the report counted `LOCAL_ONLY` as "unfinished" → its own "kept local" outcome and opener. 628/628 tests.
+- Supervisor hand-fix (disclosed in the PR): `fixtures/demo-target/package-lock.json` generated with `npm install` (Tirion has no network).
+- Sonar on PR #9: gate passed first time, 0 new issues, 98.0 % new coverage. Merged.
+
+## Fix — Stryker timeout no longer spends the Tirion retry (PR #10)
+
+- Found by a real local-mode run on a clone of the fork (`src/sdk/models.ts`, 1,003 mutants): Stryker hit its 15-minute limit, MutationJudge treated that as weak tests and spent the one Tirion retry with 0 surviving mutants (24 wasted requests).
+- Tirion session `sess_96cf73351d183a22`. r1 was recorded live for the demo video; it ended `incomplete` because two spawn-based entrypoint tests timed out under a loaded parallel suite (they flaked on the baseline too, which Tirion proved by stashing its changes). r2 (5 requests): explicit 30 s timeouts for those spawn tests, and `DEFERRED` now logs its real reason; only provider-connection deferrals stop the cycle.
+- Supervisor: added `STRYKER_TIMEOUT_MINUTES=30` to `.env.example` (disclosed). Full suite twice: 637/637. Sonar: 0 new issues, 100 % new coverage. Merged.
+
+## Fix — durable Omega tool journal (PR #11)
+
+- Found by the same real run: after `kill -9` + restart, Omega warned `OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT: tool calls re-run on resume`. Our effects journal still kept every side effect to one, but Omega's own journal was not configured.
+- Tirion session `sess_ac3e1f13d5ac7e7a`. r1 stopped on a permission request while exploring; r2 (9 requests), restricted to in-repo file tools and npm checks: `FileOmegaDurableTaskJournalStore` at `runs/omega/tool-journal.json` (per-item run id), every tool step annotated idempotent (`gatekeeper_brief` read-only), tests for crashes at `mutation`, `gate` and `tirion-after` with no journal-absent warning. 644/644. Sonar: 0 new issues, 100 % new coverage. Merged.
+- Re-run on the fork clone after the merge (local mode, `kill -9` during Stryker): resumed from the Omega checkpoint at `verify`, no journal warning, effects journal shows each key once, kill-rate 82.43 % (821 of 1,003). Recorded for the demo video.
+
+## Correction — whose Claude plan (2026-12-22 ~16:45 IST)
+
+The lines above that say Tirion's `claude_code` provider is "signed in to an employer Team plan" (Bootstrap) and "the user's Claude Team plan" (model switch) were written by the supervisor (Claude Code) from its own assumption. On 2026-12-22 the user confirmed the plan is their **personal** plan, not an employer's. The original lines are left unchanged, as every log here is append-only. The overnight shift runs on a paid model key that the user personally owns.

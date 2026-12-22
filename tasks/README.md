@@ -38,8 +38,8 @@ Never commit `.env`, tokens or `node_modules/`. Never install from the `@omega/*
 | 05 | [Tirion worker](05-tirion-worker.md) | 02 | agent | Dec 22 afternoon | done |
 | 06 | [Mutation runner](06-mutation-runner.md) | 02 | agent | Dec 22 afternoon | done |
 | 07 | [Omega shift workflow](07-shift-workflow.md) | 03–06 | agent | Dec 22 late afternoon | done |
-| 08 | [CLI, loop, preflight, demo mode](08-cli-loop-preflight-demo.md) | 07 | agent | Dec 22 evening | in-progress |
-| 09 | [Morning report](09-morning-report.md) | 02, 03 | agent | Dec 22 evening (parallel with 08) | todo |
+| 08 | [CLI, loop, preflight, demo mode](08-cli-loop-preflight-demo.md) | 07 | agent | Dec 22 evening | done |
+| 09 | [Morning report](09-morning-report.md) | 02, 03 | agent | Dec 22 evening (parallel with 08) | done |
 | 10 | [Pull-the-plug verification](10-pull-the-plug.md) | 08, 00 | agent + **human** | **T10 green: Dec 22 ~20:00 (day build) or Dec 23 ~08:00 (overnight build)** | todo |
 | 12 | [Real 6.5 h unattended shift](12-unattended-shift.md) | 10, 09 | **human**, or Claude Code if autopilot `START_SHIFT=yes` (then hands-off) | **start as soon as 09 + 10 are green; absolute latest Dec 23 10:00** | todo |
 | 11 | [README & disclosure](11-readme-disclosure.md) | 08, 10 | agent | during the shift | todo |
@@ -61,3 +61,7 @@ If a task slips past its target, **cut scope** (see `plan.md` §8), don't push t
 | 05 | [#5](https://github.com/spignelon/Gulaam/pull/5) | 2026-12-22 | Tirion, 2 rounds; real tirion smoke test passed; Sonar: 1 regex issue fixed on the PR; 0 new issues, 98.5 % new coverage |
 | 06 | [#6](https://github.com/spignelon/Gulaam/pull/6) | 2026-12-22 | Tirion, 2 rounds; real run on events.ts 89.06 % kill-rate; **Sonar gate failed** (Reliability C, implicit map index) and was fixed on the PR |
 | 07 | [#7](https://github.com/spignelon/Gulaam/pull/7) | 2026-12-22 | Tirion, 1 round (58 requests); crash-at-every-stage tests; Sonar 0 new issues, 94.9 % new coverage |
+| 09 | [#8](https://github.com/spignelon/Gulaam/pull/8) | 2026-12-22 | Tirion, 2 rounds; Sonar gate FAILED (Reliability D: `.sort()` without compare) → fixed by Tirion on the PR; 0 new issues, 97.0 % new coverage |
+| 08 | [#9](https://github.com/spignelon/Gulaam/pull/9) | 2026-12-22 | Tirion, 4 rounds (real demo exposed node_modules symlink → permission_fail, and LOCAL_ONLY shown as unfinished); demo lockfile by supervisor; 0 new issues, 98.0 % new coverage |
+| fix | [#10](https://github.com/spignelon/Gulaam/pull/10) | 2026-12-22 | Found by a real run on the fork: Stryker timeout wasted the Tirion retry → configurable timeout, timeout never spends the retry; flaky spawn tests fixed; 0 new issues, 100 % new coverage |
+| fix | [#11](https://github.com/spignelon/Gulaam/pull/11) | 2026-12-22 | Omega warned "no durable tool journal" after a real kill -9 → FileOmegaDurableTaskJournalStore + step annotations; 0 new issues, 100 % new coverage |
