@@ -187,6 +187,19 @@ describe('empty and damaged runs', () => {
     expect(stats.counts.total).toBe(1);
   });
 
+  it('reads item files in alphabetical order whatever order they were written in', async () => {
+    const runsDir = freshRuns();
+    for (const name of ['zulu', 'mike', 'alpha']) {
+      put(join(runsDir, 'items', `${name}.json`), '{not json');
+    }
+    const { stats } = await generateMorningReport({ runsDir, now: NOW });
+    const joined = stats.problems.join('\n');
+    expect(joined).toContain('runs/items: 3 unreadable entries');
+    expect(joined.indexOf('alpha.json')).toBeGreaterThan(-1);
+    expect(joined.indexOf('alpha.json')).toBeLessThan(joined.indexOf('mike.json'));
+    expect(joined.indexOf('mike.json')).toBeLessThan(joined.indexOf('zulu.json'));
+  });
+
   it('reports an unreadable manifest and an unfinalised shift with a provisional hash', async () => {
     const runsDir = freshRuns();
     const sha = writeLog(runsDir, [logLine('00:00:01', 'STATE', '-', 'ok'), logLine('00:20:01', 'HEARTBEAT', '-', 'cycle=3 next=00:30 budget=1/9')]);
