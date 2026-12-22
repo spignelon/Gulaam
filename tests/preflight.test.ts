@@ -279,6 +279,27 @@ describe('target repository', () => {
     expect(detailOf(result, 'target tree')).toContain('on main');
   });
 
+  it('treats an untracked top-level .scannerwork/ from an older run as clean, logs it and does not delete it', async () => {
+    const { result, lines, calls } = await preflight({ replies: { 'git status --porcelain': { stdout: '?? .scannerwork/\n' } } });
+
+    expect(statusOf(result, 'target tree')).toBe('pass');
+    expect(detailOf(result, 'target tree')).toContain('ignored untracked .scannerwork/');
+    expect(lines.some((line) => line.includes('ignored untracked .scannerwork/'))).toBe(true);
+    expect(calls.every((call) => !/\b(rm|clean)\b/.test(call))).toBe(true);
+  });
+
+  it.each([
+    ['another untracked file', '?? .scannerwork/\n?? notes.txt\n'],
+    ['a modified file', '?? .scannerwork/\n M src/a.ts\n'],
+    ['a nested .scannerwork', '?? src/.scannerwork/\n'],
+    ['a file named like it', '?? .scannerwork\n'],
+  ])('still fails outside a gulaam branch with .scannerwork/ plus %s', async (_label, stdout) => {
+    const { result } = await preflight({ replies: { 'git status --porcelain': { stdout } } });
+
+    expect(statusOf(result, 'target tree')).toBe('fail');
+    expect(detailOf(result, 'target tree')).toContain('on main');
+  });
+
   it('only warns about leftovers on a gulaam/harden branch, which recovery discards', async () => {
     const { result } = await preflight({
       replies: {

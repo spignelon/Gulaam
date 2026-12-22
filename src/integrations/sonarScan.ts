@@ -21,6 +21,11 @@ export interface ScanOptions {
   token: string;
   organization: string;
   projectKey: string;
+  /**
+   * Absolute directory for the scanner's working files (`sonar.working.directory`, report-task.txt included). Must be
+   * outside the target, whose tree has to stay clean: the scanner's default is `.scannerwork` in the project base dir.
+   */
+  workingDir: string;
   /** Omit for a plain branch scan (for example main). */
   pullRequest?: PullRequestScan;
   sources?: string;
@@ -72,6 +77,7 @@ export function buildScanArgs(opts: ScanOptions): string[] {
     `-Dsonar.organization=${opts.organization}`,
     `-Dsonar.projectKey=${opts.projectKey}`,
     `-Dsonar.host.url=${opts.hostUrl}`,
+    `-Dsonar.working.directory=${opts.workingDir}`,
     `-Dsonar.sources=${opts.sources ?? 'src'}`,
     `-Dsonar.javascript.lcov.reportPaths=${opts.lcovPath ?? 'coverage/lcov.info'}`,
     ...testClassificationArgs(opts),
@@ -86,7 +92,7 @@ export function buildScanArgs(opts: ScanOptions): string[] {
   return args;
 }
 
-/** Extracts ceTaskId from .scannerwork/report-task.txt (key=value lines). */
+/** Extracts ceTaskId from the scanner's report-task.txt (key=value lines). */
 export function parseReportTask(text: string): string {
   for (const line of text.split(/\r?\n/)) {
     const separator = line.indexOf('=');
@@ -123,7 +129,7 @@ export async function runSonarScan(
   if (result.code !== 0) {
     throw new SonarScanError(`scanner exited with code ${result.code}: ${scrub(result.stderr, opts.token)}`);
   }
-  const reportPath = join(opts.targetRepoPath, '.scannerwork', 'report-task.txt');
+  const reportPath = join(opts.workingDir, 'report-task.txt');
   let text: string;
   try {
     text = readReport(reportPath);

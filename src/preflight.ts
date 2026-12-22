@@ -94,6 +94,8 @@ export const OMEGA_PACKAGES = ['@future-agi/omega-core', '@future-agi/omega-sdk'
 
 const AUTH_PROBLEM_WORDS = ['missing', 'not logged', 'unauthenticated', 'unauthorized', 'expired', 'invalid', 'error', 'failed'];
 const OUTPUT_LIMIT = 160;
+/** `git status --porcelain` line of the top-level scanner directory older runs left in the target. */
+const LEFTOVER_SCANNER_DIR = '?? .scannerwork/';
 
 function describe(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -211,8 +213,15 @@ async function checkTargetTree(deps: PreflightDeps, fs: PreflightFs): Promise<Pr
   if (status.code !== 0) {
     return result('target tree', 'fail', `git status failed in ${config.targetRepoPath}: ${oneLine(status.stderr)}`);
   }
-  if (status.stdout.trim() === '') {
-    return result('target tree', 'pass', 'clean');
+  const dirty = status.stdout.split('\n').filter((line) => line.trim() !== '');
+  const changes = dirty.filter((line) => line.trimEnd() !== LEFTOVER_SCANNER_DIR);
+  if (changes.length === 0) {
+    if (dirty.length === 0) {
+      return result('target tree', 'pass', 'clean');
+    }
+    const note = 'ignored untracked .scannerwork/ (left by an older Sonar scan; not deleted)';
+    deps.logger.log('PREFLIGHT', '-', note);
+    return result('target tree', 'pass', `clean, ${note}`);
   }
   const branch = await run('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: config.targetRepoPath });
   if (branch.stdout.trim().startsWith('gulaam/harden-')) {

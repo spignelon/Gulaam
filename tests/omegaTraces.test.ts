@@ -158,8 +158,9 @@ describe('what Gulaam traces', () => {
   it('wraps the Sonar scan and waits for the task inside the span', async () => {
     const { sink, events } = collector();
     const dir = tmp();
-    mkdirSync(join(dir, '.scannerwork'));
-    writeFileSync(join(dir, '.scannerwork', 'report-task.txt'), 'ceTaskId=AX-9\n');
+    const workingDir = join(dir, 'runs', 'scannerwork');
+    mkdirSync(workingDir, { recursive: true });
+    writeFileSync(join(workingDir, 'report-task.txt'), 'ceTaskId=AX-9\n');
     const scan = createScanInvoker(async () => ok, { waitForTask: vi.fn(async () => undefined) } as Pick<SonarClient, 'waitForTask'>, {
       targetRepoPath: dir,
       sonarHostUrl: 'https://sonar.test',
@@ -169,7 +170,7 @@ describe('what Gulaam traces', () => {
       sonarTargetTests: ['src'],
       sonarTargetTestInclusions: ['**/*.test.ts'],
       sonarTargetSourceExclusions: ['**/*.test.ts'],
-    });
+    }, workingDir);
     expect(await withTraceSink(sink, () => scan({ pullRequest: { key: '5', branch: 'b', base: 'main' } }))).toBe('AX-9');
     expect(spanOf(events[0] as TraceEvent)).toMatchObject({
       name: 'sonar.scan',

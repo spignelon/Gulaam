@@ -20,7 +20,7 @@ flowchart LR
 1. **Scout** (deterministic): asks SonarQube Cloud for uncovered files, ranks them by `(uncovered lines + uncovered conditions) x complexity`, skips generated code (`TARGET_EXCLUDE_GLOBS`), test files, quarantined files and finished items, and pulls each file's open Sonar issues.
 2. **TestForge**: makes a `gulaam/harden-<slug>` branch and runs headless `tirion` as a supervised child process to write tests and fix the listed issues. It commits the result.
 3. **MutationJudge** (deterministic): runs Vitest, then file-scoped Stryker. The kill-rate is `killed / (killed + survived + timeout)` and must be at least `MIN_MUTATION_SCORE` (default 70). If not, the concrete surviving mutants go back to Tirion for **one** retry. If it still fails, the changes are reverted and the file is quarantined in `@future-agi/omega-memory`, so it is never retried.
-4. **Gatekeeper**: pushes the branch, opens a draft PR, runs the SonarQube scan itself (`@sonar/scan` through `npx`) on the PR branch, and waits for the analysis. It merges into the fork's `main` only on Quality Gate `OK` **and** zero new issues. Otherwise the item is `REFUSED`: the PR stays a draft, labelled `needs-human`, with a comment saying why. After a merge it re-scans `main`.
+4. **Gatekeeper**: pushes the branch, opens a draft PR, runs the SonarQube scan itself (`@sonar/scan` through `npx`) on the PR branch, and waits for the analysis. The scanner's working files go under `runs/scannerwork`, never into the target. It merges into the fork's `main` only on Quality Gate `OK` **and** zero new issues. Otherwise the item is `REFUSED`: the PR stays a draft, labelled `needs-human`, with a comment saying why. After a merge it re-scans `main`.
 
 Each item ends as one of:
 
