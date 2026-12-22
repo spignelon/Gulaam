@@ -1,6 +1,6 @@
 # 02 — Types, config, logger, manifest
 
-- **Status:** in-progress
+- **Status:** done
 - **Depends on:** 01
 - **Branch:** `task/02-core-types-config-logger`
 - **Plan reference:** plan.md §4, §5; CLAUDE.md §4.1, §4.6
@@ -16,8 +16,8 @@ Shared types, validated config with the quota-budget math, an append-only logger
 - Unit tests for all of it
 
 ## Acceptance criteria
-- [ ] Bad env → one readable error listing every problem
-- [ ] Log line regex test matches CLAUDE.md §4.6; there is no code path that truncates or edits the log
-- [ ] Budget logic tested with hand-computed cases across **very different** `remaining` values (e.g. 40, 50, 1,000, 10,000, 1,000,000), explicit vs `auto` caps, and a user ceiling that is smaller or larger than the live value. `remaining` is injected (the live read is in T05). `grep` finds no literal 50/1000 provider limits in `src/`
-- [ ] No `console.log` in `src/` outside the logger
-- [ ] Coverage >= 80%; `npm run typecheck && npm test` pass; Sonar gate green
+- [x] Bad env → one readable error listing every problem
+- [x] Log line regex test matches CLAUDE.md §4.6; there is no code path that truncates or edits the log
+- [x] Budget logic tested with hand-computed cases across **very different** `remaining` values (e.g. 40, 50, 1,000, 10,000, 1,000,000), explicit vs `auto` caps, and a user ceiling that is smaller or larger than the live value. `remaining` is injected (the live read is in T05). `grep` finds no literal 50/1000 provider limits in `src/`
+- [x] No `console.log` in `src/` outside the logger
+- [x] Coverage >= 80%; `npm run typecheck && npm test` pass; Sonar gate green
