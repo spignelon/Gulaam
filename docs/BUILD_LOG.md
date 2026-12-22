@@ -40,3 +40,5 @@
 - r2 attempt on local `qwen3:8b` (Ollama): smoke test worked (3 requests, ~40 s/request), but the round and the Ollama server were killed by Claude Code for critical memory pressure on this 16 GiB machine. No files changed. **Local fallback abandoned.**
 - r2 on OpenRouter, 9 requests (all that was left): `incomplete / step_limit`. Fixes 1–4 applied (table-driven parsing, safe `affordableItems`, single error, manifest throws on corrupt/missing). Fix 5 (manifest tests) not done: manifest branch coverage 42.85 %. typecheck pass, 22/22 tests, overall 96.5 % lines.
 - Daily free quota exhausted: `{used: 50, limit: 50, remaining: 0}` at 02:20 IST. Next reset 05:30 IST.
+- **Model switch (user-approved, 2026-12-22 ~11:00 IST):** development rounds now run Tirion on `claude-sonnet-5-5` via Tirion's `claude_code` provider (the user's Claude Team plan; no key stored). The real shift stays on OpenRouter free.
+- r3 (`claude-sonnet-5-5`, 26 s, ~$0.31 notional): manifest tests added. Supervisor check: typecheck pass, 28/28 tests, lines 98.1 %, manifest.ts 100 % lines / 70 % branches, config.ts 98.1 % lines.
