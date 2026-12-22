@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "1.0",
+  "thresholds": {
+    "high": 80,
+    "low": 60
+  },
+  "projectRoot": "/tmp/target",
+  "files": {
+    "src/sdk/events.ts": {
+      "language": "typescript",
+      "source": "export const check1 = (a: number, b: number): boolean => a > b;\nexport const check2 = (a: number, b: number): boolean => a > b;\nexport const check3 = (a: number, b: number): boolean => a > b;\nexport const check4 = (a: number, b: number): boolean => a > b;\nexport const check5 = (a: number, b: number): boolean => a > b;\nexport const check6 = (a: number, b: number): boolean => a > b;\nexport const check7 = (a: number, b: number): boolean => a > b;\nexport const check8 = (a: number, b: number): boolean => a > b;\nexport const check9 = (a: number, b: number): boolean => a > b;\nexport const check10 = (a: number, b: number): boolean => a > b;\nexport const check11 = (a: number, b: number): boolean => a > b;\nexport const check12 = (a: number, b: number): boolean => a > b;\nexport const check13 = (a: number, b: number): boolean => a > b;\nexport const check14 = (a: number, b: number): boolean => a > b;\nexport const check15 = (a: number, b: number): boolean => a > b;\nexport const check16 = (a: number, b: number): boolean => a > b;\nexport const check17 = (a: number, b: number): boolean => a > b;\nexport const check18 = (a: number, b: number): boolean => a > b;\nexport const check19 = (a: number, b: number): boolean => a > b;\nexport const check20 = (a: number, b: number): boolean => a > b;\nexport const check21 = (a: number, b: number): boolean => a > b;\nexport const check22 = (a: number, b: number): boolean => a > b;\nexport const check23 = (a: number, b: number): boolean => a > b;\nexport const check24 = (a: number, b: number): boolean => a > b;\nexport const check25 = (a: number, b: number): boolean => a > b;\nexport const check26 = (a: number, b: number): boolean => a > b;\nexport const check27 = (a: number, b: number): boolean => a > b;\nexport const check28 = (a: number, b: number): boolean => a > b;\nexport const check29 = (a: number, b: number): boolean => a > b;\nexport const check30 = (a: number, b: number): boolean => a > b;\nexport const check31 = (a: number, b: number): boolean => a > b;\nexport const check32 = (a: number, b: number): boolean => a > b;\nexport const check33 = (a: number, b: number): boolean => a > b;\nexport const check34 = (a: number, b: number): boolean => a > b;\nexport const check35 = (a: number, b: number): boolean => a > b;\nexport const check36 = (a: number, b: number): boolean => a > b;\n",
+      "mutants": []
+    }
+  },
+  "testFiles": {},
+  "framework": {
+    "name": "Stryker"
+  },
+  "config": {}
+}
