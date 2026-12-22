@@ -67,3 +67,6 @@ If a task slips past its target, **cut scope** (see `plan.md` §8), don't push t
 | docs | [#13](https://github.com/spignelon/Gulaam/pull/13) | 2026-12-22 | README, AGENTS.md, clean build log |
 | docs | [#14](https://github.com/spignelon/Gulaam/pull/14) | 2026-12-22 | README provenance section and full tools list |
 | fix | [#15](https://github.com/spignelon/Gulaam/pull/15) | 2026-12-22 | Crash-resume hardening + pull-the-plug script; Sonar issue found and fixed on the PR |
+| chore | [#17](https://github.com/spignelon/Gulaam/pull/17) | 2026-12-22 | `.env.example`: Sonar test settings, generated-code exclude |
+| feat | [#18](https://github.com/spignelon/Gulaam/pull/18) | 2026-12-22 | Omega depth: roles own tools, omega-sdk tracing, documented resume |
+| feat | [#19](https://github.com/spignelon/Gulaam/pull/19) | 2026-12-22 | Coverage delta in report, child shutdown on signals, real reaper test |
