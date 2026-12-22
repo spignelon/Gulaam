@@ -1,0 +1,82 @@
+# Build log
+
+How Tirion built Gulaam: one section per task, with each Tirion round (session, requests), the review feedback it got, and every SonarQube Cloud finding it fixed on the same PR.
+
+**Models.** T01 and the first rounds of T02 ran Tirion on `nvidia/nemotron-3.5-super-vl:free` (OpenRouter free tier, 50 requests a day). When that daily quota ran out, development moved to `claude-sonnet-5-5` on a personal Claude plan (2026-12-22 ~11:00 IST). The overnight shift runs on a model key the team owns.
+
+## T00 — Tools and target
+
+- Tirion 0.6.0.998 and Omega 1.9.0 installed from their official sources; Node 22.22.2.
+- Target: fork `PushpenderIndia/gulaam-target` of `Comfy-Org/comfy-typescript-sdk` (MIT). Its line coverage is already high, so the gap criterion is **branch < 95 % or lines < 100 %**: 14 non-generated files qualify. Generated code is excluded (`src/low/generated/**`, `src/low/version.ts`).
+- Stryker 10.2.0 + vitest runner added to the fork (pnpm). First run on `src/sdk/events.ts`: 71 mutants, kill-rate 80.28 %, 1 m 18 s.
+
+## T01 — Scaffold + CI + Sonar ([#1](https://github.com/spignelon/Gulaam/pull/1))
+
+- Tirion session `sess_9ea6897f429e3342`, 4 rounds, 20 requests.
+- r1–r3 ended `permission_fail` on network or `.env*` writes, which Tirion's safety floor refuses; the CI action SHAs were looked up and given in the brief, and `.env.example` and `npm install` were done by hand.
+- Review: `TS5097` (`.ts` import extension in a test) → r4 fixed it. CI and the SonarCloud gate green on the PR and on `main`.
+
+## T02 — Types, config, logger, manifest ([#2](https://github.com/spignelon/Gulaam/pull/2))
+
+- Tirion session `sess_82982811291e85f5`.
+- r1 (18 requests): 20/20 tests, 88 % coverage.
+- Review sent back: unlimited spend when the quota read returned NaN, a duplicate config error, cognitive complexity > 12 in two functions, a corrupt manifest silently swallowed, and low manifest branch coverage.
+- r2 (9 requests, the free day's last): fixes 1–4; ended `incomplete / step_limit`. r3 (`claude-sonnet-5-5`): manifest tests. 28/28 tests, 98.1 % lines. Sonar: 0 new issues, 95.2 % new coverage.
+
+## T03 — State layer ([#3](https://github.com/spignelon/Gulaam/pull/3))
+
+- Tirion session `sess_8274a3b683ce1c81`.
+- r1 (13 requests): effects journal (append-only, tolerant of a truncated last line), ledger, and quarantine memory on omega-memory `FileMemoryStore`. 69/69 tests, src/state 97.2 %.
+- Review: state warnings were logged under the `QUEUED` stage, which would mislead a reader of the night log → r2 (17 requests) added a `STATE` stage. Sonar: 0 new issues, 96.2 % new coverage.
+
+## T04 — Sonar & GitHub clients ([#4](https://github.com/spignelon/Gulaam/pull/4))
+
+- Tirion session `sess_52e65820f85fff6c`.
+- r1 (13 requests): SonarQube Cloud client, `@sonar/scan` runner, GitHub client with the fork guard, git operations, Scout. 183/183 tests.
+- Review: `commit` was not journalled; clean-tree recovery could `reset --hard` the wrong repository → r2 (19 requests) journalled commits and added `RecoveryRefusedError` guards.
+- **Sonar on PR #4:** 2 new issues (regex backtracking in `slugify`) → r3 (3 requests) replaced them with an index scan and a 10,000-dash test. Fixed in a follow-up commit on the PR; 0 new issues, 98.4 % new coverage.
+
+## T05 — Tirion worker ([#5](https://github.com/spignelon/Gulaam/pull/5))
+
+- Tirion session `sess_dc04f8b213e00ad2`.
+- r1 (7 requests): `spawn('tirion', args)` with the exact verified flags, wall-clock kill, result-file validation, exit-code policy (75 → back off 30/60/120 s then defer), live quota reader. 249/249 tests.
+- Real smoke test against the Tirion binary: `success`, 2 requests, 5 s.
+- **Sonar on PR #5:** 1 new issue (regex backtracking in a trailing-slash strip) → r2 (3 requests) linear version + long-input test. Fixed on the PR.
+
+## T06 — Mutation runner ([#6](https://github.com/spignelon/Gulaam/pull/6))
+
+- Tirion session `sess_8be3377fa4b73e38`.
+- r1 (16 requests): Stryker runner, report parser, kill-rate, surviving-mutant text for the retry prompt. 325/325 tests.
+- Real run on the fork's `src/sdk/events.ts`: 71 mutants, kill-rate 89.06 %, 79.5 s; survivors on lines 78, 90, 99, 101 and 109.
+- **Sonar on PR #6: Quality Gate FAILED** (Reliability C: `.map(describeSurvivor)` passed the array index implicitly) → r2 (11 requests) explicit wrapper + test; Tirion checked `src/` for the same pattern. Fixed on the PR.
+
+## T07 — Omega shift workflow ([#7](https://github.com/spignelon/Gulaam/pull/7))
+
+- Tirion session `sess_209eb81c7f69575d`.
+- r1 (58 requests, 19 m): four roles (Scout, TestForge, MutationJudge, Gatekeeper) owning `toolStep`s in one `defineWorkflow` graph; the only LLM call is Gatekeeper's `agentStep` for the PR body, with a template fallback. File checkpointer under `runs/omega/`, durability sync. 375/375 tests.
+- Merge guarded twice: Gatekeeper marks the item `REFUSED`, and `markReadyAndMerge` throws unless the gate is OK with 0 new issues.
+
+## T09 — Morning report ([#8](https://github.com/spignelon/Gulaam/pull/8))
+
+- Tirion session `sess_0b6d85d0d363918a`.
+- r1 (32 requests): self-contained HTML + Markdown report from saved state. 403/403 tests.
+- **Sonar on PR #8: Quality Gate FAILED** (Reliability D: `.sort()` without a compare function) → r2 (4 requests) `localeCompare` + ordering test. 0 new issues, 97.0 % new coverage.
+
+## T08 — CLI, shift loop, preflight, demo ([#9](https://github.com/spignelon/Gulaam/pull/9))
+
+- Tirion session `sess_7d397917122276bd`, 4 rounds.
+- r1–r2: CLI, shift loop, preflight, quota, demo fixture, report wiring.
+- First real `npm run demo`: every Tirion call ended `permission_fail` because the demo copy's `node_modules` was a symlink, so Vite wrote outside Tirion's workspace → r3 installs dependencies inside the copy.
+- Second real demo: 5 files, every Tirion round `success`, kill-rates 100 / 97.33 / 95.83 / 94.29 / 90.57 %.
+- r4 (10 requests): the report showed local-only results as "unfinished" → their own "kept local" outcome. 628/628 tests. Sonar: 0 new issues, 98.0 % new coverage.
+
+## Fix — Stryker timeout no longer spends the Tirion retry ([#10](https://github.com/spignelon/Gulaam/pull/10))
+
+- Found by a real run on the fork (`src/sdk/models.ts`, 1,003 mutants): Stryker hit its time limit and MutationJudge spent the one Tirion retry with 0 surviving mutants.
+- Tirion session `sess_96cf73351d183a22`. r1 ended `incomplete` on two flaky spawn tests (flaky on the baseline too) → r2 (5 requests): explicit timeouts, and deferrals log their real reason. 637/637 tests twice. Sonar: 0 new issues, 100 % new coverage.
+
+## Fix — durable Omega tool journal ([#11](https://github.com/spignelon/Gulaam/pull/11))
+
+- Found by the same run: after `kill -9` and a restart, Omega warned `OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT`.
+- Tirion session `sess_ac3e1f13d5ac7e7a`, r2 (9 requests): `FileOmegaDurableTaskJournalStore` at `runs/omega/tool-journal.json`, every tool step annotated (idempotent, or read-only for `gatekeeper_brief`), crash tests at three stages. 644/644 tests. Sonar: 0 new issues, 100 % new coverage.
+- Re-run on the fork after the merge, with `kill -9` during Stryker: resumed from the Omega checkpoint at `verify`, no journal warning, every side effect recorded once, kill-rate 82.43 % (821 of 1,003).

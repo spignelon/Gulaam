@@ -3,7 +3,7 @@
 - **Status:** in-progress
 - **Depends on:** 07
 - **Branch:** `task/08-cli-loop-preflight-demo`
-- **Plan reference:** plan.md §3, §4, §5; CLAUDE.md §3, §4.1, §4.6
+- **Plan reference:** plan.md §3, §4, §5; AGENTS.md §3, §4.1, §4.6
 
 ## Goal
 `npm run start` runs for hours unattended; `npm run preflight` stops a doomed shift before it starts; `npm run demo` lets a judge reproduce the pull-the-plug test with nothing but our repo.

@@ -2,7 +2,7 @@
 
 - **Status:** todo
 - **Depends on:** 10, 09
-- **Who:** the user, **or** Claude Code when the autopilot kickoff has `START_SHIFT: yes` (then Claude may only start it and afterwards observe read-only; see `AUTOPILOT.md`).
+- **Who:** the user starts it; afterwards nobody touches the agents until it ends.
 - **Run from a dedicated checkout.** Clone Gulaam to a separate directory (for example `../gulaam-shift`) at a pinned commit on `main`, `npm ci`, and run the shift **there**. Never `git pull`, switch branches or edit anything in that directory during the run. This is what lets README/docs work (T11) and other merges continue in the main checkout while the shift stays untouched. The manifest records the pinned SHA. Afterwards copy/commit `runs/` from the shift checkout into the main repo via a PR.
 - **Quota-reset tip:** if the provider's daily counter resets mid-shift (OpenRouter: `QUOTA_RESET_AT_UTC`, currently 05:30 IST), a shift that straddles it gets two daily budgets. When the live quota is small, consider a start 1–3 hours before the reset, as long as the shift still finishes with time to spare. When quota is large, this doesn't matter
 - **Quota during the shift:** README/doc work and any Tirion use during the 6.5 h must use the **dev** profile (the one used to develop Gulaam), never the shift's, so it cannot eat the shift's budget.

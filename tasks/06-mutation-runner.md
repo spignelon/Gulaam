@@ -3,7 +3,7 @@
 - **Status:** done
 - **Depends on:** 02
 - **Branch:** `task/06-mutation-runner`
-- **Plan reference:** plan.md §5 (MutationJudge); CLAUDE.md §4.4
+- **Plan reference:** plan.md §5 (MutationJudge); AGENTS.md §4.4
 
 ## Goal
 The judge that decides whether AI-written tests actually catch bugs.
