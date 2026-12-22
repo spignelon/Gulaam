@@ -1,6 +1,6 @@
 # 04 — Sonar & GitHub clients
 
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 02, 03
 - **Branch:** `task/04-sonar-github-clients`
 - **Plan reference:** plan.md §5 (Scout, Gatekeeper); CLAUDE.md §4.3, §4.4, §4.5
@@ -17,8 +17,8 @@ Deterministic, zero-LLM access to the Sonar work queue and gate, and to git/PR o
 - Tests: mocked `fetch`; a real temporary git repo for branch/commit/dirty-tree recovery; duplicate push/PR create is a no-op
 
 ## Acceptance criteria
-- [ ] A test proves the client refuses to run when the target repo is the upstream, and that no `gh` write omits `--repo`
-- [ ] `grep -rn "exec(" src` finds no string-interpolated shell execution
-- [ ] Malformed or error API payloads give typed errors, no crashes, no empty `catch {}`
-- [ ] Sonar issues query and "zero new issues" gate check are covered by tests
-- [ ] Coverage >= 80% on parsing and idempotency paths; typecheck/tests pass; Sonar gate green
+- [x] A test proves the client refuses to run when the target repo is the upstream, and that no `gh` write omits `--repo`
+- [x] `grep -rn "exec(" src` finds no string-interpolated shell execution
+- [x] Malformed or error API payloads give typed errors, no crashes, no empty `catch {}`
+- [x] Sonar issues query and "zero new issues" gate check are covered by tests
+- [x] Coverage >= 80% on parsing and idempotency paths; typecheck/tests pass; Sonar gate green
