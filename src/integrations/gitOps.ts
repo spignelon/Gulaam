@@ -41,14 +41,23 @@ export interface GitOps {
   originUrl(): Promise<string>;
 }
 
+/** Removes leading and trailing '-' with index scans (linear, no regex backtracking). */
+function trimDashes(value: string): string {
+  let start = 0;
+  let end = value.length;
+  while (start < end && value.charAt(start) === '-') {
+    start += 1;
+  }
+  while (end > start && value.charAt(end - 1) === '-') {
+    end -= 1;
+  }
+  return value.slice(start, end);
+}
+
 export function slugify(value: string): string {
   const withoutExtension = value.replace(/\.[A-Za-z0-9]+$/, '');
-  const slug = withoutExtension
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 60)
-    .replace(/-+$/, '');
+  const collapsed = withoutExtension.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const slug = trimDashes(trimDashes(collapsed).slice(0, 60));
   return slug === '' ? 'item' : slug;
 }
 
