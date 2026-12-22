@@ -101,7 +101,34 @@ Gulaam was built by Tirion: every PR records its Tirion session, and SonarQube C
 
 ### Tools
 
-Tirion wrote all of Gulaam's code; Claude Code was used for review and repository chores.
+- **Tirion** wrote all of Gulaam's source code, tests and scripts. Every code PR records its Tirion session id.
+- **Tirion's models:**
+  - Development rounds for T01 and early T02: `nvidia/nemotron-3.5-super-vl:free` through OpenRouter's free tier.
+  - From 2026-12-22 ~11:00 IST: `claude-sonnet-5-5` through Tirion's `claude_code` provider, on the author's personal Claude plan.
+  - The overnight shift: a paid model key the author personally owns.
+- **Claude Code** was the supervisor:
+  - It wrote `plan.md`, `AGENTS.md` and the task specs in `tasks/`.
+  - It wrote each Tirion brief and reviewed every diff.
+  - It ran the checks and did the git, PR and merge bookkeeping.
+  - It built the scripts that recorded and edited the demo video.
+
+  It wrote no code under `src/` or `tests/`. Tirion has no network access, so the maintainer generated two files by hand: `.env.example` (copied from `plan.md`) and `fixtures/demo-target/package-lock.json` (made with `npm install`).
+- **Quality and platform tools:**
+  - SonarQube Cloud, with scans through `@sonar/scan`.
+  - Stryker (`@stryker-mutator/core`, `@stryker-mutator/vitest-runner`).
+  - Vitest.
+  - GitHub CLI (`gh`) and GitHub Actions.
+  - OpenRouter (model access and the live quota endpoint).
+- **Agent framework:** Omega (`@future-agi/omega-core`, `-sdk`, `-memory`).
+- **Demo video:** Sarvam TTS for the voiceover, ffmpeg for editing, and tmux for the terminal recordings.
+
+## Provenance
+
+- **The plan was personal from the start.** Tirion's `claude_code` provider has always run on the author's personal Claude plan.
+- **Old PR commits contain a wrong statement.** The build log in the commits of PRs #1–#12 calls that plan an "employer Team plan" or a "Team plan". That was a mistaken assumption by the supervisor (Claude Code) and was never true. No employer code, data, account or secret was used at any point.
+- **What the 22 December rewrite did.** At about 16:37 IST on 2026-12-22, `main` was rewritten and force-pushed. The rewrite removed commit trailers (`Co-Authored-By` and `Supervised-by` lines naming Claude Code) and the supervisor's process notes (`CLAUDE.md`, `tasks/AUTOPILOT.md`, `tasks/HANDOVER.md`, `tasks/BLOCKED.md`, and the old `docs/BUILD_LOG.md`). The rewrite changed no source code, tests or configuration: the tree under `src/`, `tests/`, `fixtures/`, `.github/` and `package*.json` is identical before and after.
+- **Effect on the PRs.** Because of the rewrite, the merge commits of PRs #1–#11 are no longer ancestors of `main`. The PRs themselves, their original commits, the SonarQube Cloud analyses and Tirion's follow-up fixes are unchanged on GitHub and remain the record of how Gulaam was built.
+- **No further rewrites.** History will not be rewritten again; corrections are made in new commits.
 
 ## Name and license
 
