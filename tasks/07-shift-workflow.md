@@ -1,6 +1,6 @@
 # 07 — Omega shift workflow
 
-- **Status:** todo
+- **Status:** in-progress
 - **Depends on:** 03, 04, 05, 06
 - **Branch:** `task/07-shift-workflow`
 - **Plan reference:** plan.md §4, §5; CLAUDE.md §4.1, §4.3, §4.4
