@@ -5,6 +5,7 @@ import {
   createOmega,
   createWorkflowCheckpointer,
   defineWorkflow,
+  FileOmegaDurableTaskJournalStore,
   FileWorkflowRunStore,
   inputStep,
   outputStep,
@@ -38,6 +39,20 @@ const MAX_CHECKPOINTS = 200;
 
 function threadIdFor(itemId: string): string {
   return `item-${itemId}`;
+}
+
+/**
+ * The id of an item's tool journal run: stable across restarts because it comes from the item's thread id, as the
+ * checkpointer's thread does. Omega keys each tool node's record by this id plus the workflow run's own lineage
+ * (checkpointed, so every resume shares it), the node, the superstep and the attempt.
+ */
+export function toolJournalRunId(itemId: string): string {
+  return `${WORKFLOW_ID}:${threadIdFor(itemId)}`;
+}
+
+/** Where Omega's durable tool journal lives, beside the workflow run store. */
+export function toolJournalPath(runsDir: string): string {
+  return join(runsDir, 'omega', 'tool-journal.json');
 }
 
 function chain(node: string): { ctx: string } {
@@ -141,13 +156,19 @@ export function createShiftWorkflow(deps: WorkflowDeps): ShiftWorkflow {
     durability: 'sync',
     maxCheckpoints: MAX_CHECKPOINTS,
   });
-  const app: OmegaApp = createOmega({
-    providers: [deps.prBodyModel],
-    agents: Object.values(createRoleAgents()),
-    tools,
-  });
+  const journalStore = new FileOmegaDurableTaskJournalStore(toolJournalPath(deps.runsDir));
 
-  async function conclude(item: ShiftItemInput, run: AgentWorkflowRunOutput): Promise<ItemRunResult> {
+  /** One app per item: its runtime's journal carries that item's stable run id, so a resume replays what finished. */
+  function appFor(item: ShiftItemInput): OmegaApp {
+    return createOmega({
+      providers: [deps.prBodyModel],
+      agents: Object.values(createRoleAgents()),
+      tools,
+      journal: { store: journalStore, runId: toolJournalRunId(item.id) },
+    });
+  }
+
+  async function conclude(app: OmegaApp, item: ShiftItemInput, run: AgentWorkflowRunOutput): Promise<ItemRunResult> {
     if (run.status !== 'succeeded') {
       const error = describeFailure(run);
       deps.logger.log('STATE', item.id, `workflow stopped at ${error}; the next cycle resumes from the Omega checkpoint`);
@@ -173,8 +194,9 @@ export function createShiftWorkflow(deps: WorkflowDeps): ShiftWorkflow {
       const last = head.run.checkpoints.at(-1);
       deps.logger.log('STATE', item.id, `resuming from Omega checkpoint ${last?.id ?? '?'} (next: ${(last?.nextNodeIds ?? []).join(',') || 'failed step'})`);
     }
+    const app = appFor(item);
     const run = await app.runWorkflow(workflow, { item: toJson(item) }, { threadId: thread, checkpointer });
-    return conclude(item, run);
+    return conclude(app, item, run);
   }
 
   return {
