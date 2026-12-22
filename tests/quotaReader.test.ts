@@ -4,6 +4,7 @@ import {
   createRequestAccountant,
   parseQuotaPayload,
   readOpenRouterQuota,
+  stripTrailingSlashes,
   type QuotaFetchFn,
 } from '../src/integrations/quotaReader.js';
 
@@ -82,6 +83,17 @@ describe('readOpenRouterQuota', () => {
     const html: QuotaFetchFn = async () => new Response('<html>', { status: 200 });
     await expect(readOpenRouterQuota(KEY, html)).rejects.toThrow(/not valid JSON/);
     await expect(readOpenRouterQuota('', html)).rejects.toThrow(/no API key/);
+  });
+
+  it('strips trailing slashes in linear time, even for a pathological input', () => {
+    expect(stripTrailingSlashes('https://x.example/v1///')).toBe('https://x.example/v1');
+    expect(stripTrailingSlashes('https://x.example/v1')).toBe('https://x.example/v1');
+    expect(stripTrailingSlashes('///')).toBe('');
+    expect(stripTrailingSlashes('')).toBe('');
+    const pathological = `${'/'.repeat(200_000)}a${'/'.repeat(200_000)}`;
+    const started = Date.now();
+    expect(stripTrailingSlashes(pathological)).toBe(`${'/'.repeat(200_000)}a`);
+    expect(Date.now() - started).toBeLessThan(500);
   });
 
   it('parseQuotaPayload validates directly', () => {
