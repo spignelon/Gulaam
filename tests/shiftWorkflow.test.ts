@@ -7,6 +7,7 @@ import {
   ITEM,
   newWorld,
   PR_BODY_TEXT,
+  infrastructureFailure,
   mutationResult,
   readEffectKeys,
   readLedgerStage,
@@ -118,6 +119,55 @@ describe('shift workflow paths', () => {
     expect(snapshot.commits).toEqual(['tests-r1', 'tests-r2']);
     expect(world.tirionCalls[1]?.prompt).toContain('was mutated to');
     expect(snapshot.mutationCalls).toBe(2);
+    expect(logsContaining(world, '2 surviving mutants sent back for the one Tirion retry')).toHaveLength(1);
+  });
+
+  it('a Stryker timeout is run again in place, spends no Tirion retry, and merges when the rerun passes', async () => {
+    const world = newWorld({ mutations: [infrastructureFailure('stryker-timeout'), mutationResult(true, 85)] });
+    const { snapshot } = await finish(world);
+    expect(snapshot.context).toMatchObject({ outcome: 'MERGED', mutationRounds: 1 });
+    expect(snapshot.tirionAttempts).toEqual([1]);
+    expect(snapshot.commits).toEqual(['tests-r1']);
+    expect(snapshot.mutationCalls).toBe(2);
+    expect(logsContaining(world, 'running Stryker once more in place')).toHaveLength(1);
+  });
+
+  it('two Stryker timeouts end the item DEFERRED: no Tirion retry, nothing pushed, not quarantined', async () => {
+    const world = newWorld({ mutations: [infrastructureFailure('stryker-timeout'), infrastructureFailure('stryker-timeout')] });
+    const { snapshot } = await finish(world);
+    expect(snapshot.context).toMatchObject({ outcome: 'DEFERRED', deferral: 'mutation', reason: expect.stringContaining('stryker-timeout') });
+    expect(snapshot.ledgerStage).not.toBe('QUARANTINED');
+    expect(snapshot.tirionAttempts).toEqual([1]);
+    expect(snapshot.commits).toEqual(['tests-r1']);
+    expect(snapshot.mutationCalls).toBe(2);
+    expect(snapshot.pushes).toEqual([]);
+    expect(snapshot.prs).toBe(0);
+    expect(snapshot.scans).toEqual([]);
+    expect(snapshot.branchDeletes).toEqual([]);
+    expect(logsContaining(world, 'DEFERRED (tests stay committed on the local branch')).toHaveLength(1);
+    expect(await startProcess(world).selectItems(3)).not.toEqual([]);
+  });
+
+  it.each(['stryker-failed', 'report-missing'] as const)(
+    'a %s failure is infrastructure: DEFERRED straight away, no in-place rerun, no Tirion retry',
+    async (reason) => {
+      const world = newWorld({ mutations: [infrastructureFailure(reason)] });
+      const { snapshot } = await finish(world);
+      expect(snapshot.context).toMatchObject({ outcome: 'DEFERRED' });
+      expect(snapshot.tirionAttempts).toEqual([1]);
+      expect(snapshot.mutationCalls).toBe(1);
+      expect(snapshot.branchDeletes).toEqual([]);
+    },
+  );
+
+  it('a Stryker timeout in the retry round also defers instead of quarantining', async () => {
+    const world = newWorld({
+      mutations: [mutationResult(false, 40, 2), infrastructureFailure('stryker-timeout'), infrastructureFailure('stryker-timeout')],
+    });
+    const { snapshot } = await finish(world);
+    expect(snapshot.context).toMatchObject({ outcome: 'DEFERRED' });
+    expect(snapshot.tirionAttempts).toEqual([1, 2]);
+    expect(snapshot.branchDeletes).toEqual([]);
   });
 
   it('quarantine path: two failed mutation rounds revert the branch, quarantine the file and open no PR', async () => {
@@ -156,7 +206,7 @@ describe('shift workflow paths', () => {
   it('a deferred Tirion (connection lost) is not quarantined and starts afresh in a later cycle', async () => {
     const world = newWorld({ tirionStatus: 'deferred' });
     const first = await startProcess(world).runItem(ITEM);
-    expect(first).toMatchObject({ status: 'completed', context: { outcome: 'DEFERRED' } });
+    expect(first).toMatchObject({ status: 'completed', context: { outcome: 'DEFERRED', deferral: 'provider' } });
     expect(world.mutationCalls).toBe(0);
     world.tirionStatus = 'success';
     const second = await startProcess(world).runItem(ITEM);
