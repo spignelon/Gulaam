@@ -1,6 +1,6 @@
 # 09 — Morning report
 
-- **Status:** todo
+- **Status:** in-progress
 - **Depends on:** 02, 03
 - **Branch:** `task/09-morning-report`
 - **Plan reference:** plan.md §2 (bonus); CLAUDE.md §4.6
