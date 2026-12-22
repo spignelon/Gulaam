@@ -9,3 +9,4 @@ coverage/
 .stryker-tmp/
 .DS_Store
 reports/
+runs/demo/

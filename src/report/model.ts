@@ -91,7 +91,12 @@ export interface ReportState {
   quarantine: QuarantineData;
 }
 
-export type ItemOutcomeLabel = 'MERGED' | 'REFUSED' | 'QUARANTINED' | 'UNFINISHED';
+/**
+ * MERGED, REFUSED and QUARANTINED are the ledger's terminal stages. LOCAL_ONLY (RUN_MODE=local: verified tests kept on a
+ * local branch) and DEFERRED (Tirion's provider stayed down; a later cycle retries) come from the item's last
+ * `workflow finished` log line. UNFINISHED is only an item with none of these.
+ */
+export type ItemOutcomeLabel = 'MERGED' | 'REFUSED' | 'QUARANTINED' | 'LOCAL_ONLY' | 'DEFERRED' | 'UNFINISHED';
 
 export interface SurvivorRow {
   line: number;
@@ -110,6 +115,8 @@ export interface ItemRow {
   prNumber?: number;
   prUrl?: string;
   mutationScore?: number;
+  /** Short sha of the last test commit, read from the log. Set for kept-local items. */
+  testCommit?: string;
   attempts: number;
   tirionRounds: number;
   sonar: string;
@@ -141,7 +148,16 @@ export interface ReportStats {
   unfinalised: boolean;
   durationMs?: number;
   cycles?: number;
-  counts: { total: number; merged: number; refused: number; quarantined: number; unfinished: number; prsOpened: number };
+  counts: {
+    total: number;
+    merged: number;
+    refused: number;
+    quarantined: number;
+    keptLocal: number;
+    deferred: number;
+    unfinished: number;
+    prsOpened: number;
+  };
   killRate: { measured: number; mean?: number; min?: number; max?: number };
   coverageNote: string;
   resilience: {

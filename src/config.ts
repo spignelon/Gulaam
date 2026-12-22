@@ -378,7 +378,20 @@ export function plannedItems(
   return Math.max(1, cycles * perCycle);
 }
 
-export function resolveTirionCap(cfg: GulaamConfig, remaining: number): number {
+/** The fields the Tirion cap maths reads, so callers with a narrower config can use it. */
+export type TirionCapConfig = Pick<
+  GulaamConfig,
+  | 'tirionMaxModelRequests'
+  | 'tirionCapMin'
+  | 'tirionCapMax'
+  | 'quotaSafety'
+  | 'shiftDurationHours'
+  | 'cycleIntervalMinutes'
+  | 'maxItemsPerCycle'
+  | 'maxParallelItems'
+>;
+
+export function resolveTirionCap(cfg: TirionCapConfig, remaining: number): number {
   if (typeof cfg.tirionMaxModelRequests === 'number') {
     return cfg.tirionMaxModelRequests;
   }

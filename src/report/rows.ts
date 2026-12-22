@@ -1,5 +1,6 @@
 import type { QuarantineEntry } from '../state/quarantineMemory.js';
 import type { QueueItem } from '../types.js';
+import { LOCAL_MODE_NOTE } from './format.js';
 import type { EffectRecordLine, ItemOutcomeLabel, ItemRow, LogEvent, SurvivorRow } from './model.js';
 
 const NOT_MERGED_PREFIX = 'not merged: ';
@@ -32,11 +33,49 @@ function lastEvent(events: LogEvent[] | undefined, test: (event: LogEvent) => bo
   return [...(events ?? [])].reverse().find(test);
 }
 
-export function outcomeOf(stage: string): ItemOutcomeLabel {
+const FINISHED_PREFIX = 'workflow finished outcome=';
+const STARTING_PREFIX = 'starting in cycle';
+const SKIPPED_MESSAGE = 'skipped (checkpoint)';
+const COMMITTED_PREFIX = 'committed ';
+
+/**
+ * The `workflow finished outcome=...` line that ends the item's latest run, or undefined when the item was started
+ * again after it (a restart that never finished) or never finished. A `skipped (checkpoint)` after a start is a
+ * finished item seen again, not a new run.
+ */
+function finishedEvent(events: LogEvent[] | undefined): LogEvent | undefined {
+  let skipped = false;
+  for (const event of [...(events ?? [])].reverse()) {
+    if (event.stage !== 'STATE') {
+      continue;
+    }
+    if (event.message === SKIPPED_MESSAGE) {
+      skipped = true;
+    } else if (event.message.startsWith(FINISHED_PREFIX)) {
+      return event;
+    } else if (event.message.startsWith(STARTING_PREFIX) && !skipped) {
+      return undefined;
+    }
+  }
+  return undefined;
+}
+
+function loggedOutcome(events: LogEvent[] | undefined): 'LOCAL_ONLY' | 'DEFERRED' | undefined {
+  const name = finishedEvent(events)?.message.slice(FINISHED_PREFIX.length).split(' ')[0];
+  return name === 'LOCAL_ONLY' || name === 'DEFERRED' ? name : undefined;
+}
+
+/** The ledger stage decides terminal outcomes; the log only adds the two non-terminal ones. */
+export function outcomeOf(stage: string, events?: LogEvent[]): ItemOutcomeLabel {
   if (stage === 'MERGED' || stage === 'REFUSED' || stage === 'QUARANTINED') {
     return stage;
   }
-  return 'UNFINISHED';
+  return loggedOutcome(events) ?? 'UNFINISHED';
+}
+
+function testCommitOf(events: LogEvent[] | undefined): string | undefined {
+  const event = lastEvent(events, (e) => e.stage === 'TESTS_WRITTEN' && e.message.startsWith(COMMITTED_PREFIX));
+  return event?.message.slice(COMMITTED_PREFIX.length).split(' ')[0];
 }
 
 function refusalReason(events: LogEvent[] | undefined): string | undefined {
@@ -61,6 +100,9 @@ function sonarVerdict(item: QueueItem, outcome: ItemOutcomeLabel, events: LogEve
   if (refusal !== undefined) {
     return `Not passed: ${refusal}`;
   }
+  if (outcome === 'LOCAL_ONLY') {
+    return 'Not run: RUN_MODE=local has no Sonar gate';
+  }
   if (item.prNumber === undefined) {
     return 'No PR, so no Sonar verdict';
   }
@@ -79,6 +121,13 @@ function reasonFor(
     const fromLog = quarantineLogReason(events);
     const fromMemory = memory === undefined ? undefined : `stage ${memory.reason.stage}, gate ${memory.reason.gateStatus}`;
     return fromLog ?? fromMemory ?? 'Quarantined, but the reason is not in the log.';
+  }
+  if (outcome === 'LOCAL_ONLY') {
+    return `Mutation-verified tests kept on a local branch (${LOCAL_MODE_NOTE}).`;
+  }
+  if (outcome === 'DEFERRED') {
+    const detail = finishedEvent(events)?.message.slice(FINISHED_PREFIX.length) ?? 'DEFERRED';
+    return `Not finished; a later cycle starts it again (${detail}).`;
   }
   if (outcome === 'UNFINISHED') {
     const last = events?.at(-1);
@@ -104,7 +153,7 @@ function titleOf(item: QueueItem, effects: EffectRecordLine[]): string {
 
 export function buildRow(item: QueueItem, ctx: RowContext): ItemRow {
   const events = ctx.events.get(item.id);
-  const outcome = outcomeOf(item.stage);
+  const outcome = outcomeOf(item.stage, events);
   const memory = ctx.quarantine.find((entry) => entry.file === item.file);
   const row: ItemRow = {
     id: item.id,
@@ -118,7 +167,15 @@ export function buildRow(item: QueueItem, ctx: RowContext): ItemRow {
     survivors: outcome === 'QUARANTINED' ? survivorsOf(memory) : [],
   };
   const reason = reasonFor(outcome, events, memory);
-  const optional = { reason, branch: item.branch, prNumber: item.prNumber, prUrl: item.prUrl, mutationScore: item.mutationScore };
+  const testCommit = outcome === 'LOCAL_ONLY' ? testCommitOf(events) : undefined;
+  const optional = {
+    reason,
+    branch: item.branch,
+    prNumber: item.prNumber,
+    prUrl: item.prUrl,
+    mutationScore: item.mutationScore,
+    testCommit,
+  };
   for (const [key, value] of Object.entries(optional)) {
     if (value !== undefined) {
       Object.assign(row, { [key]: value });

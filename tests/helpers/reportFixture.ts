@@ -84,6 +84,33 @@ export async function writeQuarantine(runsDir: string, file: string, reason: { a
   });
 }
 
+export const LOCAL_NOTE = 'RUN_MODE=local: no push, PR, Sonar gate or merge';
+
+/** The log lines of one item that ran to a finished local-mode outcome, as the workflow writes them. */
+export function localItemLog(id: string, sha: string, minute: number, outcomeLine = `workflow finished outcome=LOCAL_ONLY (${LOCAL_NOTE})`): string[] {
+  const at = (offset: number): string => `00:${String(minute + offset).padStart(2, '0')}:00`;
+  return [
+    logLine(at(0), 'STATE', id, 'starting in cycle 1'),
+    logLine(at(1), 'TESTFORGE', id, 'tirion round 1 success session=sess-1 requests=7'),
+    logLine(at(2), 'TESTS_WRITTEN', id, `committed ${sha}`),
+    logLine(at(3), 'GATEKEEPER', id, `${LOCAL_NOTE}; tests stay on local branch gulaam/harden-${id}`),
+    logLine(at(4), 'STATE', id, outcomeLine),
+  ];
+}
+
+/** A local-mode (demo) night: three files, all mutation-verified and kept local. No PR, no gate, no merge. */
+export function buildLocalRun(runsDir: string): void {
+  const ids = ['kilo', 'lima', 'mike'];
+  writeItems(
+    runsDir,
+    ids.map((id, index) => item(id, 'MUTATION_VERIFIED', { mutationScore: [90.57, 100, 95][index] ?? 100, branch: `gulaam/harden-${id}` })),
+  );
+  const lines = ids.flatMap((id, index) => localItemLog(id, `abc${index}def00000`.slice(0, 12), index * 10));
+  const sha = writeLog(runsDir, [logLine('00:00:00', 'STATE', '-', 'shift started'), ...lines]);
+  writeEffects(runsDir, ids.map((id) => ({ key: `${id}:tirion:r1`, meta: { attempt: 1 } })));
+  writeManifest(runsDir, { end: '2026-12-23T01:00:00+10:00', logSha256: sha });
+}
+
 export const URL_MERGED = 'https://github.com/example-owner/gulaam-target/pull/11';
 export const URL_REFUSED = 'https://github.com/example-owner/gulaam-target/pull/12';
 
