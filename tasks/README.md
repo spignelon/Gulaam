@@ -36,8 +36,8 @@ Never commit `.env`, tokens or `node_modules/`. Never install from the `@omega/*
 | 03 | [State: ledger, effects journal, quarantine](03-state-layer.md) | 02 | agent | Dec 22 midday | done |
 | 04 | [Sonar & GitHub clients](04-sonar-github-clients.md) | 02, 03 | agent | Dec 22 afternoon | done |
 | 05 | [Tirion worker](05-tirion-worker.md) | 02 | agent | Dec 22 afternoon | done |
-| 06 | [Mutation runner](06-mutation-runner.md) | 02 | agent | Dec 22 afternoon | in-progress |
-| 07 | [Omega shift workflow](07-shift-workflow.md) | 03–06 | agent | Dec 22 late afternoon | todo |
+| 06 | [Mutation runner](06-mutation-runner.md) | 02 | agent | Dec 22 afternoon | done |
+| 07 | [Omega shift workflow](07-shift-workflow.md) | 03–06 | agent | Dec 22 late afternoon | in-progress |
 | 08 | [CLI, loop, preflight, demo mode](08-cli-loop-preflight-demo.md) | 07 | agent | Dec 22 evening | todo |
 | 09 | [Morning report](09-morning-report.md) | 02, 03 | agent | Dec 22 evening (parallel with 08) | todo |
 | 10 | [Pull-the-plug verification](10-pull-the-plug.md) | 08, 00 | agent + **human** | **T10 green: Dec 22 ~20:00 (day build) or Dec 23 ~08:00 (overnight build)** | todo |
@@ -59,3 +59,4 @@ If a task slips past its target, **cut scope** (see `plan.md` §8), don't push t
 | 03 | [#3](https://github.com/spignelon/Gulaam/pull/3) | 2026-12-22 | Tirion, 2 rounds (reviewer: honest STATE log stage); Sonar 0 new issues, 96.2 % new coverage |
 | 04 | [#4](https://github.com/spignelon/Gulaam/pull/4) | 2026-12-22 | Tirion, 3 rounds (reviewer: journalled commits, guarded reset; Sonar: 2 regex-backtracking issues fixed on the PR); 0 new issues, 98.4 % new coverage |
 | 05 | [#5](https://github.com/spignelon/Gulaam/pull/5) | 2026-12-22 | Tirion, 2 rounds; real tirion smoke test passed; Sonar: 1 regex issue fixed on the PR; 0 new issues, 98.5 % new coverage |
+| 06 | [#6](https://github.com/spignelon/Gulaam/pull/6) | 2026-12-22 | Tirion, 2 rounds; real run on events.ts 89.06 % kill-rate; **Sonar gate failed** (Reliability C, implicit map index) and was fixed on the PR |

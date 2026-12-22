@@ -369,7 +369,9 @@ export function redactConfig(cfg: GulaamConfig): GulaamConfig {
   return redacted;
 }
 
-export function plannedItems(cfg: GulaamConfig): number {
+export function plannedItems(
+  cfg: Pick<GulaamConfig, 'shiftDurationHours' | 'cycleIntervalMinutes' | 'maxItemsPerCycle' | 'maxParallelItems'>,
+): number {
   const cycles = Math.floor(cfg.shiftDurationHours * 60 / cfg.cycleIntervalMinutes);
   const perCycle =
     cfg.maxItemsPerCycle === 'auto' ? Math.max(1, cfg.maxParallelItems) : Math.max(1, cfg.maxItemsPerCycle);

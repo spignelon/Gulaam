@@ -2,7 +2,15 @@ import { appendFileSync, mkdirSync } from 'fs';
 import { dirname } from 'path';
 import { Stage } from '../types.js';
 
-export type LogStage = Stage | 'HEARTBEAT' | 'STATE';
+/** SCOUT, TESTFORGE, MUTATIONJUDGE and GATEKEEPER are the four roles of the shift workflow. */
+export type LogStage =
+  | Stage
+  | 'HEARTBEAT'
+  | 'STATE'
+  | 'SCOUT'
+  | 'TESTFORGE'
+  | 'MUTATIONJUDGE'
+  | 'GATEKEEPER';
 
 export interface ShiftLogger {
   log(stage: LogStage, itemId: string, message: string): void;
