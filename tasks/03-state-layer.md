@@ -1,6 +1,6 @@
 # 03 — State layer: item ledger, effects journal, quarantine memory
 
-- **Status:** in-progress
+- **Status:** done
 - **Depends on:** 02
 - **Branch:** `task/03-state-layer`
 - **Plan reference:** plan.md §5; CLAUDE.md §4.3, §4.4
@@ -15,7 +15,7 @@ The durable pieces *outside* Omega's workflow checkpointer: side-effect idempote
 - Tests: crash between tmp write and rename; truncated journal line; duplicate effect skipped across a reload; quarantine survives re-creation
 
 ## Acceptance criteria
-- [ ] No direct overwrite of a ledger path (tmp + rename proven by test)
-- [ ] `runOnce` runs the side effect exactly once across two calls and across a reload from disk
-- [ ] `list()` output is what the report generator needs
-- [ ] Coverage >= 80%; typecheck/tests pass; Sonar gate green
+- [x] No direct overwrite of a ledger path (tmp + rename proven by test)
+- [x] `runOnce` runs the side effect exactly once across two calls and across a reload from disk
+- [x] `list()` output is what the report generator needs
+- [x] Coverage >= 80%; typecheck/tests pass; Sonar gate green
