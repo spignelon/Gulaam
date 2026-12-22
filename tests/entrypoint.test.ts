@@ -16,6 +16,9 @@ function cli(...args: string[]) {
   });
 }
 
+/** Each spawn starts a real node + tsx process, which is slow when the whole suite runs in parallel. */
+const SPAWN_TEST_TIMEOUT_MS = 30_000;
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -26,21 +29,21 @@ describe('the CLI entry point', () => {
 
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('Usage: gulaam <command>');
-  });
+  }, SPAWN_TEST_TIMEOUT_MS);
 
   it('exits 2 with the usage text for an unknown command', () => {
     const result = cli('bogus');
 
     expect(result.status).toBe(2);
     expect(result.stderr).toContain('unknown command "bogus"');
-  });
+  }, SPAWN_TEST_TIMEOUT_MS);
 
   it('exits 2 for a bad flag value without starting anything', () => {
     const result = cli('start', '--hours', 'abc');
 
     expect(result.status).toBe(2);
     expect(result.stderr).toContain('--hours must be a positive number');
-  });
+  }, SPAWN_TEST_TIMEOUT_MS);
 });
 
 describe('src/index.ts', () => {
