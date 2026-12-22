@@ -36,6 +36,15 @@ export function parseQuotaPayload(payload: unknown): QuotaSnapshot {
   return { used: readCount(daily, 'used'), limit: readCount(daily, 'limit'), remaining: readCount(daily, 'remaining') };
 }
 
+/** Linear scan; avoids a backtracking-prone regex on untrusted-length input. */
+export function stripTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) {
+    end -= 1;
+  }
+  return value.slice(0, end);
+}
+
 function redact(message: string, secret: string): string {
   return secret === '' ? message : message.split(secret).join('***');
 }
@@ -70,7 +79,7 @@ export async function readOpenRouterQuota(
   if (apiKey === '') {
     throw new QuotaReadError('no API key configured');
   }
-  const response = await fetchKeyResponse(apiKey, fetchFn, `${baseUrl.replace(/\/+$/, '')}/key`, timeoutMs);
+  const response = await fetchKeyResponse(apiKey, fetchFn, `${stripTrailingSlashes(baseUrl)}/key`, timeoutMs);
   if (!response.ok) {
     throw new QuotaReadError(`HTTP ${response.status}`, response.status);
   }

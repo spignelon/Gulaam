@@ -62,3 +62,4 @@
 - Tirion session `sess_dc04f8b213e00ad2`, `claude-sonnet-5-5`. Supervisor supplied the verified `tirion --help` flags, observed exit codes and real result-file samples; noted that `usage.turn.provider_request_attempts` is per call while `usage.session` is cumulative across resumes.
 - r1: 7 requests, 3 m 11 s, success. 249/249 tests; tirionWorker 99.4 %, quotaReader 100 %, prompts 100 % lines. Tirion disclosed a shell heredoc append to errors.ts (pure append, reviewed).
 - Supervisor real smoke test (scratch script, not repo code): `runTirion` against the real tirion 0.6.0.998 binary with profile `claude` → `success`, 2 requests, 5.0 s, session `sess_78fa97db4dd8cbfe`, file written. All flags match CLAUDE.md §4.2; no change needed.
+- Sonar on PR #5: 1 new issue (regex backtracking, quotaReader.ts:73 trailing-slash strip) → r2 (3 requests) linear `stripTrailingSlashes` + long-input test. 250/250 tests. Fixed on the same PR.
