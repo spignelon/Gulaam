@@ -1,0 +1,58 @@
+{
+  "start": "2026-12-22T19:31:22+05:30",
+  "end": "2026-12-22T19:36:47+05:30",
+  "pid": 37029,
+  "nodeVersion": "v22.22.2",
+  "gitSha": "2a3bab4be2f08dbff5c6965a00f36f750b718897",
+  "config": {
+    "tirionCapMin": 10,
+    "tirionCapMax": 60,
+    "tirionTimeoutSeconds": 900,
+    "quotaSafety": 0.8,
+    "minItemsToStart": 1,
+    "warnMinItems": 6,
+    "shiftDurationHours": 1,
+    "cycleIntervalMinutes": 1,
+    "maxParallelItems": 1,
+    "heartbeatMinutes": 5,
+    "minMutationScore": 70,
+    "strykerTimeoutMinutes": 30,
+    "minCallIntervalMs": 0,
+    "tirionMaxModelRequests": 40,
+    "maxItemsPerCycle": 1,
+    "quotaSource": "unlimited",
+    "runMode": "local",
+    "prBodyLlm": "off",
+    "quotaResetAtUtc": "00:00",
+    "targetGithubRepo": "gulaam-demo/demo-target",
+    "targetRepoPath": "/Users/pushpendersingh/Documents/Hackathon/Gulaam/runs/demo/target",
+    "tirionProviderProfile": "claude",
+    "tirionBaseModel": "claude-sonnet-5-5",
+    "openrouterApiKey": "***",
+    "openrouterBaseUrl": "https://openrouter.ai/api/v1",
+    "omegaModel": "openrouter:openrouter/free",
+    "sonarToken": "",
+    "sonarHostUrl": "https://sonarcloud.io",
+    "sonarTargetProjectKey": "",
+    "sonarTargetOrg": "",
+    "targetUpstream": "gulaam-demo-upstream/demo-target",
+    "targetBaseBranch": "main",
+    "targetExcludeGlobs": [],
+    "sonarTargetTests": [
+      "src",
+      "test"
+    ],
+    "sonarTargetTestInclusions": [
+      "**/*.test.ts",
+      "**/*.spec.ts",
+      "test/**"
+    ],
+    "sonarTargetSourceExclusions": [
+      "**/*.test.ts",
+      "**/*.spec.ts",
+      "test/**"
+    ]
+  },
+  "restartCount": 1,
+  "logSha256": "1d19b7733a2c854814889f075c5a0072698cc7afe0e3287d7feeb987fd9ac681"
+}

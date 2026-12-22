@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Gulaam morning report</title><style>
+:root{color-scheme:light dark;--bg:#faf8f4;--fg:#1d2330;--muted:#5b6475;--card:#fff;--line:#ddd7cb;--accent:#27408b;--ok:#17653a;--okbg:#dff3e6;--bad:#9b1c1c;--badbg:#fbe3e1;--warn:#7a4b00;--warnbg:#fdf0d2;--info:#27408b;--infobg:#e3e9fb}
+@media (prefers-color-scheme:dark){:root{--bg:#12151c;--fg:#e8eaf0;--muted:#a2a9b8;--card:#1b2029;--line:#303847;--accent:#9db4ff;--ok:#7fdca0;--okbg:#17301f;--bad:#ff9d9d;--badbg:#3a1a1a;--warn:#ffd27a;--warnbg:#3a2d10;--info:#9db4ff;--infobg:#1c2644}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:16px}
+h1{font-size:1.6rem;margin:.2em 0}
+h2{font-size:1.25rem;margin:1.8em 0 .6em;padding-bottom:.25em;border-bottom:2px solid var(--line)}
+h3{font-size:1.05rem;margin:1.2em 0 .4em}
+a{color:var(--accent)}
+p,li,dd,dt,td,th,code{overflow-wrap:anywhere}
+.opener{font-size:1.1rem;padding:12px 14px;border-left:4px solid var(--accent);background:var(--card);border-radius:6px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.stat .num{display:block;font-size:1.5rem;font-weight:700}
+.stat .lbl{color:var(--muted);font-size:.85rem}
+dl.facts{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:4px 14px;margin:0}
+dl.facts dt{color:var(--muted)}
+dl.facts dd{margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0}
+.card h3{margin:.1em 0 .3em}
+.badge{display:inline-block;padding:1px 9px;border-radius:999px;font-size:.8rem;font-weight:700;border:1px solid currentColor}
+.badge.merged{color:var(--ok);background:var(--okbg)}
+.badge.refused,.badge.quarantined{color:var(--bad);background:var(--badbg)}
+.badge.unfinished,.badge.deferred{color:var(--warn);background:var(--warnbg)}
+.badge.local_only{color:var(--info);background:var(--infobg)}
+.note{padding:10px 14px;border-radius:6px;margin:10px 0}
+.note.good{background:var(--okbg);color:var(--ok)}
+.note.warn{background:var(--warnbg);color:var(--warn)}
+.note.bad{background:var(--badbg);color:var(--bad)}
+.callouts{display:grid;gap:10px}
+.timeline{list-style:none;margin:0;padding:0 0 0 12px;border-left:3px solid var(--line)}
+.timeline li{margin:0 0 10px;padding-left:12px}
+.timeline .when{display:block;color:var(--muted);font-size:.8rem}
+.timeline .kind{font-weight:700;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;margin-right:6px}
+.timeline .merged .kind{color:var(--ok)}
+.timeline .refused .kind,.timeline .quarantined .kind{color:var(--bad)}
+.timeline .resume .kind{color:var(--warn)}
+ul.plain{margin:.3em 0;padding-left:1.2em}
+code{font:.9em ui-monospace,Menlo,Consolas,monospace;background:var(--infobg);color:var(--info);padding:0 4px;border-radius:4px}
+footer{margin-top:2em;color:var(--muted);font-size:.85rem}
+@media (max-width:480px){main{padding:12px}h1{font-size:1.35rem}dl.facts{grid-template-columns:1fr}dl.facts dt{margin-top:6px}}
+</style></head><body><main><h1>Gulaam morning report</h1><p class="opener">While you slept, Gulaam looked at 1 file: 1 merged, 0 refused, 0 quarantined. A quiet night: every file that reached the gate walked through it.</p>
+<section id="summary"><h2>Shift summary</h2><div class="stats"><div class="stat"><span class="num">21m 18s</span><span class="lbl">duration</span></div><div class="stat"><span class="num">1</span><span class="lbl">cycles</span></div><div class="stat"><span class="num">1</span><span class="lbl">files looked at</span></div><div class="stat"><span class="num">1</span><span class="lbl">merged</span></div><div class="stat"><span class="num">0</span><span class="lbl">refused</span></div><div class="stat"><span class="num">0</span><span class="lbl">quarantined</span></div><div class="stat"><span class="num">1</span><span class="lbl">PRs opened</span></div></div><dl class="facts"><dt>Started</dt><dd>2026-12-22 19:35:42+05:30</dd><dt>Ended</dt><dd>2026-12-22 19:57:00+05:30</dd><dt>Mutation kill-rate</dt><dd>82.69% mean over 1 scored file</dd><dt>Coverage delta</dt><dd>SonarQube Cloud: first reading against last reading, 2 readings in all.<ul class="plain"><li>First reading: 2026-12-22 19:35:42+05:30 (start)</li><li>Last reading: 2026-12-22 19:57:00+05:30 (after merge, item src-sdk-models)</li><li>Overall coverage: 94.1% to 94.8% (+0.7 points)</li><li>Line coverage: 95.3% to 95.8% (+0.5 points)</li><li>Branch coverage: 92.7% to 93.6% (+0.9 points)</li></ul></dd></dl></section>
+<section id="highlights"><h2>Highlights</h2><div class="callouts"><div class="card"><h3>Closest call</h3><p>src/sdk/models.ts scraped by with a 82.69% mutation kill-rate (the only scored file) and ended merged.</p></div><div class="card"><h3>Most stubborn file</h3><p>None. Every file went through on the first Tirion round.</p></div></div><h3>The night, in order</h3><ol class="timeline"><li class="start"><span class="when">2026-12-22 19:35:42+05:30</span><span class="kind">Clock in</span>The shift clocks in.</li><li class="pick"><span class="when">2026-12-22 19:35:42+05:30</span><span class="kind">Picked</span>Scout picks the next victim (src-sdk-models): selected src/sdk/models.ts: score 13568, 0 files skipped as quarantined or finished</li><li class="merged"><span class="when">2026-12-22 19:55:51+05:30</span><span class="kind">Merged</span>src-sdk-models: merged PR #1 into main of PushpenderIndia/gulaam-target</li><li class="end"><span class="when">2026-12-22 19:57:00+05:30</span><span class="kind">Clock out</span>The shift clocks out.</li></ol></section>
+<section id="prs"><h2>Pull requests opened</h2><div class="card"><h3><a href="https://github.com/PushpenderIndia/gulaam-target/pull/1" rel="noopener noreferrer">PR #1</a>: Tests for src/sdk/models.ts</h3><p><span class="badge merged">Merged</span></p><dl class="facts"><dt>File</dt><dd>src/sdk/models.ts</dd><dt>Kill-rate</dt><dd>82.69%</dd><dt>Sonar verdict</dt><dd>Sonar gate OK with 0 new issues</dd></dl></div></section>
+
+<section id="problems"><h2>Refused to merge / Quarantined</h2><h3>Refused to merge</h3><p class="note good">Nothing was refused: no pull request failed the SonarQube Cloud gate or was left as a draft.</p><h3>Quarantined</h3><p class="note good">Nothing was quarantined: every file that got tests had them trusted by the mutation check.</p></section>
+<section id="resilience"><h2>Crash resilience</h2><dl class="facts"><dt>Restarts</dt><dd>0</dd><dt>Steps skipped via checkpoint</dt><dd>0</dd><dt>Resumed after an interruption</dt><dd>0</dd><dt>Duplicate effects</dt><dd>0 (of 5 journal entries)</dd><dt>Recovery markers in effects journal</dt><dd>0</dd></dl></section>
+<section id="tirion"><h2>Tirion and model efficiency</h2><dl class="facts"><dt>Invocations</dt><dd>1 (retries 0, not successful 0)</dd><dt>Exit classifications</dt><dd>success 1</dd><dt>Provider requests</dt><dd>19</dd><dt>Tokens</dt><dd>1175729 in, 22536 out</dd><dt>Tirion wall time</dt><dd>about 3m 36s (gaps between log lines)</dd></dl><ul class="plain"><li>src-sdk-models round 1: about 3m 36s</li></ul></section>
+<section id="traces"><h2>Omega traces</h2><dl class="facts"><dt>Spans</dt><dd>5</dd><dt>Total duration</dt><dd>19m 45s</dd><dt>Median duration</dt><dd>1m 24s</dd></dl><ul class="plain"><li>chain tirion.invoke: 1 span, total 3m 36s, median 3m 36s</li><li>tool sonar.gate: 1 span, total 776 ms, median 776 ms</li><li>tool sonar.scan: 2 spans, total 2m 32s, median 1m 16s</li><li>tool stryker.run: 1 span, total 13m 36s, median 13m 36s</li></ul></section>
+<section id="log"><h2>Log integrity</h2><dl class="facts"><dt>Log lines</dt><dd>57</dd><dt>SHA-256</dt><dd>74a262587ed49f698fcfec122612d0d1cf783f16d891ee29c958f827b290b62f</dd><dt>Gulaam build</dt><dd>2a3bab4be2f08dbff5c6965a00f36f750b718897, Node v22.22.2, pid 41613</dd></dl><p class="note good">Final: matches the log on disk.</p></section>
+<section id="data"><h2>Data problems</h2><p class="note good">No missing, unreadable or corrupt state files were found.</p></section>
+<footer>Generated 2026-12-22T14:27:00.843Z from saved state in runs/ alone: no model calls, nothing edited or backfilled.</footer></main></body></html>

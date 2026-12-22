@@ -1,0 +1,17 @@
+{
+  "id": "src-sdk-models",
+  "file": "src/sdk/models.ts",
+  "targetRepoPath": "/Users/pushpendersingh/Documents/Hackathon/gulaam-target",
+  "uncoveredLines": 15,
+  "complexity": 256,
+  "sonarIssueKeys": [],
+  "stage": "MERGED",
+  "attempts": 1,
+  "createdAt": "2026-12-22T14:05:42.818Z",
+  "updatedAt": "2026-12-22T14:25:51.293Z",
+  "branch": "gulaam/harden-src-sdk-models",
+  "tirionSessionId": "sess_4e00239abfab0d75",
+  "mutationScore": 82.69,
+  "prNumber": 1,
+  "prUrl": "https://github.com/PushpenderIndia/gulaam-target/pull/1"
+}

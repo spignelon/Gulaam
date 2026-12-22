@@ -1,0 +1,130 @@
+2026-12-22T19:31:19+05:30 [STATE] item=- installing the demo target dependencies with `npm ci` in /Users/pushpendersingh/Documents/Hackathon/Gulaam/runs/demo/target
+2026-12-22T19:31:20+05:30 [STATE] item=- installed the demo target dependencies with `npm ci`
+2026-12-22T19:31:21+05:30 [STATE] item=- prepared the demo target at /Users/pushpendersingh/Documents/Hackathon/Gulaam/runs/demo/target from fixtures/demo-target
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- PASS node: v22.22.2 (need >= 22.18)
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- PASS git: git version 2.54.0 (Apple Git-157)
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- PASS tirion: tirion 0.6.0.998+810b44006d6a
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- PASS tirion auth: profile "claude" is listed and shows no problem
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- PASS @future-agi/omega-core: installed (1.9.0)
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- PASS @future-agi/omega-sdk: installed (1.9.0)
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- PASS @future-agi/omega-memory: installed (1.9.0)
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- PASS omega home: /Users/pushpendersingh/.omega is writable (Omega seals its run store with a key there)
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- SKIP gh auth: RUN_MODE=local: nothing is pushed, opened or scanned
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- SKIP sonar: RUN_MODE=local: nothing is pushed, opened or scanned
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- SKIP target remote: RUN_MODE=local: nothing is pushed, opened or scanned
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- PASS target tree: clean
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- PASS base branch: main exists locally
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- PASS fork guard: gulaam-demo/demo-target is the target and is not gulaam-demo-upstream/demo-target
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- PASS budget: QUOTA_SOURCE=unlimited: no pre-check; only real provider errors will stop work
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- RESULT ok to start (0 warnings)
+2026-12-22T19:31:22+05:30 [STATE] item=- shift started at 2026-12-22T19:31:22+05:30; cycle every 1 min, heartbeat every 5 min, ends at 2026-12-22T20:31:22+05:30
+2026-12-22T19:31:23+05:30 [STATE] item=- coverage reading (local, start): coverage=30.81% line_coverage=32.99% branch_coverage=28%
+2026-12-22T19:31:23+05:30 [STATE] item=- cycle 1 started; the next one is due at 2026-12-22T19:32:23+05:30
+2026-12-22T19:31:23+05:30 [SCOUT] item=src-dates selected src/dates.ts: score 612, 0 files skipped as quarantined or finished
+2026-12-22T19:31:23+05:30 [STATE] item=src-dates starting in cycle 1
+2026-12-22T19:31:24+05:30 [SCOUT] item=src-dates → [TESTFORGE] src/dates.ts: 19 uncovered lines, complexity 18, 0 open Sonar issues
+2026-12-22T19:31:24+05:30 [BRANCH_READY] item=src-dates created branch gulaam/harden-src-dates
+2026-12-22T19:31:44+05:30 [QUOTA] item=- after the Tirion call: remaining=unlimited used=4 limit=unlimited
+2026-12-22T19:31:44+05:30 [TESTFORGE] item=src-dates tirion round 1 success session=sess_4627b5b448229cb6 requests=4
+2026-12-22T19:31:44+05:30 [TESTS_WRITTEN] item=src-dates committed f93223d2d615
+2026-12-22T19:31:44+05:30 [TESTFORGE] item=src-dates → [MUTATIONJUDGE] tests round 1 committed f93223d2d615; run the mutation check
+2026-12-22T19:31:46+05:30 [STATE] item=- reusing the demo target at /Users/pushpendersingh/Documents/Hackathon/Gulaam/runs/demo/target
+2026-12-22T19:31:46+05:30 [PREFLIGHT] item=- PASS node: v22.22.2 (need >= 22.18)
+2026-12-22T19:31:46+05:30 [PREFLIGHT] item=- PASS git: git version 2.54.0 (Apple Git-157)
+2026-12-22T19:31:46+05:30 [PREFLIGHT] item=- PASS tirion: tirion 0.6.0.998+810b44006d6a
+2026-12-22T19:31:46+05:30 [PREFLIGHT] item=- PASS tirion auth: profile "claude" is listed and shows no problem
+2026-12-22T19:31:46+05:30 [PREFLIGHT] item=- PASS @future-agi/omega-core: installed (1.9.0)
+2026-12-22T19:31:46+05:30 [PREFLIGHT] item=- PASS @future-agi/omega-sdk: installed (1.9.0)
+2026-12-22T19:31:46+05:30 [PREFLIGHT] item=- PASS @future-agi/omega-memory: installed (1.9.0)
+2026-12-22T19:31:46+05:30 [PREFLIGHT] item=- PASS omega home: /Users/pushpendersingh/.omega is writable (Omega seals its run store with a key there)
+2026-12-22T19:31:46+05:30 [PREFLIGHT] item=- SKIP gh auth: RUN_MODE=local: nothing is pushed, opened or scanned
+2026-12-22T19:31:46+05:30 [PREFLIGHT] item=- SKIP sonar: RUN_MODE=local: nothing is pushed, opened or scanned
+2026-12-22T19:31:46+05:30 [PREFLIGHT] item=- SKIP target remote: RUN_MODE=local: nothing is pushed, opened or scanned
+2026-12-22T19:31:46+05:30 [PREFLIGHT] item=- PASS target tree: clean
+2026-12-22T19:31:46+05:30 [PREFLIGHT] item=- PASS base branch: main exists locally
+2026-12-22T19:31:46+05:30 [PREFLIGHT] item=- PASS fork guard: gulaam-demo/demo-target is the target and is not gulaam-demo-upstream/demo-target
+2026-12-22T19:31:46+05:30 [PREFLIGHT] item=- PASS budget: QUOTA_SOURCE=unlimited: no pre-check; only real provider errors will stop work
+2026-12-22T19:31:46+05:30 [PREFLIGHT] item=- RESULT ok to start (0 warnings)
+2026-12-22T19:31:46+05:30 [STATE] item=- shift resumed after a restart (restart #1); original start 2026-12-22T19:31:22+05:30; cycle every 1 min, heartbeat every 5 min, ends at 2026-12-22T20:31:22+05:30
+2026-12-22T19:31:46+05:30 [STATE] item=- cycle 1 started; the next one is due at 2026-12-22T19:32:46+05:30
+2026-12-22T19:31:46+05:30 [SCOUT] item=src-dates selected src/dates.ts: score 612, 0 files skipped as quarantined or finished; resuming unfinished item (stage TESTS_WRITTEN)
+2026-12-22T19:31:46+05:30 [STATE] item=src-dates starting in cycle 1
+2026-12-22T19:31:46+05:30 [STATE] item=src-dates resuming from Omega checkpoint workflow_checkpoint_ae718fca-38a6-4299-87d2-441a8ab2c9cd (next: verify)
+2026-12-22T19:31:50+05:30 [MUTATIONJUDGE] item=src-dates → [GATEKEEPER] kill-rate 100% (kill-rate 100% against minimum 70% (killed 58, survived 0, timeout 0, no coverage 0)); open the draft PR
+2026-12-22T19:31:50+05:30 [GATEKEEPER] item=- PR body: using the template (llm-off)
+2026-12-22T19:31:50+05:30 [PR_SYNCED] item=src-dates RUN_MODE=local: skipped push of gulaam/harden-src-dates
+2026-12-22T19:31:50+05:30 [PR_SYNCED] item=src-dates RUN_MODE=local: skipped draft PR for gulaam/harden-src-dates
+2026-12-22T19:31:50+05:30 [GATEKEEPER] item=src-dates RUN_MODE=local: no push, draft PR, Sonar gate or merge; tests stay on local branch gulaam/harden-src-dates
+2026-12-22T19:31:50+05:30 [STATE] item=src-dates workflow finished outcome=LOCAL_ONLY (RUN_MODE=local: no push, draft PR, Sonar gate or merge)
+2026-12-22T19:31:50+05:30 [STATE] item=- morning report written: /Users/pushpendersingh/Documents/Hackathon/Gulaam/runs/demo/morning-report.md and /Users/pushpendersingh/Documents/Hackathon/Gulaam/runs/demo/morning-report.html
+2026-12-22T19:32:46+05:30 [STATE] item=- cycle 2 started; the next one is due at 2026-12-22T19:33:46+05:30
+2026-12-22T19:32:46+05:30 [SCOUT] item=src-validators selected src/validators.ts: score 560, 1 files skipped as quarantined or finished
+2026-12-22T19:32:46+05:30 [STATE] item=src-validators starting in cycle 2
+2026-12-22T19:32:46+05:30 [SCOUT] item=src-validators → [TESTFORGE] src/validators.ts: 14 uncovered lines, complexity 20, 0 open Sonar issues
+2026-12-22T19:32:46+05:30 [BRANCH_READY] item=src-validators created branch gulaam/harden-src-validators
+2026-12-22T19:33:17+05:30 [QUOTA] item=- after the Tirion call: remaining=unlimited used=4 limit=unlimited
+2026-12-22T19:33:17+05:30 [TESTFORGE] item=src-validators tirion round 1 success session=sess_6efe9c31a206e235 requests=4
+2026-12-22T19:33:17+05:30 [TESTS_WRITTEN] item=src-validators committed 2b77b0bd4033
+2026-12-22T19:33:17+05:30 [TESTFORGE] item=src-validators → [MUTATIONJUDGE] tests round 1 committed 2b77b0bd4033; run the mutation check
+2026-12-22T19:33:21+05:30 [MUTATIONJUDGE] item=src-validators → [GATEKEEPER] kill-rate 96% (kill-rate 96% against minimum 70% (killed 72, survived 3, timeout 0, no coverage 0)); open the draft PR
+2026-12-22T19:33:21+05:30 [GATEKEEPER] item=- PR body: using the template (llm-off)
+2026-12-22T19:33:21+05:30 [PR_SYNCED] item=src-validators RUN_MODE=local: skipped push of gulaam/harden-src-validators
+2026-12-22T19:33:21+05:30 [PR_SYNCED] item=src-validators RUN_MODE=local: skipped draft PR for gulaam/harden-src-validators
+2026-12-22T19:33:21+05:30 [GATEKEEPER] item=src-validators RUN_MODE=local: no push, draft PR, Sonar gate or merge; tests stay on local branch gulaam/harden-src-validators
+2026-12-22T19:33:21+05:30 [STATE] item=src-validators workflow finished outcome=LOCAL_ONLY (RUN_MODE=local: no push, draft PR, Sonar gate or merge)
+2026-12-22T19:33:21+05:30 [STATE] item=- morning report written: /Users/pushpendersingh/Documents/Hackathon/Gulaam/runs/demo/morning-report.md and /Users/pushpendersingh/Documents/Hackathon/Gulaam/runs/demo/morning-report.html
+2026-12-22T19:33:46+05:30 [STATE] item=- cycle 3 started; the next one is due at 2026-12-22T19:34:46+05:30
+2026-12-22T19:33:46+05:30 [SCOUT] item=src-cart selected src/cart.ts: score 289, 2 files skipped as quarantined or finished
+2026-12-22T19:33:46+05:30 [STATE] item=src-cart starting in cycle 3
+2026-12-22T19:33:46+05:30 [SCOUT] item=src-cart → [TESTFORGE] src/cart.ts: 9 uncovered lines, complexity 17, 0 open Sonar issues
+2026-12-22T19:33:46+05:30 [BRANCH_READY] item=src-cart created branch gulaam/harden-src-cart
+2026-12-22T19:34:17+05:30 [QUOTA] item=- after the Tirion call: remaining=unlimited used=8 limit=unlimited
+2026-12-22T19:34:17+05:30 [TESTFORGE] item=src-cart tirion round 1 success session=sess_6a5d738a6abf3c59 requests=4
+2026-12-22T19:34:17+05:30 [TESTS_WRITTEN] item=src-cart committed 383a9df4f0cb
+2026-12-22T19:34:17+05:30 [TESTFORGE] item=src-cart → [MUTATIONJUDGE] tests round 1 committed 383a9df4f0cb; run the mutation check
+2026-12-22T19:34:20+05:30 [MUTATIONJUDGE] item=src-cart → [GATEKEEPER] kill-rate 95.83% (kill-rate 95.83% against minimum 70% (killed 46, survived 2, timeout 0, no coverage 0)); open the draft PR
+2026-12-22T19:34:20+05:30 [GATEKEEPER] item=- PR body: using the template (llm-off)
+2026-12-22T19:34:20+05:30 [PR_SYNCED] item=src-cart RUN_MODE=local: skipped push of gulaam/harden-src-cart
+2026-12-22T19:34:20+05:30 [PR_SYNCED] item=src-cart RUN_MODE=local: skipped draft PR for gulaam/harden-src-cart
+2026-12-22T19:34:20+05:30 [GATEKEEPER] item=src-cart RUN_MODE=local: no push, draft PR, Sonar gate or merge; tests stay on local branch gulaam/harden-src-cart
+2026-12-22T19:34:20+05:30 [STATE] item=src-cart workflow finished outcome=LOCAL_ONLY (RUN_MODE=local: no push, draft PR, Sonar gate or merge)
+2026-12-22T19:34:20+05:30 [STATE] item=- morning report written: /Users/pushpendersingh/Documents/Hackathon/Gulaam/runs/demo/morning-report.md and /Users/pushpendersingh/Documents/Hackathon/Gulaam/runs/demo/morning-report.html
+2026-12-22T19:34:46+05:30 [STATE] item=- cycle 4 started; the next one is due at 2026-12-22T19:35:46+05:30
+2026-12-22T19:34:46+05:30 [SCOUT] item=src-math selected src/math.ts: score 209, 3 files skipped as quarantined or finished
+2026-12-22T19:34:46+05:30 [STATE] item=src-math starting in cycle 4
+2026-12-22T19:34:46+05:30 [SCOUT] item=src-math → [TESTFORGE] src/math.ts: 11 uncovered lines, complexity 11, 0 open Sonar issues
+2026-12-22T19:34:46+05:30 [BRANCH_READY] item=src-math created branch gulaam/harden-src-math
+2026-12-22T19:35:02+05:30 [QUOTA] item=- after the Tirion call: remaining=unlimited used=12 limit=unlimited
+2026-12-22T19:35:02+05:30 [TESTFORGE] item=src-math tirion round 1 success session=sess_805e5eab48653cf9 requests=4
+2026-12-22T19:35:02+05:30 [TESTS_WRITTEN] item=src-math committed 1ed769c29849
+2026-12-22T19:35:02+05:30 [TESTFORGE] item=src-math → [MUTATIONJUDGE] tests round 1 committed 1ed769c29849; run the mutation check
+2026-12-22T19:35:05+05:30 [MUTATIONJUDGE] item=src-math → [GATEKEEPER] kill-rate 94.29% (kill-rate 94.29% against minimum 70% (killed 33, survived 2, timeout 0, no coverage 0)); open the draft PR
+2026-12-22T19:35:05+05:30 [GATEKEEPER] item=- PR body: using the template (llm-off)
+2026-12-22T19:35:05+05:30 [PR_SYNCED] item=src-math RUN_MODE=local: skipped push of gulaam/harden-src-math
+2026-12-22T19:35:05+05:30 [PR_SYNCED] item=src-math RUN_MODE=local: skipped draft PR for gulaam/harden-src-math
+2026-12-22T19:35:05+05:30 [GATEKEEPER] item=src-math RUN_MODE=local: no push, draft PR, Sonar gate or merge; tests stay on local branch gulaam/harden-src-math
+2026-12-22T19:35:05+05:30 [STATE] item=src-math workflow finished outcome=LOCAL_ONLY (RUN_MODE=local: no push, draft PR, Sonar gate or merge)
+2026-12-22T19:35:05+05:30 [STATE] item=- morning report written: /Users/pushpendersingh/Documents/Hackathon/Gulaam/runs/demo/morning-report.md and /Users/pushpendersingh/Documents/Hackathon/Gulaam/runs/demo/morning-report.html
+2026-12-22T19:35:46+05:30 [STATE] item=- cycle 5 started; the next one is due at 2026-12-22T19:36:46+05:30
+2026-12-22T19:35:46+05:30 [SCOUT] item=src-strings selected src/strings.ts: score 189, 4 files skipped as quarantined or finished
+2026-12-22T19:35:46+05:30 [STATE] item=src-strings starting in cycle 5
+2026-12-22T19:35:46+05:30 [SCOUT] item=src-strings → [TESTFORGE] src/strings.ts: 12 uncovered lines, complexity 9, 0 open Sonar issues
+2026-12-22T19:35:46+05:30 [BRANCH_READY] item=src-strings created branch gulaam/harden-src-strings
+2026-12-22T19:36:07+05:30 [QUOTA] item=- after the Tirion call: remaining=unlimited used=16 limit=unlimited
+2026-12-22T19:36:07+05:30 [TESTFORGE] item=src-strings tirion round 1 success session=sess_a7cbd0c95ac25d28 requests=4
+2026-12-22T19:36:07+05:30 [TESTS_WRITTEN] item=src-strings committed c3264a1a4e67
+2026-12-22T19:36:07+05:30 [TESTFORGE] item=src-strings → [MUTATIONJUDGE] tests round 1 committed c3264a1a4e67; run the mutation check
+2026-12-22T19:36:10+05:30 [MUTATIONJUDGE] item=src-strings → [GATEKEEPER] kill-rate 90.57% (kill-rate 90.57% against minimum 70% (killed 48, survived 5, timeout 0, no coverage 0)); open the draft PR
+2026-12-22T19:36:10+05:30 [GATEKEEPER] item=- PR body: using the template (llm-off)
+2026-12-22T19:36:10+05:30 [PR_SYNCED] item=src-strings RUN_MODE=local: skipped push of gulaam/harden-src-strings
+2026-12-22T19:36:10+05:30 [PR_SYNCED] item=src-strings RUN_MODE=local: skipped draft PR for gulaam/harden-src-strings
+2026-12-22T19:36:10+05:30 [GATEKEEPER] item=src-strings RUN_MODE=local: no push, draft PR, Sonar gate or merge; tests stay on local branch gulaam/harden-src-strings
+2026-12-22T19:36:10+05:30 [STATE] item=src-strings workflow finished outcome=LOCAL_ONLY (RUN_MODE=local: no push, draft PR, Sonar gate or merge)
+2026-12-22T19:36:10+05:30 [STATE] item=- morning report written: /Users/pushpendersingh/Documents/Hackathon/Gulaam/runs/demo/morning-report.md and /Users/pushpendersingh/Documents/Hackathon/Gulaam/runs/demo/morning-report.html
+2026-12-22T19:36:46+05:30 [HEARTBEAT] item=- cycle=5 next=19:36 budget=16/unlimited
+2026-12-22T19:36:46+05:30 [STATE] item=- cycle 6 started; the next one is due at 2026-12-22T19:37:46+05:30
+2026-12-22T19:36:46+05:30 [STATE] item=- cycle 6: no item to work on
+2026-12-22T19:36:46+05:30 [STATE] item=- morning report written: /Users/pushpendersingh/Documents/Hackathon/Gulaam/runs/demo/morning-report.md and /Users/pushpendersingh/Documents/Hackathon/Gulaam/runs/demo/morning-report.html
+2026-12-22T19:36:46+05:30 [STATE] item=- shift stopped: reason=idle cycles=6 items started=5 completed=5 skipped=0 failed=0 deferred=0 scout-errors=0
+2026-12-22T19:36:47+05:30 [STATE] item=- coverage reading (local, end): coverage=43.02% line_coverage=45.36% branch_coverage=40%
+2026-12-22T19:36:47+05:30 [STATE] item=- morning report written: /Users/pushpendersingh/Documents/Hackathon/Gulaam/runs/demo/morning-report.md and /Users/pushpendersingh/Documents/Hackathon/Gulaam/runs/demo/morning-report.html

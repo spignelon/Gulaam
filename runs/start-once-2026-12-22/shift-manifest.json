@@ -1,0 +1,61 @@
+{
+  "start": "2026-12-22T19:35:42+05:30",
+  "end": "2026-12-22T19:57:00+05:30",
+  "pid": 41613,
+  "nodeVersion": "v22.22.2",
+  "gitSha": "2a3bab4be2f08dbff5c6965a00f36f750b718897",
+  "config": {
+    "tirionCapMin": 10,
+    "tirionCapMax": 60,
+    "tirionTimeoutSeconds": 900,
+    "quotaSafety": 0.8,
+    "minItemsToStart": 1,
+    "warnMinItems": 6,
+    "shiftDurationHours": 6.5,
+    "cycleIntervalMinutes": 30,
+    "maxParallelItems": 1,
+    "heartbeatMinutes": 5,
+    "minMutationScore": 70,
+    "strykerTimeoutMinutes": 30,
+    "minCallIntervalMs": 0,
+    "tirionMaxModelRequests": "auto",
+    "maxItemsPerCycle": "auto",
+    "quotaSource": "unlimited",
+    "runMode": "real",
+    "prBodyLlm": "auto",
+    "quotaResetAtUtc": "00:00",
+    "targetGithubRepo": "PushpenderIndia/gulaam-target",
+    "targetRepoPath": "/Users/pushpendersingh/Documents/Hackathon/gulaam-target",
+    "tirionProviderProfile": "claude",
+    "tirionBaseModel": "claude-sonnet-5-5",
+    "openrouterApiKey": "***",
+    "openrouterBaseUrl": "https://openrouter.ai/api/v1",
+    "omegaModel": "openrouter:openrouter/free",
+    "sonarToken": "***",
+    "sonarHostUrl": "https://sonarcloud.io",
+    "sonarTargetProjectKey": "spignelon_gulaam-target",
+    "sonarTargetOrg": "spignelon",
+    "targetUpstream": "Comfy-Org/comfy-typescript-sdk",
+    "targetBaseBranch": "main",
+    "targetExcludeGlobs": [
+      "src/low/generated/**",
+      "src/low/version.ts"
+    ],
+    "sonarTargetTests": [
+      "src",
+      "test"
+    ],
+    "sonarTargetTestInclusions": [
+      "**/*.test.ts",
+      "**/*.spec.ts",
+      "test/**"
+    ],
+    "sonarTargetSourceExclusions": [
+      "**/*.test.ts",
+      "**/*.spec.ts",
+      "test/**"
+    ]
+  },
+  "restartCount": 0,
+  "logSha256": "74a262587ed49f698fcfec122612d0d1cf783f16d891ee29c958f827b290b62f"
+}
