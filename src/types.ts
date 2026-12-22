@@ -5,7 +5,23 @@ export type Stage =
   | 'MUTATION_VERIFIED'
   | 'PR_SYNCED'
   | 'SONAR_VERIFIED'
-  | 'QUARANTINED';
+  | 'MERGED'
+  | 'QUARANTINED'
+  | 'REFUSED';
+
+/** The happy path, in order. QUARANTINED and REFUSED are terminal side exits, not part of the order. */
+export const STAGE_ORDER: readonly Stage[] = [
+  'QUEUED',
+  'BRANCH_READY',
+  'TESTS_WRITTEN',
+  'MUTATION_VERIFIED',
+  'PR_SYNCED',
+  'SONAR_VERIFIED',
+  'MERGED',
+];
+
+/** Stages an item never leaves. */
+export const TERMINAL_STAGES: readonly Stage[] = ['MERGED', 'QUARANTINED', 'REFUSED'];
 
 export interface QueueItem {
   id: string;

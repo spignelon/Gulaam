@@ -42,3 +42,9 @@
 - Daily free quota exhausted: `{used: 50, limit: 50, remaining: 0}` at 02:20 IST. Next reset 05:30 IST.
 - **Model switch (user-approved, 2026-12-22 ~11:00 IST):** development rounds now run Tirion on `claude-sonnet-5-5` via Tirion's `claude_code` provider (the user's Claude Team plan; no key stored). The real shift stays on OpenRouter free.
 - r3 (`claude-sonnet-5-5`, 26 s, ~$0.31 notional): manifest tests added. Supervisor check: typecheck pass, 28/28 tests, lines 98.1 %, manifest.ts 100 % lines / 70 % branches, config.ts 98.1 % lines.
+
+## T03 — State layer
+
+- Tirion session `sess_8274a3b683ce1c81`, `claude-sonnet-5-5` (Team plan via `claude_code`).
+- r1: 13 requests, 3 m 11 s, success. Used omega-memory `FileMemoryStore` (read from installed `.d.ts`; `encryption: false`, `readLog: false`). Journal tail repair via a recovery marker line (never rewrites the file). Supervisor check: typecheck + build pass, 69/69 tests, src/state 97.2 % lines.
+- Review sent back: state-layer warnings were logged as `[QUEUED]`, which would make the night-shift log misleading → r2 (17 requests) added a `STATE` log stage. Re-verified: typecheck pass, 69/69 tests.
