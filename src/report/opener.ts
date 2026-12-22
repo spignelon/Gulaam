@@ -1,3 +1,4 @@
+import { LOCAL_MODE_NOTE } from './format.js';
 import type { ItemRow } from './model.js';
 
 export interface Counts {
@@ -5,6 +6,8 @@ export interface Counts {
   merged: number;
   refused: number;
   quarantined: number;
+  keptLocal: number;
+  deferred: number;
   unfinished: number;
 }
 
@@ -12,8 +15,21 @@ function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? '' : 's'}`;
 }
 
+function keptLocalText(count: number): string {
+  return `${plural(count, 'file')} got mutation-verified tests, kept local (${LOCAL_MODE_NOTE})`;
+}
+
 function tally(counts: Counts): string {
+  if (counts.keptLocal === counts.total) {
+    return keptLocalText(counts.keptLocal);
+  }
   const parts = [`${counts.merged} merged`, `${counts.refused} refused`, `${counts.quarantined} quarantined`];
+  if (counts.keptLocal > 0) {
+    parts.push(`${counts.keptLocal} kept local (${LOCAL_MODE_NOTE})`);
+  }
+  if (counts.deferred > 0) {
+    parts.push(`${counts.deferred} deferred`);
+  }
   if (counts.unfinished > 0) {
     parts.push(`${counts.unfinished} unfinished`);
   }
@@ -21,10 +37,13 @@ function tally(counts: Counts): string {
 }
 
 function aside(counts: Counts): string {
+  if (counts.keptLocal === counts.total) {
+    return 'Nothing was pushed or merged because local mode never does; that is by design, not a failure.';
+  }
   if (counts.merged === counts.total) {
     return 'A quiet night: every file that reached the gate walked through it.';
   }
-  if (counts.merged === 0) {
+  if (counts.merged === 0 && counts.keptLocal === 0) {
     return 'Nothing was merged, which is the safe outcome rather than a pretty one.';
   }
   return 'Not every file behaved, and the sections below say exactly which ones and why.';
@@ -43,7 +62,16 @@ export function buildOpener(counts: Counts, unfinalised: boolean): string {
 const SCORED = (row: ItemRow): row is ItemRow & { mutationScore: number } => row.mutationScore !== undefined;
 
 function endedAs(row: ItemRow): string {
-  return row.outcome === 'UNFINISHED' ? 'is unfinished' : `ended ${row.outcome.toLowerCase()}`;
+  switch (row.outcome) {
+    case 'UNFINISHED':
+      return 'is unfinished';
+    case 'LOCAL_ONLY':
+      return 'was kept local';
+    case 'DEFERRED':
+      return 'was deferred';
+    default:
+      return `ended ${row.outcome.toLowerCase()}`;
+  }
 }
 
 /** The lowest mutation kill-rate of the night, named honestly. */

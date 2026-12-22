@@ -5,7 +5,7 @@ import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { createCommandRunner } from '../src/integrations/commandRunner.js';
-import { runCli, type CliDeps } from '../src/index.js';
+import { runCli, type CliDeps } from '../src/cli/run.js';
 import { exitCodeFor, type CommandContext } from '../src/cli/commands.js';
 import { createFatalSink, EXIT_FORCED_SIGNAL, installProcessHandlers, type ProcessLike } from '../src/cli/process.js';
 import { createRuntime, findGulaamRoot, LOG_FILE, MANIFEST_FILE } from '../src/cli/runtime.js';
@@ -177,20 +177,23 @@ describe('preflight command', () => {
 });
 
 describe('report command', () => {
-  it('says plainly that the report generator is not installed yet', async () => {
+  it('writes runs/morning-report.md and .html with the real generator and logs where they went', async () => {
     const w = world();
 
     expect(await runCli(['report'], w.deps)).toBe(0);
-    expect(readLog(w.root)).toContain('report regeneration skipped');
+    expect(existsSync(join(w.root, 'runs', 'morning-report.md'))).toBe(true);
+    expect(existsSync(join(w.root, 'runs', 'morning-report.html'))).toBe(true);
+    expect(readLog(w.root)).toContain('morning report written:');
   });
 
   it('calls the injected report generator', async () => {
     const w = world();
     const regenerate = vi.fn(async () => undefined);
-    const reportFactory = vi.fn((_logger: ShiftLogger) => regenerate);
+    const reportFactory = vi.fn((_logger: ShiftLogger, _runsDir: string) => regenerate);
 
     expect(await runCli(['report'], { ...w.deps, reportFactory })).toBe(0);
     expect(regenerate).toHaveBeenCalledTimes(1);
+    expect(reportFactory.mock.calls[0]?.[1]).toBe(join(w.root, 'runs'));
   });
 });
 

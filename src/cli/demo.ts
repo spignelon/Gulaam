@@ -1,4 +1,4 @@
-import { cpSync, existsSync, rmSync, symlinkSync } from 'fs';
+import { cpSync, existsSync, lstatSync, rmSync, unlinkSync } from 'fs';
 import { basename, join } from 'path';
 import type { CommandRunner } from '../integrations/commandRunner.js';
 import { GitCommandError } from '../integrations/errors.js';
@@ -60,19 +60,47 @@ async function isPrepared(deps: PrepareDemoDeps): Promise<boolean> {
   return (await deps.run('git', ['rev-parse', '--verify', '--quiet', 'HEAD'], { cwd: targetDir })).code === 0;
 }
 
-function copyFixture(deps: PrepareDemoDeps): void {
-  const { fixtureDir, targetDir } = deps.paths;
+const INSTALL_TIMEOUT_MS = 10 * 60 * 1000;
+
+function assertFixtureExists(deps: PrepareDemoDeps): void {
+  const { fixtureDir } = deps.paths;
   if (!existsSync(join(fixtureDir, 'package.json'))) {
     throw new Error(`demo fixture not found at ${fixtureDir}`);
   }
+}
+
+/**
+ * Installs the copy's own dependencies (Vitest, Stryker) from its lockfile, inside the copy. They are never linked to
+ * fixtures/demo-target/node_modules: Vite writes .vite-temp through a link, outside Tirion's workspace, and Tirion's
+ * sandbox would stop every run on that write.
+ */
+async function installDependencies(deps: PrepareDemoDeps): Promise<void> {
+  const { targetDir } = deps.paths;
+  deps.note(`installing the demo target dependencies with \`npm ci\` in ${targetDir}`);
+  const result = await deps.run('npm', ['ci', '--no-audit', '--no-fund'], { cwd: targetDir, timeoutMs: INSTALL_TIMEOUT_MS });
+  if (result.code !== 0) {
+    const output = (result.stderr === '' ? result.stdout : result.stderr).trim().slice(-500);
+    throw new Error(`npm ci in ${targetDir} exited with code ${result.code}${output === '' ? '' : `: ${output}`}; the demo cannot run without its dependencies`);
+  }
+  deps.note('installed the demo target dependencies with `npm ci`');
+}
+
+/** Installs when node_modules is missing, and replaces a link left by an earlier version of the demo with a real install. */
+async function ensureDependencies(deps: PrepareDemoDeps): Promise<void> {
+  const modules = join(deps.paths.targetDir, 'node_modules');
+  if (lstatSync(modules, { throwIfNoEntry: false })?.isSymbolicLink() === true) {
+    unlinkSync(modules);
+    deps.note('removed a node_modules link from an earlier demo run; installing a real copy instead');
+  }
+  if (!existsSync(modules)) {
+    await installDependencies(deps);
+  }
+}
+
+function copyFixture(deps: PrepareDemoDeps): void {
+  const { fixtureDir, targetDir } = deps.paths;
   rmSync(targetDir, { recursive: true, force: true });
   cpSync(fixtureDir, targetDir, { recursive: true, filter: (source) => !NOT_COPIED.has(basename(source)) });
-  const modules = join(fixtureDir, 'node_modules');
-  if (existsSync(modules)) {
-    symlinkSync(modules, join(targetDir, 'node_modules'), 'dir');
-  } else {
-    deps.note('fixtures/demo-target/node_modules is missing: run `npm install` in fixtures/demo-target first');
-  }
 }
 
 /**
@@ -83,9 +111,12 @@ function copyFixture(deps: PrepareDemoDeps): void {
 export async function prepareDemoTarget(deps: PrepareDemoDeps): Promise<void> {
   if (await isPrepared(deps)) {
     deps.note(`reusing the demo target at ${deps.paths.targetDir}`);
+    await ensureDependencies(deps);
     return;
   }
+  assertFixtureExists(deps);
   copyFixture(deps);
+  await ensureDependencies(deps);
   await git(deps, ['init', '-b', 'main']);
   await git(deps, ['config', 'user.name', 'Gulaam Demo']);
   await git(deps, ['config', 'user.email', 'demo@gulaam.invalid']);

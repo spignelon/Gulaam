@@ -264,6 +264,8 @@ export function computeStats(state: ReportState, now: Date): ReportStats {
     merged: countOutcome(items, 'MERGED'),
     refused: countOutcome(items, 'REFUSED'),
     quarantined: countOutcome(items, 'QUARANTINED'),
+    keptLocal: countOutcome(items, 'LOCAL_ONLY'),
+    deferred: countOutcome(items, 'DEFERRED'),
     unfinished: countOutcome(items, 'UNFINISHED'),
     prsOpened: items.filter((row) => row.prNumber !== undefined).length,
   };

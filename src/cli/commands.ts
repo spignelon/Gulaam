@@ -5,7 +5,6 @@ import type { QuotaFetchFn } from '../integrations/quotaReader.js';
 import { createShiftLogger, type ShiftLogger } from '../logging/shiftLogger.js';
 import { runPreflight, type PreflightDeps } from '../preflight.js';
 import {
-  noopReportRegenerator,
   runShift,
   type LoopDeps,
   type LoopOptions,
@@ -22,6 +21,7 @@ import {
   prepareDemoTarget,
 } from './demo.js';
 import type { FatalSink } from './process.js';
+import { defaultReportFactory, writeReport, type ReportFactory } from './report.js';
 import { createRuntime, LOG_FILE, type Runtime } from './runtime.js';
 
 export type Env = Record<string, string | undefined>;
@@ -37,8 +37,8 @@ export interface CommandContext {
   sink: FatalSink;
   pid: number;
   nodeVersion: string;
-  /** T09 supplies the real report generator; until then the loop logs that it is skipped. */
-  reportFactory?: (logger: ShiftLogger) => ReportRegenerator;
+  /** Replaces the real Morning Report generator (tests inject one). */
+  reportFactory?: ReportFactory;
 }
 
 export type CommandHandler = (ctx: CommandContext) => Promise<number>;
@@ -69,11 +69,11 @@ async function readGitSha(run: CommandRunner, gulaamRoot: string): Promise<strin
   return result.code === 0 && sha !== '' ? sha : 'unknown';
 }
 
-function reportFor(ctx: CommandContext, logger: ShiftLogger): ReportRegenerator {
-  return ctx.reportFactory?.(logger) ?? noopReportRegenerator(logger);
+function reportFor(ctx: CommandContext, logger: ShiftLogger, runsDir: string): ReportRegenerator {
+  return (ctx.reportFactory ?? defaultReportFactory)(logger, runsDir);
 }
 
-async function loopDeps(ctx: CommandContext, config: GulaamConfig, runtime: Runtime): Promise<LoopDeps> {
+async function loopDeps(ctx: CommandContext, config: GulaamConfig, runtime: Runtime, runsDir: string): Promise<LoopDeps> {
   return {
     config,
     logger: runtime.logger,
@@ -81,7 +81,7 @@ async function loopDeps(ctx: CommandContext, config: GulaamConfig, runtime: Runt
     workflow: runtime.workflow,
     quota: runtime.quota,
     signal: ctx.signal,
-    regenerateReport: reportFor(ctx, runtime.logger),
+    regenerateReport: reportFor(ctx, runtime.logger, runsDir),
     manifest: {
       path: runtime.manifestPath,
       logPath: runtime.logPath,
@@ -121,10 +121,11 @@ async function shiftCommand(ctx: CommandContext, kind: ShiftKind): Promise<numbe
     env,
     kind === 'demo' ? { shiftDurationHours: DEMO_HOURS, cycleIntervalMinutes: DEMO_CYCLE_MINUTES } : {},
   );
+  const runsDir = kind === 'demo' ? paths.runsDir : join(ctx.gulaamRoot, 'runs');
   const runtime = createRuntime({
     config,
     gulaamRoot: ctx.gulaamRoot,
-    runsDir: kind === 'demo' ? paths.runsDir : join(ctx.gulaamRoot, 'runs'),
+    runsDir,
     run: ctx.run,
     ...(ctx.fetchFn === undefined ? {} : { fetchFn: ctx.fetchFn }),
   });
@@ -136,7 +137,7 @@ async function shiftCommand(ctx: CommandContext, kind: ShiftKind): Promise<numbe
   if (!preflight.ok) {
     return 1;
   }
-  const summary = await runShift(await loopDeps(ctx, config, runtime), LOOP_OPTIONS[kind]);
+  const summary = await runShift(await loopDeps(ctx, config, runtime, runsDir), LOOP_OPTIONS[kind]);
   return exitCodeFor(kind, summary);
 }
 
@@ -160,10 +161,14 @@ async function preflightCommand(ctx: CommandContext): Promise<number> {
 }
 
 async function reportCommand(ctx: CommandContext): Promise<number> {
-  const logger = createShiftLogger({ logPath: join(ctx.gulaamRoot, 'runs', LOG_FILE) });
+  const runsDir = join(ctx.gulaamRoot, 'runs');
+  const logger = createShiftLogger({ logPath: join(runsDir, LOG_FILE) });
   ctx.sink.attach(logger);
-  await reportFor(ctx, logger)();
-  return 0;
+  if (ctx.reportFactory !== undefined) {
+    await ctx.reportFactory(logger, runsDir)();
+    return 0;
+  }
+  return (await writeReport({ runsDir, logger })) ? 0 : 1;
 }
 
 export const defaultCommands: Record<Command, CommandHandler> = {

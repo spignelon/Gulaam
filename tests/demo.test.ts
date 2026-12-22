@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import {
@@ -11,7 +11,7 @@ import {
   prepareDemoTarget,
   type DemoPaths,
 } from '../src/cli/demo.js';
-import { createCommandRunner } from '../src/integrations/commandRunner.js';
+import { createCommandRunner, type CommandRunner } from '../src/integrations/commandRunner.js';
 import { assertNotUpstream, normaliseRepoRef } from '../src/integrations/forkGuard.js';
 import { GitCommandError } from '../src/integrations/errors.js';
 import { fakeRunner } from './helpers/cliFakes.js';
@@ -23,7 +23,7 @@ afterAll(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-function workspace(withModules = true): DemoPaths {
+function workspace(): DemoPaths {
   counter += 1;
   const paths = demoPaths(join(root, `gulaam-${counter}`));
   mkdirSync(join(paths.fixtureDir, 'src'), { recursive: true });
@@ -31,18 +31,43 @@ function workspace(withModules = true): DemoPaths {
   writeFileSync(join(paths.fixtureDir, 'package.json'), '{"name":"fixture"}');
   writeFileSync(join(paths.fixtureDir, 'src', 'a.ts'), 'export const a = 1;\n');
   writeFileSync(join(paths.fixtureDir, '.gitignore'), 'node_modules\nreports\n');
+  writeFileSync(join(paths.fixtureDir, 'package-lock.json'), '{"lockfileVersion":3}');
   writeFileSync(join(paths.fixtureDir, 'reports', 'stale.json'), '{}');
-  if (withModules) {
-    mkdirSync(join(paths.fixtureDir, 'node_modules', 'dep'), { recursive: true });
-    writeFileSync(join(paths.fixtureDir, 'node_modules', 'dep', 'index.js'), '');
-  }
+  mkdirSync(join(paths.fixtureDir, 'node_modules', 'dep'), { recursive: true });
+  writeFileSync(join(paths.fixtureDir, 'node_modules', 'dep', 'index.js'), 'fixture');
   return paths;
 }
 
-const real = createCommandRunner();
+const realGit = createCommandRunner();
+
+interface RunnerCall {
+  cmd: string;
+  args: readonly string[];
+  cwd: string | undefined;
+}
+
+/** Real git, and a stand-in for `npm ci` that leaves a node_modules (with one file) in the directory it ran in. */
+function runnerWithNpm(npm: { code?: number; stdout?: string; stderr?: string } = {}): { run: CommandRunner; calls: RunnerCall[] } {
+  const calls: RunnerCall[] = [];
+  const run: CommandRunner = async (cmd, args, opts) => {
+    calls.push({ cmd, args, cwd: opts?.cwd });
+    if (cmd !== 'npm') {
+      return realGit(cmd, args, opts);
+    }
+    const code = npm.code ?? 0;
+    if (code === 0 && opts?.cwd !== undefined) {
+      mkdirSync(join(opts.cwd, 'node_modules', 'dep'), { recursive: true });
+      writeFileSync(join(opts.cwd, 'node_modules', 'dep', 'index.js'), '');
+    }
+    return { code, stdout: npm.stdout ?? 'added 127 packages', stderr: npm.stderr ?? '' };
+  };
+  return { run, calls };
+}
+
+const real = runnerWithNpm().run;
 
 async function git(paths: DemoPaths, args: string[]): Promise<string> {
-  const result = await real('git', args, { cwd: paths.targetDir });
+  const result = await realGit('git', args, { cwd: paths.targetDir });
   expect(result.code, result.stderr).toBe(0);
   return result.stdout.trim();
 }
@@ -85,23 +110,84 @@ describe('prepareDemoTarget', () => {
     expect(await git(paths, ['rev-list', '--count', 'HEAD'])).toBe('1');
     expect(await git(paths, ['remote', 'get-url', 'origin'])).toBe(DEMO_REMOTE_URL);
     expect(await git(paths, ['status', '--porcelain'])).toBe('');
-    expect(notes[0]).toContain('prepared the demo target');
+    expect(notes.at(-1)).toContain('prepared the demo target');
   });
 
-  it('links node_modules instead of copying it, and keeps it out of the commit', async () => {
+  it('installs the dependencies inside the copy with npm ci, never linking to the fixture node_modules, and keeps them out of the commit', async () => {
     const paths = workspace();
-    await prepareDemoTarget({ run: real, paths, note: () => undefined });
+    const notes: string[] = [];
+    const { run, calls } = runnerWithNpm();
+    await prepareDemoTarget({ run, paths, note: (m) => void notes.push(m) });
 
-    expect(lstatSync(join(paths.targetDir, 'node_modules')).isSymbolicLink()).toBe(true);
+    expect(calls.filter((c) => c.cmd === 'npm')).toEqual([
+      { cmd: 'npm', args: ['ci', '--no-audit', '--no-fund'], cwd: paths.targetDir },
+    ]);
+    const modules = join(paths.targetDir, 'node_modules');
+    expect(lstatSync(modules).isSymbolicLink()).toBe(false);
+    expect(lstatSync(modules).isDirectory()).toBe(true);
+    expect(existsSync(join(paths.targetDir, 'package-lock.json'))).toBe(true);
+    expect(notes.some((m) => m.includes('installing the demo target dependencies with `npm ci`'))).toBe(true);
+    expect(notes.some((m) => m.includes('installed the demo target dependencies'))).toBe(true);
     expect(await git(paths, ['ls-files'])).not.toContain('node_modules');
   });
 
-  it('tells the user to npm install when the fixture has no node_modules', async () => {
-    const paths = workspace(false);
-    const notes: string[] = [];
-    await prepareDemoTarget({ run: real, paths, note: (m) => void notes.push(m) });
+  it('leaves the fixture node_modules untouched', async () => {
+    const paths = workspace();
+    await prepareDemoTarget({ run: real, paths, note: () => undefined });
 
-    expect(notes.some((m) => m.includes('run `npm install` in fixtures/demo-target'))).toBe(true);
+    expect(readFileSync(join(paths.fixtureDir, 'node_modules', 'dep', 'index.js'), 'utf8')).toBe('fixture');
+    expect(readFileSync(join(paths.targetDir, 'node_modules', 'dep', 'index.js'), 'utf8')).toBe('');
+  });
+
+  it('fails clearly with the tail of the npm output, and no git repository, when npm ci fails', async () => {
+    const paths = workspace();
+    const { run, calls } = runnerWithNpm({ code: 1, stderr: 'npm error code EUSAGE' });
+
+    await expect(prepareDemoTarget({ run, paths, note: () => undefined })).rejects.toThrow(
+      'exited with code 1: npm error code EUSAGE; the demo cannot run without its dependencies',
+    );
+    expect(existsSync(join(paths.targetDir, '.git'))).toBe(false);
+    expect(calls.some((c) => c.cmd === 'git')).toBe(false);
+  });
+
+  it('falls back to stdout for the npm failure text, and says nothing more when there is none', async () => {
+    const noisy = runnerWithNpm({ code: 1, stdout: 'from stdout', stderr: '' });
+    const silent = runnerWithNpm({ code: 2, stdout: '', stderr: '' });
+
+    await expect(prepareDemoTarget({ run: noisy.run, paths: workspace(), note: () => undefined })).rejects.toThrow('code 1: from stdout');
+    await expect(prepareDemoTarget({ run: silent.run, paths: workspace(), note: () => undefined })).rejects.toThrow(/code 2; the demo cannot run/);
+  });
+
+  it('replaces a node_modules link left by an earlier demo run with a real install, when reusing the copy', async () => {
+    const paths = workspace();
+    await prepareDemoTarget({ run: real, paths, note: () => undefined });
+    rmSync(join(paths.targetDir, 'node_modules'), { recursive: true, force: true });
+    symlinkSync(join(paths.fixtureDir, 'node_modules'), join(paths.targetDir, 'node_modules'), 'dir');
+    const notes: string[] = [];
+    const { run, calls } = runnerWithNpm();
+    await prepareDemoTarget({ run, paths, note: (m) => void notes.push(m) });
+
+    expect(lstatSync(join(paths.targetDir, 'node_modules')).isSymbolicLink()).toBe(false);
+    expect(calls.filter((c) => c.cmd === 'npm')).toHaveLength(1);
+    expect(notes.some((m) => m.includes('removed a node_modules link'))).toBe(true);
+    expect(existsSync(join(paths.fixtureDir, 'node_modules', 'dep', 'index.js'))).toBe(true);
+  });
+
+  it('does not run npm again when reusing a copy that already has its own node_modules', async () => {
+    const paths = workspace();
+    await prepareDemoTarget({ run: real, paths, note: () => undefined });
+    const { run, calls } = runnerWithNpm();
+    await prepareDemoTarget({ run, paths, note: () => undefined });
+
+    expect(calls.some((c) => c.cmd === 'npm')).toBe(false);
+  });
+
+  it('does not install anything for a fixture that does not exist', async () => {
+    const paths = demoPaths(join(root, 'nowhere-else'));
+    const { run, calls } = fakeRunner();
+
+    await expect(prepareDemoTarget({ run, paths, note: () => undefined })).rejects.toThrow('demo fixture not found');
+    expect(calls).toEqual([]);
   });
 
   it('reuses a finished copy, which is what lets a killed demo resume', async () => {
@@ -118,7 +204,7 @@ describe('prepareDemoTarget', () => {
   it('rebuilds a copy that was interrupted before its baseline commit', async () => {
     const paths = workspace();
     mkdirSync(paths.targetDir, { recursive: true });
-    await real('git', ['init', '-b', 'main'], { cwd: paths.targetDir });
+    await realGit('git', ['init', '-b', 'main'], { cwd: paths.targetDir });
     await prepareDemoTarget({ run: real, paths, note: () => undefined });
 
     expect(await git(paths, ['rev-list', '--count', 'HEAD'])).toBe('1');

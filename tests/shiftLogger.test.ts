@@ -61,6 +61,11 @@ describe('heartbeat', () => {
     expect(line).toMatch(lineRegex);
     expect(line).toMatch(/ \[HEARTBEAT\] item=- cycle=4 next=02:44 budget=612\/800$/);
   });
+
+  it('prints an infinite limit as unlimited', () => {
+    logger.heartbeat(2, new Date('2026-12-23T02:44:00'), 25, Infinity);
+    expect(logLines().pop()).toMatch(/ budget=25\/unlimited$/);
+  });
 });
 
 describe('formatLocalIso', () => {
