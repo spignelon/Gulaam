@@ -1,6 +1,6 @@
 # 06 — Mutation runner
 
-- **Status:** todo
+- **Status:** in-progress
 - **Depends on:** 02
 - **Branch:** `task/06-mutation-runner`
 - **Plan reference:** plan.md §5 (MutationJudge); CLAUDE.md §4.4
