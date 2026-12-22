@@ -3,7 +3,7 @@
 - **Status:** done
 - **Depends on:** 02, 03
 - **Branch:** `task/09-morning-report`
-- **Plan reference:** plan.md §2 (bonus); CLAUDE.md §4.6
+- **Plan reference:** plan.md §2 (bonus); AGENTS.md §4.6
 
 ## Goal
 A report that is clear, useful, a bit fun, and **honest about failures**, regenerated from saved state alone (works after a crash, zero LLM calls).

@@ -3,7 +3,7 @@
 - **Status:** done
 - **Depends on:** 03, 04, 05, 06
 - **Branch:** `task/07-shift-workflow`
-- **Plan reference:** plan.md §4, §5; CLAUDE.md §4.1, §4.3, §4.4
+- **Plan reference:** plan.md §4, §5; AGENTS.md §4.1, §4.3, §4.4
 
 ## Goal
 Scout → TestForge → MutationJudge → Gatekeeper as four named roles in a crash-safe Omega workflow. This is the 25-point Omega criterion and the 20-point synergy criterion.
@@ -15,7 +15,7 @@ Scout → TestForge → MutationJudge → Gatekeeper as four named roles in a cr
 - Scout also pulls Sonar issues for the file; TestForge's prompt asks Tirion to fix them too; Gatekeeper runs the Sonar scan itself (T04's scan runner), waits for the analysis, then requires gate `OK` **and** zero new issues. **Only then** it merges the PR into the fork's `main` (stage `MERGED`) and re-scans `main`; otherwise stage `REFUSED` (PR stays draft, labelled `needs-human`). Nothing merges before Sonar passes it
 - Mutation failure: one retry with surviving mutants, then revert, quarantine, continue
 - Every code change originates from a Tirion call (no hand-written code paths that edit the target)
-- Resume rules and `skipped (checkpoint)` log line exactly as CLAUDE.md §4.3
+- Resume rules and `skipped (checkpoint)` log line exactly as AGENTS.md §4.3
 - Integration test with fakes (Tirion, Stryker, Sonar, GitHub): happy path, retry path, quarantine path, and a **crash injected at every stage boundary then resumed**, asserting identical final state and zero duplicate effects
 
 ## Acceptance criteria

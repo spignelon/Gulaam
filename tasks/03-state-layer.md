@@ -3,7 +3,7 @@
 - **Status:** done
 - **Depends on:** 02
 - **Branch:** `task/03-state-layer`
-- **Plan reference:** plan.md §5; CLAUDE.md §4.3, §4.4
+- **Plan reference:** plan.md §5; AGENTS.md §4.3, §4.4
 
 ## Goal
 The durable pieces *outside* Omega's workflow checkpointer: side-effect idempotency, a report ledger, and the quarantine store.

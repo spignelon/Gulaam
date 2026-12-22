@@ -3,7 +3,7 @@
 - **Status:** todo
 - **Depends on:** 08, 00
 - **Branch:** `task/10-pull-the-plug`
-- **Plan reference:** plan.md §1, §7; CLAUDE.md §1 rule 4, §4.3
+- **Plan reference:** plan.md §1, §7; AGENTS.md §1 rule 4, §4.3
 
 ## Goal
 Reproducible proof that `kill -9` mid-item loses no finished work and duplicates nothing. **This is the gate for starting the shift (Dec 22 ~20:00 IST for a daytime build; Dec 23 ~08:00 IST for an overnight build): if it fails, cut features, not the test.**

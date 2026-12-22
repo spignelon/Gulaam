@@ -71,7 +71,7 @@ export class GitHubCommandError extends Error {
   }
 }
 
-/** The fork safety guard refused to start (CLAUDE.md §4.3b). */
+/** The fork safety guard refused to start (AGENTS.md §4.3b). */
 export class ForkGuardError extends Error {
   constructor(message: string) {
     super(`Fork guard: ${message}`);

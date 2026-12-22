@@ -3,7 +3,7 @@
 - **Status:** todo
 - **Depends on:** —
 - **Branch:** `task/NN-slug`
-- **Plan reference:** plan.md §…, CLAUDE.md §…
+- **Plan reference:** plan.md §…, AGENTS.md §…
 
 ## Goal
 One or two sentences: what exists after this task that did not before.

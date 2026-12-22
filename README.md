@@ -1,0 +1,108 @@
+# Gulaam
+
+**Coverage tells you what ran. Gulaam tells you what's proven.**
+
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=spignelon_Gulaam&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=spignelon_Gulaam)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=spignelon_Gulaam&metric=coverage)](https://sonarcloud.io/summary/new_code?id=spignelon_Gulaam)
+
+Gulaam is an overnight agent crew built on Omega. It reads SonarQube Cloud coverage gaps and issues on a TypeScript repo, has headless Tirion write tests, proves them with Stryker mutation testing, and merges into the fork's `main` only after SonarQube Cloud says yes. It then writes an honest Morning Report.
+
+## What it does overnight
+
+```mermaid
+flowchart LR
+  S[Scout] --> T[TestForge] --> M[MutationJudge] --> G[Gatekeeper]
+  M -- "kill-rate too low: one retry with the surviving mutants, then revert" --> Q[QUARANTINED]
+  G -- "Quality Gate OK and 0 new issues" --> D[MERGED into fork main]
+  G -- "anything else" --> R[REFUSED: draft PR, needs-human]
+```
+
+1. **Scout** (deterministic): asks SonarQube Cloud for uncovered files, ranks them by `(uncovered lines + uncovered conditions) x complexity`, skips generated code (`TARGET_EXCLUDE_GLOBS`), test files, quarantined files and finished items, and pulls each file's open Sonar issues.
+2. **TestForge**: makes a `gulaam/harden-<slug>` branch and runs headless `tirion` as a supervised child process to write tests and fix the listed issues. It commits the result.
+3. **MutationJudge** (deterministic): runs Vitest, then file-scoped Stryker. The kill-rate is `killed / (killed + survived + timeout)` and must be at least `MIN_MUTATION_SCORE` (default 70). If not, the concrete surviving mutants go back to Tirion for **one** retry. If it still fails, the changes are reverted and the file is quarantined in `@future-agi/omega-memory`, so it is never retried.
+4. **Gatekeeper**: pushes the branch, opens a draft PR, runs the SonarQube scan itself (`@sonar/scan` through `npx`) on the PR branch, and waits for the analysis. It merges into the fork's `main` only on Quality Gate `OK` **and** zero new issues. Otherwise the item is `REFUSED`: the PR stays a draft, labelled `needs-human`, with a comment saying why. After a merge it re-scans `main`.
+
+Each item ends as one of:
+
+| Outcome | Meaning |
+|---|---|
+| `MERGED` | Mutation-verified, Sonar gate OK, zero new issues, merged into the fork |
+| `REFUSED` | Sonar gate failed, new issues, or no verdict; draft PR left for a human |
+| `QUARANTINED` | Tests could not be made trustworthy; reverted, never retried |
+| `DEFERRED` | Provider connection stayed down, or Stryker timed out twice; tests stay on the local branch, nothing pushed |
+| `LOCAL_ONLY` | `RUN_MODE=local`: verified tests kept on a local branch, no push, PR, scan or merge |
+
+## Why it is different
+
+- **Mutation-proven tests, not coverage padding.** A test that never fails when the code is broken does not pass MutationJudge.
+- **Nothing merges without SonarQube.** The merge call itself throws unless the gate is OK with zero new issues.
+- **Crash-safe and idempotent.** One Omega checkpoint thread per item, a durable Omega tool journal, and an append-only effects journal (`runs/effects.jsonl`) so commits, pushes, PRs, labels and merges each happen once.
+- **Honest Morning Report.** Refusals, quarantines, surviving mutants, restarts and deferrals are listed plainly. Logs and manifests are append-only or written by the harness, never edited.
+- **Quota-aware.** The per-call Tirion request cap and the number of affordable items are derived from the live remaining quota (OpenRouter key endpoint), `DAILY_REQUEST_CAP` or "unlimited", never from provider numbers hardcoded in the code. If the budget is short, an item is not started and the shift waits for `QUOTA_RESET_AT_UTC`.
+- **Fork guard.** Gulaam refuses to start if `TARGET_GITHUB_REPO` equals `TARGET_UPSTREAM`, and every `gh` and `git push` write names the fork explicitly.
+
+## How Omega is used
+
+From `@future-agi/omega-core`, `-sdk` and `-memory` (1.9.0), in `src/`:
+
+- `defineWorkflow`, `toolStep`, `agentStep`, `inputStep`, `outputStep`: one linear workflow per item (`src/workflow/shiftWorkflow.ts`). Scout, TestForge, MutationJudge and Gatekeeper are declared `agent`s that each own a group of steps. All steps except one are deterministic `toolStep`s, so no model can call git, Stryker, the scanner or the merge.
+- `createOmega(...).runWorkflow` runs the workflow, with `createWorkflowCheckpointer` + `FileWorkflowRunStore` (`runs/omega/workflow-runs.json`, `durability: 'sync'`) as the resume source of truth.
+- `FileOmegaDurableTaskJournalStore` (`runs/omega/tool-journal.json`): Omega's durable tool journal, so a resume replays what finished.
+- **The only model call** is Gatekeeper's `agentStep` that writes the PR body. It goes through `createRetryingModelProvider` wrapped around `withCallBudget` (from `@future-agi/omega-core/testing`), and falls back to a deterministic template when the LLM is off, the quota is short, the key is missing, or the model refuses or rate-limits.
+- `FileMemoryStore` from `@future-agi/omega-memory` holds the quarantine list (`runs/memory/`).
+
+## Target
+
+Our fork [`PushpenderIndia/gulaam-target`](https://github.com/PushpenderIndia/gulaam-target) of [`Comfy-Org/comfy-typescript-sdk`](https://github.com/Comfy-Org/comfy-typescript-sdk) (MIT, TypeScript, Vitest). Gulaam only ever writes to the fork, never to upstream.
+
+## Quick start
+
+Prerequisites: Node >= 22.18; `tirion` on `PATH` with a provider configured; `gh` logged in; `SONAR_TOKEN` in the environment for real mode.
+
+```bash
+npm ci
+cp .env.example .env        # then set the values; .env is gitignored
+npm run preflight           # checks tools, auth, budget, target and fork guard; exits non-zero if a shift cannot start
+npm run demo                # local mode on fixtures/demo-target: real Tirion + Vitest + Stryker, no push/PR/merge
+npm run start:once          # one item end to end, then stop
+npm run start               # the overnight shift (SHIFT_DURATION_HOURS, default 6.5)
+npm run report              # regenerate runs/morning-report.{md,html} from saved state
+```
+
+`--hours <n>` and `--cycle-minutes <n>` override `SHIFT_DURATION_HOURS` and `CYCLE_INTERVAL_MINUTES`. Settings are read from the environment and `.env` (see `.env.example`; real environment variables win).
+
+**`RUN_MODE`**
+- `real` (default): talks to SonarQube Cloud and GitHub. Requires `TARGET_REPO_PATH` (absolute path to the fork clone), `TARGET_GITHUB_REPO`, `SONAR_TARGET_PROJECT_KEY` and `SONAR_TARGET_ORG`.
+- `local`: coverage is measured with the target's own Vitest. Tests are written, mutation-checked and committed to a local branch. Nothing is pushed, no PR is opened, no Sonar scan runs, nothing merges (outcome `LOCAL_ONLY`).
+
+`npm run demo` forces `RUN_MODE=local` on a throwaway git copy of `fixtures/demo-target` under `runs/demo/` (its own log, manifest, checkpoints and effects journal), and runs for 1 hour with 1-minute cycles. It is a reproducibility aid, not the overnight run.
+
+## Pull-the-plug test (manual)
+
+1. `npm run start:once`
+2. While it runs (for example during Stryker), `kill -9` the process.
+3. Run `npm run start:once` again.
+
+Expected, and visible in `runs/night-shift.log`: the shift is logged as resumed after a restart, the item logs `resuming from Omega checkpoint ...` and continues at its next step, and an item that already finished logs `skipped (checkpoint)`. `runs/effects.jsonl` holds each effect key once. For the demo, use `npm run demo` instead and look under `runs/demo/`.
+
+An automated script (`scripts/pull-the-plug.sh`, task T10) is planned and does not exist yet.
+
+## What you get in the morning
+
+- `runs/night-shift.log`: one ISO-8601 line per event, plus a `[HEARTBEAT]` line every `HEARTBEAT_MINUTES` while idle.
+- `runs/shift-manifest.json`: start and end, pid, Node version, Gulaam git SHA, redacted config, restart count, and the SHA-256 of the finished log.
+- `runs/morning-report.html` (one self-contained file) and `runs/morning-report.md`: what merged, what was refused or quarantined and why, crash-resilience figures, and Tirion usage.
+
+The 6.5-hour shift log and report are added to this repo after the shift.
+
+## How it was built
+
+Gulaam was built by Tirion: every PR records its Tirion session, and SonarQube Cloud findings were fixed by Tirion in follow-up commits on the same PR (see [docs/BUILD_LOG.md](docs/BUILD_LOG.md)).
+
+### Tools
+
+Tirion wrote all of Gulaam's code; Claude Code was used for review and repository chores.
+
+## Name and license
+
+"Gulaam" is the author's local-language word for "beautiful and intelligent". Licensed under the [MIT License](LICENSE).

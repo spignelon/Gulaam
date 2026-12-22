@@ -14,4 +14,4 @@
 - [ ] Re-read https://www.wemakedevs.org/hackathons/nightshift/rules against what was submitted
 
 ## Agent help available
-Autopilot leaves drafts in `docs/submission-drafts.md` (post text, demo script with timestamps from the real log, feedback notes from `docs/BUILD_LOG.md`) and a `tasks/HANDOVER.md`. It never records, posts or submits. The user does.
+Drafts go in `docs/submission-drafts.md` (post text, demo script with timestamps from the real log, feedback notes from `docs/BUILD_LOG.md`). The user records, posts and submits.

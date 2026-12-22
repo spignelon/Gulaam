@@ -13,7 +13,7 @@ v2 changes (from a mock-judge audit): realistic quota math, Tirion-as-executor f
 
 | Rule | What we do |
 |---|---|
-| Built with **Tirion** as the main tool; others must be listed in the README | Tirion writes all the code. Claude Code supervises (`tasks/AUTOPILOT.md`: briefs Tirion, reviews, runs checks, feeds failures back, handles git/PR/merge) and is disclosed in the README. Each PR carries `Built-with:`, `Supervised-by:` and the Tirion `session_id`; `docs/BUILD_LOG.md` records every round. |
+| Built with **Tirion** as the main tool; others must be listed in the README | Tirion writes all the code; any other tool is listed in the README. Each PR carries `Built-with:` and the Tirion `session_id`; `docs/BUILD_LOG.md` records every round. |
 | Agents run on **Omega** (`@future-agi/omega-core`, `-sdk`, `-memory`). Never `@omega/*` | Verified published at 1.9.0. CI greps for `@omega/`. |
 | Public repo, OSS license, README, no secrets; repo and SonarQube project created **during** the hackathon (Dec 17–23) | Repo created Dec 21; MIT license; `.env` gitignored; secret scan in CI. |
 | `main` passes the event's SonarQube Cloud gate, **never weakened**, on real code | Sonar scan from the very first code PR; no gate or rule edits. |
@@ -43,9 +43,9 @@ v2 changes (from a mock-judge audit): realistic quota math, Tirion-as-executor f
 
 1. **`Gulaam`** (this repo): the engine. Public, MIT, Sonar-gated.
 2. **`gulaam-target`**: a fork of **`Comfy-Org/comfy-typescript-sdk`** (MIT, TypeScript, Vitest, ~32 source files; chosen over alternatives because it uses Vitest natively and is actively maintained). It is a public open-source project we are allowed to fork; it is not employer code. Connected to SonarQube Cloud with a baseline scan; Stryker + `@stryker-mutator/vitest-runner` installed and confirmed on one file.
-   - **Setup is done by Claude Code** (T00 Part B): fork, clone, verify tests and coverage, find generated files to exclude, install Stryker. Setting up a target is not Gulaam's code, so this does not conflict with "Tirion builds Gulaam".
+   - **Target setup** (T00 Part B): fork, clone, verify tests and coverage, find generated files to exclude, install Stryker. Setting up a target is not Gulaam's code.
    - **Safety rule:** on a fork, `gh pr create` defaults to the *upstream* repo. Gulaam must **never** open PRs, push, or comment on `Comfy-Org/*`. Every `gh`/git write names `--repo $TARGET_GITHUB_REPO` explicitly, and `githubClient` refuses to run if `TARGET_GITHUB_REPO` equals the upstream or isn't owned by us (`TARGET_UPSTREAM`).
-   - **Coverage precondition:** the repo already has many tests. If `vitest run --coverage` shows too few files under ~80% to feed a 6.5 h shift (preflight needs enough candidates for the affordable item count, ideally >= 6), Claude Code stops (asks the user, or in an unattended session writes `tasks/BLOCKED.md`) rather than switching targets silently.
+   - **Coverage precondition:** the repo already has many tests. If `vitest run --coverage` shows too few files under ~80% to feed a 6.5 h shift (preflight needs enough candidates for the affordable item count, ideally >= 6), we stop and decide rather than switching targets silently.
    - **Sonar analysis of the target is triggered by Gulaam, not by GitHub Actions** (forks have Actions disabled by default, and we don't want secrets on the fork). The baseline scan and every PR scan run the SonarQube scanner locally with `SONAR_TOKEN` from the environment.
    - **Generated code** (the repo has an `openapi-ts` generation step) is excluded from the Scout queue via `TARGET_EXCLUDE_GLOBS`.
    - Keep the upstream `LICENSE`; the README credits the upstream project.
@@ -75,7 +75,7 @@ v2 changes (from a mock-judge audit): realistic quota math, Tirion-as-executor f
 5. **Spend discipline.** Before each item check `remaining ≥ cost`. If not, don't start it: log `[QUOTA] …`, keep the shift alive (heartbeat, rescans, report), and wait for `QUOTA_RESET_AT_UTC` if the shift clock allows, then continue. Re-read the counter after every Tirion call, so a mid-run limit change is respected in either direction
 6. **Preflight** blocks only if `affordableItems < MIN_ITEMS_TO_START` (default 1) or a tool is missing. It **warns** if `affordableItems < WARN_MIN_ITEMS` (default 6, configurable): the hackathon rule is a 6-hour unattended run with a log, not a number of items, so a small budget still qualifies on time but does less work. The report states the quota honestly
 7. **`PR_BODY_LLM=auto`**: use the Omega LLM call for the PR body when `remaining` after reserving every planned item's Tirion cost still covers it; otherwise the deterministic template. Not tied to any fixed threshold
-8. **Development shares the account's quota with the shift** unless the services differ; extra OpenRouter keys do not separate budgets, and we never create extra accounts or keys to bypass limits. Use `DEV_SERVICE` / `DEV_BASE_MODEL` for a different provider or a local model when the shared quota is too small for both. The supervisor reads the live remaining quota before each Tirion round, sets the round's `--max-model-requests` from it (same clamp), and if it can't afford even the minimum, waits for the reset (if the clock gates allow) or writes `BLOCKED.md`/`HANDOVER.md`. **It never hand-writes code to compensate**
+8. **Development shares the account's quota with the shift** unless the services differ; extra OpenRouter keys do not separate budgets, and we never create extra accounts or keys to bypass limits. Use `DEV_SERVICE` / `DEV_BASE_MODEL` for a different provider or a local model when the shared quota is too small for both. Before each Tirion round the live remaining quota is read, the round's `--max-model-requests` from it is set from it (same clamp), and if even the minimum is unaffordable the build waits for the reset (if the clock gates allow) or stops and reports. **Nobody hand-writes code to compensate**
 9. Deterministic work uses zero LLM calls (Sonar/GitHub REST, git, Vitest, Stryker, parsing, report)
 10. **Pacing and backoff:** `MIN_CALL_INTERVAL_MS` defaults to `0` (no assumed rate limit); set it only if your provider needs it. React to real signals: Tirion exit `75` → 30 s / 60 s / 120 s, max 3, then defer; HTTP 429 handled by Omega's retrying provider (honour `X-RateLimit-Reset` when present). Wrap the physical provider with `withCallBudget` (from `@future-agi/omega-core/testing`) **before** `createRetryingModelProvider`; the reverse order throws at construction. The `withCallBudget` count is a safety net sized from the same derived budget, never a fixed number
 
@@ -121,10 +121,10 @@ Stages per item: `QUEUED → BRANCH_READY → TESTS_WRITTEN → MUTATION_VERIFIE
 
 ```text
 Gulaam/
-├── CLAUDE.md  plan.md  README.md  LICENSE  .env.example  .gitignore
+├── AGENTS.md  plan.md  README.md  LICENSE  .env.example  .gitignore
 ├── package.json  tsconfig.json  vitest.config.ts  sonar-project.properties
 ├── .github/workflows/ci.yml            # typecheck, tests+coverage, secret/@omega grep, Sonar scan
-├── tasks/                              # task board + AUTOPILOT.md (agents work from here)
+├── tasks/                              # task board
 ├── docs/                               # BUILD_LOG.md (Tirion rounds), submission-drafts.md
 ├── .build/                             # raw Tirion result files (gitignored)
 ├── fixtures/demo-target/               # tiny real TS+Vitest target for `npm run demo`
@@ -146,7 +146,7 @@ Gulaam/
 
 | When (IST) | Work |
 |---|---|
-| **Now → Dec 22 morning** | T00 Part A: you supply credentials; autopilot installs/configures Tirion and Omega itself (`tasks/AUTOPILOT.md` Bootstrap). T00 Part B (Claude Code): target fork, Sonar on target. T01: scaffold + CI + Sonar gate green. The build can run unattended under `tasks/AUTOPILOT.md` (Claude Code supervises, Tirion builds) once the pre-sleep checklist is done. |
+| **Now → Dec 22 morning** | T00 Part A: credentials, Tirion and Omega installed. T00 Part B: target fork, Sonar on target. T01: scaffold + CI + Sonar gate green. |
 | Dec 22 day | T02–T07 via Tirion, one PR each. Merge only when CI + Sonar are green. |
 | Dec 22 late afternoon | T08 (CLI/loop/demo mode), T09 (report). |
 | **Gate: T10 green** | T10 pull-the-plug passes on `--demo` and on the real target. Daytime build: by **Dec 22 ~20:00**. Overnight build: by **Dec 23 ~08:00**, so preflight and the start fit before the 10:00 cutoff. If not green, cut features, don't slip. |
