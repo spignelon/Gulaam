@@ -97,7 +97,7 @@ describe('log and file name parsing', () => {
 });
 
 describe('template wording', () => {
-  const counts = { total: 3, merged: 1, refused: 1, quarantined: 1, unfinished: 0 };
+  const counts = { total: 3, merged: 1, refused: 1, quarantined: 1, keptLocal: 0, deferred: 0, unfinished: 0 };
 
   it('builds the opener from counts only', () => {
     expect(buildOpener({ ...counts, total: 0, merged: 0, refused: 0, quarantined: 0 }, false)).toContain('nothing to hide');
@@ -106,7 +106,34 @@ describe('template wording', () => {
     expect(buildOpener({ ...counts, merged: 3, refused: 0, quarantined: 0 }, false)).toContain('quiet night');
     expect(buildOpener({ ...counts, unfinished: 2 }, true)).toContain('2 unfinished');
     expect(buildOpener({ ...counts, unfinished: 2 }, true)).toContain('snapshot');
-    expect(buildOpener({ total: 1, merged: 0, refused: 1, quarantined: 0, unfinished: 0 }, false)).toContain('1 file:');
+    expect(buildOpener({ ...counts, total: 1, merged: 0, refused: 1, quarantined: 0 }, false)).toContain('1 file:');
+  });
+
+  it('describes a local-mode night as finished work kept local, not as unfinished', () => {
+    const local = { total: 5, merged: 0, refused: 0, quarantined: 0, keptLocal: 5, deferred: 0, unfinished: 0 };
+    const opener = buildOpener(local, false);
+
+    expect(opener).toContain('5 files got mutation-verified tests, kept local (RUN_MODE=local: no push, PR, Sonar gate or merge)');
+    expect(opener).toContain('by design, not a failure');
+    expect(opener).not.toContain('unfinished');
+    expect(opener).not.toContain('safe outcome');
+    expect(buildOpener({ ...local, total: 1, keptLocal: 1 }, false)).toContain('1 file got mutation-verified tests');
+  });
+
+  it('keeps kept-local, deferred and unfinished apart in a mixed night', () => {
+    const mixed = { total: 5, merged: 1, refused: 0, quarantined: 0, keptLocal: 2, deferred: 1, unfinished: 1 };
+    const opener = buildOpener(mixed, false);
+
+    expect(opener).toContain('1 merged, 0 refused, 0 quarantined, 2 kept local (RUN_MODE=local');
+    expect(opener).toContain('1 deferred, 1 unfinished');
+    expect(opener).toContain('Not every file behaved');
+  });
+
+  it('words kept-local and deferred files honestly in the closest call', () => {
+    expect(closestCall([row({ mutationScore: 91, outcome: 'LOCAL_ONLY' })])).toContain('and was kept local');
+    expect(closestCall([row({ mutationScore: 91, outcome: 'DEFERRED' })])).toContain('and was deferred');
+    expect(outcomeLabel('LOCAL_ONLY')).toBe('Kept local');
+    expect(outcomeLabel('DEFERRED')).toBe('Deferred');
   });
 
   it('picks the closest call and the most stubborn file', () => {

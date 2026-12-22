@@ -6,6 +6,7 @@ import {
   formatDuration,
   hashNote,
   killRateLine,
+  LOCAL_MODE_NOTE,
   nothingQuarantinedLine,
   nothingRefusedLine,
   outcomeLabel,
@@ -33,7 +34,7 @@ function summarySection(stats: ReportStats): string[] {
     `- ${stats.unfinalised ? 'Last log line' : 'Ended'}: ${stats.endedAt === undefined ? 'unknown' : mdText(formatAt(stats.endedAt))}`,
     `- Duration: ${formatDuration(stats.durationMs)}${stats.unfinalised ? ' (no end time recorded; measured to the last log line)' : ''}`,
     `- Cycles: ${stats.cycles ?? 'unknown (no heartbeat lines)'}`,
-    `- Files: ${counts.total} (merged ${counts.merged}, refused ${counts.refused}, quarantined ${counts.quarantined}, unfinished ${counts.unfinished})`,
+    `- Files: ${counts.total} (merged ${counts.merged}, refused ${counts.refused}, quarantined ${counts.quarantined}, kept local ${counts.keptLocal}, deferred ${counts.deferred}, unfinished ${counts.unfinished})`,
     `- Pull requests opened: ${counts.prsOpened}`,
     `- Mutation kill-rate: ${killRateLine(stats.killRate)}`,
     `- Coverage delta: ${mdText(stats.coverageNote)}`,
@@ -91,6 +92,25 @@ function problemItem(row: ItemRow): string[] {
   return lines;
 }
 
+function keptLocalItem(row: ItemRow): string[] {
+  const kill = row.mutationScore === undefined ? 'not recorded' : `${row.mutationScore}%`;
+  const commit = row.testCommit === undefined ? 'not in the log' : row.testCommit;
+  return [
+    `- **${mdText(row.file)}** (item ${mdText(row.id)})`,
+    `  - Mutation kill-rate: ${kill}`,
+    `  - Test commit: ${mdText(commit)} on ${mdText(row.branch ?? 'an unrecorded branch')}`,
+  ];
+}
+
+function keptLocalSection(stats: ReportStats): string[] {
+  const kept = stats.items.filter((row) => row.outcome === 'LOCAL_ONLY');
+  if (kept.length === 0) {
+    return [];
+  }
+  const note = `These files finished: their tests passed the mutation check and are committed on local branches. ${LOCAL_MODE_NOTE}, so there is no PR and nothing was merged, by design.`;
+  return ['## Kept local', '', note, '', ...kept.flatMap(keptLocalItem), ''];
+}
+
 function problemsSection(stats: ReportStats): string[] {
   const refused = stats.items.filter((row) => row.outcome === 'REFUSED');
   const quarantined = stats.items.filter((row) => row.outcome === 'QUARANTINED');
@@ -103,9 +123,11 @@ function problemsSection(stats: ReportStats): string[] {
     lines.push(stats.counts.total === 0 ? 'Nothing quarantined, but there were no items on record either.' : nothingQuarantinedLine());
   }
   lines.push(...quarantined.flatMap(problemItem), '');
-  const unfinished = stats.items.filter((row) => row.outcome === 'UNFINISHED');
-  if (unfinished.length > 0) {
-    lines.push('### Unfinished', '', ...unfinished.flatMap(problemItem), '');
+  for (const [title, outcome] of [['Deferred', 'DEFERRED'], ['Unfinished', 'UNFINISHED']] as const) {
+    const rows = stats.items.filter((row) => row.outcome === outcome);
+    if (rows.length > 0) {
+      lines.push(`### ${title}`, '', ...rows.flatMap(problemItem), '');
+    }
   }
   return lines;
 }
@@ -165,6 +187,7 @@ export function renderMarkdown(stats: ReportStats): string {
     summarySection(stats),
     highlightsSection(stats),
     prSection(stats),
+    keptLocalSection(stats),
     problemsSection(stats),
     resilienceSection(stats),
     tirionSection(stats),

@@ -16,6 +16,7 @@ export type LogStage =
 
 export interface ShiftLogger {
   log(stage: LogStage, itemId: string, message: string): void;
+  /** `max` may be Infinity (no limit); it is printed as `unlimited`. */
   heartbeat(cycle: number, nextAt: Date, used: number, max: number): void;
 }
 
@@ -70,7 +71,7 @@ export function createShiftLogger({ logPath, now = () => new Date(), secrets = [
     },
     heartbeat(cycle, nextAt, used, max) {
       writeLine(
-        `${formatLocalIso(now())} [HEARTBEAT] item=- cycle=${cycle} next=${formatHhMm(nextAt)} budget=${used}/${max}`,
+        `${formatLocalIso(now())} [HEARTBEAT] item=- cycle=${cycle} next=${formatHhMm(nextAt)} budget=${used}/${Number.isFinite(max) ? max : 'unlimited'}`,
       );
     },
   };

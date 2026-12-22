@@ -45,8 +45,8 @@ export type LoopConfig = Pick<
   'shiftDurationHours' | 'cycleIntervalMinutes' | 'maxItemsPerCycle' | 'maxParallelItems' | 'heartbeatMinutes'
 >;
 
-/** Regenerates runs/morning-report.{md,html}. T09 supplies the real one. */
-export type ReportRegenerator = () => Promise<void> | void;
+/** Regenerates runs/morning-report.{md,html}. `quiet` asks it to write no log line (the log hash is already sealed). */
+export type ReportRegenerator = (options?: { quiet?: boolean }) => Promise<void> | void;
 
 export function noopReportRegenerator(logger: ShiftLogger): ReportRegenerator {
   return () => logger.log('STATE', '-', 'report regeneration skipped: the report generator is not installed yet');
@@ -208,7 +208,7 @@ function beat(ctx: LoopContext): void {
     return;
   }
   const reading = ctx.deps.quota.last();
-  ctx.deps.logger.heartbeat(ctx.cycle, ctx.nextCycleAt, finiteOrZero(reading?.used), finiteOrZero(reading?.limit));
+  ctx.deps.logger.heartbeat(ctx.cycle, ctx.nextCycleAt, finiteOrZero(reading?.used), reading?.limit ?? 0);
   ctx.lastBeatAt = now;
 }
 
@@ -439,11 +439,14 @@ async function runCycle(ctx: LoopContext): Promise<LoopEndReason | undefined> {
   return processItems(ctx, items);
 }
 
-async function regenerate(ctx: LoopContext): Promise<void> {
+async function regenerate(ctx: LoopContext, quiet = false): Promise<void> {
   const regenerateReport = ctx.deps.regenerateReport ?? noopReportRegenerator(ctx.deps.logger);
   try {
-    await regenerateReport();
+    await regenerateReport({ quiet });
   } catch (error) {
+    if (quiet) {
+      return;
+    }
     say(ctx, `report regeneration failed: ${describe(error)}`);
   }
 }
@@ -514,6 +517,9 @@ async function finish(ctx: LoopContext, summary: LoopSummary): Promise<void> {
   await regenerate(ctx);
   if (reason !== 'signal') {
     finalizeManifest(ctx.deps.manifest.path, ctx.deps.manifest.logPath);
+    // The report above was built before the manifest was sealed. Rebuild it once more, silently (a log line now would
+    // break the hash just written), so the final report shows the finished shift and its log hash.
+    await regenerate(ctx, true);
   }
 }
 

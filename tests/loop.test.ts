@@ -140,7 +140,7 @@ function harness(options: HarnessOptions = {}) {
     }
     return picked;
   });
-  const regenerateReport = vi.fn(options.regenerateReport ?? (() => undefined));
+  const regenerateReport = vi.fn((_options?: { quiet?: boolean }) => options.regenerateReport?.());
   const deps: LoopDeps = {
     config,
     logger,
@@ -188,7 +188,7 @@ describe('cycles, heartbeat and shift end', () => {
     expect(x.beats[0]).toMatchObject({ used: 3, max: 100 });
   });
 
-  it('reports 0/0 for an unlimited budget', async () => {
+  it('reports an unlimited budget as an infinite limit, which the logger prints as "unlimited"', async () => {
     const x = harness();
     const logger = x.deps.logger;
     const quota = createQuotaGuard({
@@ -210,7 +210,7 @@ describe('cycles, heartbeat and shift end', () => {
     });
     await runShift({ ...x.deps, quota });
 
-    expect(x.beats[0]).toMatchObject({ used: 9, max: 0 });
+    expect(x.beats[0]).toMatchObject({ used: 9, max: Infinity });
   });
 
   it('keeps heartbeating through a long item and writes the late one as soon as it can', async () => {
@@ -221,11 +221,42 @@ describe('cycles, heartbeat and shift end', () => {
     expect(first === undefined ? undefined : minutesOf(first.at)).toBe(12);
   });
 
-  it('regenerates the report after each cycle and once more at the end', async () => {
+  it('regenerates the report after each cycle and at the end, then once more, quietly, after the manifest is sealed', async () => {
     const { h: x, summary } = run();
     await summary;
 
-    expect(x.regenerateReport).toHaveBeenCalledTimes(3);
+    expect(x.regenerateReport).toHaveBeenCalledTimes(4);
+    expect(x.regenerateReport.mock.calls.map((call) => call[0])).toEqual([
+      { quiet: false },
+      { quiet: false },
+      { quiet: false },
+      { quiet: true },
+    ]);
+  });
+
+  it('does not regenerate after the manifest when a signal stopped the shift, because it stays open', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const { h: x, summary } = run({ signal: controller.signal });
+    await summary;
+
+    expect(x.regenerateReport.mock.calls.map((call) => call[0])).toEqual([{ quiet: false }]);
+  });
+
+  it('swallows, without a log line, a failure of the final quiet regeneration so the log hash stays true', async () => {
+    let calls = 0;
+    const { h: x, summary } = run({
+      regenerateReport: () => {
+        calls += 1;
+        if (calls === 4) {
+          throw new Error('late failure');
+        }
+      },
+    });
+    const result = await summary;
+
+    expect(result.reason).toBe('shift-ended');
+    expect(x.lines.some((line) => line.includes('late failure'))).toBe(false);
   });
 
   it('logs a failed report regeneration and carries on', async () => {

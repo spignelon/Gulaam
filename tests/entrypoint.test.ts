@@ -43,6 +43,12 @@ describe('the CLI entry point', () => {
   });
 });
 
+describe('src/index.ts', () => {
+  it('does nothing when it is imported rather than run', async () => {
+    await expect(import('../src/index.js')).resolves.toBeDefined();
+  });
+});
+
 describe('terminal output helper', () => {
   it('writes one line to stdout and one to stderr', () => {
     const out = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
