@@ -1,7 +1,9 @@
 import { spawn, type ChildProcess, type SpawnOptions } from 'child_process';
 import { mkdirSync, readFileSync, rmSync } from 'fs';
 import { dirname } from 'path';
+import { trackChild, type ChildRegistry } from '../state/childRegistry.js';
 import { TirionInvocationError, TirionResultError } from './errors.js';
+import { terminateChild, type ProcessKill, type TimerFn } from './processGroup.js';
 import type { RequestAccountant } from './quotaReader.js';
 
 export const EXIT_CONNECTION_LOST = 75;
@@ -87,6 +89,13 @@ export interface TirionDeps {
   pacer?: CallPacer;
   accountant?: RequestAccountant;
   log?: (message: string) => void;
+  /** Live Tirion children are recorded here so a restart after `kill -9` can reap them. */
+  registry?: ChildRegistry;
+  /** Signals the process group on the hard kill (process.kill by default). */
+  kill?: ProcessKill;
+  /** SIGKILL follows the hard kill's SIGTERM after this long. */
+  groupKillGraceMs?: number;
+  setTimer?: TimerFn;
 }
 
 const defaultSleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
@@ -311,6 +320,10 @@ interface ResolvedDeps {
   pacer: CallPacer;
   accountant: RequestAccountant | undefined;
   log: (message: string) => void;
+  registry: ChildRegistry | undefined;
+  kill: ProcessKill | undefined;
+  groupKillGraceMs: number | undefined;
+  setTimer: TimerFn | undefined;
 }
 
 function resolveDeps(deps: TirionDeps): ResolvedDeps {
@@ -323,21 +336,42 @@ function resolveDeps(deps: TirionDeps): ResolvedDeps {
     pacer: deps.pacer ?? { run: (fn) => fn() },
     accountant: deps.accountant,
     log: deps.log ?? (() => undefined),
+    registry: deps.registry,
+    kill: deps.kill,
+    groupKillGraceMs: deps.groupKillGraceMs,
+    setTimer: deps.setTimer,
   };
+}
+
+/** Hard kill: the whole process group (SIGTERM, then SIGKILL after a grace), because Tirion runs tools of its own. */
+function killGroup(child: ChildProcess, deps: ResolvedDeps): void {
+  terminateChild(child, {
+    ...(deps.kill === undefined ? {} : { kill: deps.kill }),
+    ...(deps.groupKillGraceMs === undefined ? {} : { graceMs: deps.groupKillGraceMs }),
+    ...(deps.setTimer === undefined ? {} : { setTimer: deps.setTimer }),
+    onResult: (signal, result) => deps.log(`tirion hard kill: ${signal} to the process group: ${result}`),
+  });
 }
 
 function tail(text: string): string {
   return text.length > OUTPUT_TAIL_CHARS ? text.slice(text.length - OUTPUT_TAIL_CHARS) : text;
 }
 
-function runChild(args: readonly string[], deps: ResolvedDeps, wallClockMs: number): Promise<ChildExit> {
+function runChild(opts: TirionOptions, args: readonly string[], deps: ResolvedDeps, wallClockMs: number): Promise<ChildExit> {
   return new Promise<ChildExit>((resolve) => {
     let stderr = '';
     let killedByWallClock = false;
     let settled = false;
+    // detached: Tirion leads its own process group, so a hard kill reaches its tools and a restart can reap it.
     const child = deps.spawn('tirion', args, {
       stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+      detached: true,
+    });
+    const untrack = trackChild(deps.registry, child, {
+      command: 'tirion',
+      startedAt: new Date(deps.now()).toISOString(),
+      itemId: opts.accountLabel === undefined || opts.accountLabel === '' ? undefined : opts.accountLabel,
     });
     const finish = (exit: Omit<ChildExit, 'killedByWallClock' | 'stderrTail'>): void => {
       if (settled) {
@@ -345,11 +379,12 @@ function runChild(args: readonly string[], deps: ResolvedDeps, wallClockMs: numb
       }
       settled = true;
       clearTimeout(timer);
+      untrack();
       resolve({ ...exit, killedByWallClock, stderrTail: tail(stderr) });
     };
     const timer = setTimeout(() => {
       killedByWallClock = true;
-      child.kill('SIGKILL');
+      killGroup(child, deps);
     }, wallClockMs);
     child.stdout?.resume();
     child.stderr?.setEncoding('utf8');
@@ -377,7 +412,7 @@ async function runAttempt(opts: TirionOptions, args: readonly string[], deps: Re
   // A stale file from an earlier attempt must never be mistaken for this attempt's result.
   rmSync(opts.resultFile, { force: true });
   const startedAt = deps.now();
-  const exit = await runChild(args, deps, opts.timeoutSeconds * 1000 + deps.killGraceMs);
+  const exit = await runChild(opts, args, deps, opts.timeoutSeconds * 1000 + deps.killGraceMs);
   const durationMs = deps.now() - startedAt;
   if (exit.spawnError !== undefined) {
     return { exit, durationMs };
@@ -440,7 +475,7 @@ function decide(attempt: Attempt, attempts: number): TirionRunOutcome {
 
 /**
  * Runs headless Tirion once per AGENTS.md section 4.2: exit 75 is retried after the configured delays then deferred,
- * 1/143/other exits are failed attempts, 2/3 throw, and a hung child is SIGKILLed at timeout + grace.
+ * 1/143/other exits are failed attempts, 2/3 throw, and a hung child's process group is killed at timeout + grace.
  */
 export async function runTirion(opts: TirionOptions, deps: TirionDeps = {}): Promise<TirionRunOutcome> {
   const resolved = resolveDeps(deps);

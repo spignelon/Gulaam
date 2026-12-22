@@ -120,7 +120,7 @@ export type WorkflowConfig = Pick<
 export type WorkflowGitHub = Pick<
   GitHubClient,
   'recoverCleanTree' | 'prepareBranch' | 'commit' | 'push' | 'createDraftPr' | 'comment' | 'markReadyAndMerge' | 'labelNeedsHuman'
-> & { git: Pick<GitOps, 'checkoutBranch' | 'changedFiles'> };
+> & { git: Pick<GitOps, 'checkoutBranch' | 'changedFiles' | 'currentBranch' | 'branchExists'> };
 
 export interface WorkflowDeps {
   config: WorkflowConfig;

@@ -18,6 +18,12 @@ function quietLogger(lines: string[] = []): ShiftLogger {
   return { log: (stage, id, message) => void lines.push(`${stage} ${id} ${message}`), heartbeat: vi.fn() };
 }
 
+const classification = {
+  sonarTargetTests: ['src', 'test'],
+  sonarTargetTestInclusions: ['**/*.test.ts'],
+  sonarTargetSourceExclusions: ['**/*.test.ts'],
+};
+
 describe('workflow context', () => {
   it('validates the item a run starts with', () => {
     expect(parseShiftItem(ITEM)).toEqual(ITEM);
@@ -178,11 +184,20 @@ describe('wiring', () => {
     const scan = createScanInvoker(
       run,
       { waitForTask } as Pick<SonarClient, 'waitForTask'>,
-      { targetRepoPath: dir, sonarHostUrl: 'https://sonar.test', sonarToken: 'test-token-placeholder', sonarTargetOrg: 'o', sonarTargetProjectKey: 'p' },
+      {
+        targetRepoPath: dir,
+        sonarHostUrl: 'https://sonar.test',
+        sonarToken: 'test-token-placeholder',
+        sonarTargetOrg: 'o',
+        sonarTargetProjectKey: 'p',
+        ...classification,
+      },
     );
     expect(await scan({ pullRequest: { key: '5', branch: 'b', base: 'main' } })).toBe('AX-9');
     expect(calls[0]).toContain('--coverage');
     expect(calls[1]).toContain('-Dsonar.pullrequest.key=5');
+    // the temp target has neither src/ nor test/, so no sonar.tests is passed (the scanner fails on a missing directory)
+    expect(calls[1]?.some((arg) => arg.startsWith('-Dsonar.tests='))).toBe(false);
     expect(waitForTask).toHaveBeenCalledWith('AX-9', {});
   });
 
@@ -194,6 +209,7 @@ describe('wiring', () => {
       sonarToken: 'test-token-placeholder',
       sonarTargetOrg: 'o',
       sonarTargetProjectKey: 'p',
+      ...classification,
     });
     await expect(scan({})).rejects.toThrow(SonarScanError);
   });

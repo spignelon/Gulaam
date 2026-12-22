@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs';
+import { readFileSync, statSync } from 'fs';
 import { join } from 'path';
 import type { CommandRunner } from './commandRunner.js';
 import { SonarScanError } from './errors.js';
@@ -26,6 +26,41 @@ export interface ScanOptions {
   sources?: string;
   lcovPath?: string;
   timeoutMs?: number;
+  /** `sonar.tests`: directories that exist in the target (see existingTestDirs). Empty: no test classification. */
+  tests?: readonly string[];
+  /** `sonar.test.inclusions`: which files under `tests` are test files. */
+  testInclusions?: readonly string[];
+  /** `sonar.exclusions`: test-file patterns only, so a test file is never indexed as both source and test. */
+  sourceExclusions?: readonly string[];
+}
+
+/** The configured test directories that really exist in the target; the scanner fails on a missing one. */
+export function existingTestDirs(
+  targetRepoPath: string,
+  dirs: readonly string[],
+  isDirectory: (path: string) => boolean = (path) => statSync(path, { throwIfNoEntry: false })?.isDirectory() === true,
+): string[] {
+  return dirs.filter((dir) => isDirectory(join(targetRepoPath, dir)));
+}
+
+/**
+ * Standard Sonar test classification. A file under both sonar.sources and sonar.tests must be taken out of the sources
+ * (sonar.exclusions) and put into the tests (sonar.test.inclusions); otherwise the scanner rejects it. Nothing here
+ * excludes a non-test file, touches coverage exclusions or changes a rule or the gate.
+ */
+function testClassificationArgs(opts: ScanOptions): string[] {
+  const { tests = [], testInclusions = [], sourceExclusions = [] } = opts;
+  if (tests.length === 0) {
+    return [];
+  }
+  const args = [`-Dsonar.tests=${tests.join(',')}`];
+  if (testInclusions.length > 0) {
+    args.push(`-Dsonar.test.inclusions=${testInclusions.join(',')}`);
+  }
+  if (sourceExclusions.length > 0) {
+    args.push(`-Dsonar.exclusions=${sourceExclusions.join(',')}`);
+  }
+  return args;
 }
 
 export type ReadReport = (path: string) => string;
@@ -39,6 +74,7 @@ export function buildScanArgs(opts: ScanOptions): string[] {
     `-Dsonar.host.url=${opts.hostUrl}`,
     `-Dsonar.sources=${opts.sources ?? 'src'}`,
     `-Dsonar.javascript.lcov.reportPaths=${opts.lcovPath ?? 'coverage/lcov.info'}`,
+    ...testClassificationArgs(opts),
   ];
   if (opts.pullRequest !== undefined) {
     args.push(

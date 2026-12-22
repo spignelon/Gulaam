@@ -1,8 +1,12 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 import { describe, expect, it, vi } from 'vitest';
 import type { CommandRunner } from '../src/integrations/commandRunner.js';
 import { SonarScanError } from '../src/integrations/errors.js';
 import {
   buildScanArgs,
+  existingTestDirs,
   parseReportTask,
   runSonarScan,
   scanAndWait,
@@ -37,11 +41,49 @@ describe('buildScanArgs', () => {
     expect(args.join(' ')).not.toContain(TOKEN);
   });
 
+  it('classifies tests: sonar.tests, test inclusions, and a source exclusion for test files only', () => {
+    const args = buildScanArgs({
+      ...base,
+      tests: ['src', 'test'],
+      testInclusions: ['**/*.test.ts', '**/*.spec.ts', 'test/**'],
+      sourceExclusions: ['**/*.test.ts', '**/*.spec.ts', 'test/**'],
+    });
+    expect(args).toContain('-Dsonar.sources=src');
+    expect(args).toContain('-Dsonar.tests=src,test');
+    expect(args).toContain('-Dsonar.test.inclusions=**/*.test.ts,**/*.spec.ts,test/**');
+    expect(args).toContain('-Dsonar.exclusions=**/*.test.ts,**/*.spec.ts,test/**');
+    expect(args.some((a) => a.includes('coverage.exclusions'))).toBe(false);
+  });
+
+  it('adds no classification without test directories, and skips an empty pattern list', () => {
+    expect(buildScanArgs({ ...base, tests: [], testInclusions: ['x'], sourceExclusions: ['x'] }).join(' ')).not.toContain('sonar.tests');
+    const args = buildScanArgs({ ...base, tests: ['src'], testInclusions: [], sourceExclusions: [] });
+    expect(args).toContain('-Dsonar.tests=src');
+    expect(args.some((a) => a.startsWith('-Dsonar.test.inclusions') || a.startsWith('-Dsonar.exclusions'))).toBe(false);
+  });
+
   it('omits the pull request properties for a branch scan and honours overrides', () => {
     const args = buildScanArgs({ ...base, sources: 'lib', lcovPath: 'out/lcov.info' });
     expect(args.some((a) => a.startsWith('-Dsonar.pullrequest'))).toBe(false);
     expect(args).toContain('-Dsonar.sources=lib');
     expect(args).toContain('-Dsonar.javascript.lcov.reportPaths=out/lcov.info');
+  });
+});
+
+describe('existingTestDirs', () => {
+  it('keeps only the directories that exist in the target, so a missing test/ is omitted', () => {
+    const root = mkdtempSync(join(tmpdir(), 'gulaam-scan-dirs-'));
+    mkdirSync(join(root, 'src'));
+    writeFileSync(join(root, 'test'), 'a file, not a directory');
+    expect(existingTestDirs(root, ['src', 'test', 'spec'])).toEqual(['src']);
+    mkdirSync(join(root, 'spec'));
+    expect(existingTestDirs(root, ['src', 'spec'])).toEqual(['src', 'spec']);
+  });
+
+  it('asks the injected check with the path inside the target', () => {
+    const seen: string[] = [];
+    expect(existingTestDirs('/t', ['a', 'b'], (path) => (seen.push(path), path.endsWith('b')))).toEqual(['b']);
+    expect(seen).toEqual(['/t/a', '/t/b']);
   });
 });
 

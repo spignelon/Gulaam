@@ -75,6 +75,8 @@ npm run report              # regenerate runs/morning-report.{md,html} from save
 - `real` (default): talks to SonarQube Cloud and GitHub. Requires `TARGET_REPO_PATH` (absolute path to the fork clone), `TARGET_GITHUB_REPO`, `SONAR_TARGET_PROJECT_KEY` and `SONAR_TARGET_ORG`.
 - `local`: coverage is measured with the target's own Vitest. Tests are written, mutation-checked and committed to a local branch. Nothing is pushed, no PR is opened, no Sonar scan runs, nothing merges (outcome `LOCAL_ONLY`).
 
+The optional `SONAR_TARGET_TESTS` (default `src,test`; only directories that exist in the target are passed to the scanner), `SONAR_TARGET_TEST_INCLUSIONS` (default `**/*.test.ts,**/*.spec.ts,test/**`) and `SONAR_TARGET_SOURCE_EXCLUSIONS` (default: the same patterns as the test inclusions) settings are comma-separated lists that classify the target's test files for the Sonar scan.
+
 `npm run demo` forces `RUN_MODE=local` on a throwaway git copy of `fixtures/demo-target` under `runs/demo/` (its own log, manifest, checkpoints and effects journal), and runs for 1 hour with 1-minute cycles. It is a reproducibility aid, not the overnight run.
 
 ## Pull-the-plug test (manual)
@@ -85,7 +87,9 @@ npm run report              # regenerate runs/morning-report.{md,html} from save
 
 Expected, and visible in `runs/night-shift.log`: the shift is logged as resumed after a restart, the item logs `resuming from Omega checkpoint ...` and continues at its next step, and an item that already finished logs `skipped (checkpoint)`. `runs/effects.jsonl` holds each effect key once. For the demo, use `npm run demo` instead and look under `runs/demo/`.
 
-An automated script (`scripts/pull-the-plug.sh`, task T10) is planned and does not exist yet.
+**Automated:** `bash scripts/pull-the-plug.sh [--fresh] [marker-regex]` runs the real demo pipeline (`npm run demo`, so it needs a configured Tirion model), waits for the marker line (by default TestForge's handoff to the mutation check), `kill -9`s the Gulaam node process mid-item, restarts, and asserts: (a) the log shows the restart and the Omega resume, (b) no step that finished before the kill ran again, (c) every key in `runs/demo/effects.jsonl` appears once, (d) no Tirion or Stryker process of the first run is still alive. It prints PASS or FAIL for each and exits non-zero on any failure. `--fresh` deletes `runs/demo/` first, and `PULL_THE_PLUG_TIMEOUT` (seconds, default 1200) bounds each wait.
+
+On restart, Gulaam first kills any Tirion, Stryker, Vitest or scanner process group a killed run left behind (logged as `[RECOVERY]`), and each resumed step re-checks out the item's own branch.
 
 ## What you get in the morning
 

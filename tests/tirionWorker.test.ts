@@ -200,6 +200,54 @@ describe('runTirion', () => {
     expect(Date.now() - started).toBeLessThan(10_000);
   });
 
+  it('starts Tirion detached, records it while it runs, and removes it when it exits', async () => {
+    const entries: Array<{ pid: number; command: string; itemId?: string | undefined }> = [];
+    const removed: number[] = [];
+    const registry = {
+      add: (entry: { pid: number; command: string; itemId?: string | undefined }) => void entries.push(entry),
+      remove: (pid: number) => void removed.push(pid),
+      list: () => [],
+    };
+    let detached: boolean | undefined;
+    const inner = fakeSpawner({ FAKE_MODE: 'success' });
+    const spawner: TirionSpawner = (command, args, spawnOptions) => {
+      detached = spawnOptions.detached;
+      return inner(command, args, spawnOptions);
+    };
+    const outcome = await runTirion(options({ accountLabel: 'item-9' }), { spawn: spawner, registry });
+    expect(outcome.status).toBe('success');
+    expect(detached).toBe(true);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ command: 'tirion', itemId: 'item-9' });
+    expect(removed).toEqual([entries[0]?.pid]);
+  });
+
+  it('on the hard kill signals the whole process group: SIGTERM, then SIGKILL after the grace', async () => {
+    const signals: Array<[number, string]> = [];
+    const logs: string[] = [];
+    let escalate: () => void = () => undefined;
+    const outcome = await runTirion(options({ timeoutSeconds: 0.05 }), {
+      ...deps('hang', { killGraceMs: 20 }),
+      kill: (pid, signal) => {
+        signals.push([pid, signal]);
+        process.kill(pid, signal);
+      },
+      setTimer: (callback) => {
+        escalate = callback;
+        return {};
+      },
+      log: (message) => void logs.push(message),
+    });
+    expect(outcome).toMatchObject({ status: 'failed', reason: 'killed_wallclock' });
+    expect(signals).toHaveLength(1);
+    expect(signals[0]?.[0]).toBeLessThan(0);
+    expect(signals[0]?.[1]).toBe('SIGTERM');
+    expect(logs.some((line) => line.includes('SIGTERM to the process group: sent'))).toBe(true);
+    escalate();
+    expect(signals.at(-1)?.[1]).toBe('SIGKILL');
+    expect(logs.some((line) => line.includes('SIGKILL'))).toBe(true);
+  });
+
   it('returns a typed TirionResultError for malformed result JSON', async () => {
     const outcome = await runTirion(options(), deps('malformed'));
     expect(outcome).toMatchObject({ status: 'failed', reason: 'invalid_result' });

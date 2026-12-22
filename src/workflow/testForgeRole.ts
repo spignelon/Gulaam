@@ -4,7 +4,7 @@ import { TirionResultError } from '../integrations/errors.js';
 import { buildInitialPrompt, buildRetryPrompt } from '../integrations/prompts.js';
 import { readTirionResult, type TirionRunOutcome } from '../integrations/tirionWorker.js';
 import { advance, isStopped } from './context.js';
-import { contextTool, handoff } from './stepSupport.js';
+import { contextTool, handoff, onItemBranch } from './stepSupport.js';
 import type { ItemContext, TirionRound, WorkflowDeps } from './types.js';
 
 const DEFAULT_HOUSE_STYLE =
@@ -188,19 +188,25 @@ export function createTestForgeTools(
     branch: contextTool('testforge_branch', 'TestForge: clean the tree and check out gulaam/harden-<slug>.', (ctx) =>
       prepareBranch(deps, ctx),
     ),
-    write: contextTool('testforge_write_tests', 'TestForge: supervise one headless Tirion run that writes the tests.', (ctx) =>
-      writeTests(deps, ctx, 1),
+    write: contextTool(
+      'testforge_write_tests',
+      'TestForge: supervise one headless Tirion run that writes the tests.',
+      onItemBranch(deps, (ctx) => writeTests(deps, ctx, 1)),
     ),
-    commit: contextTool('testforge_commit_tests', 'TestForge: journalled commit of the first round of tests.', (ctx) =>
-      commitRound(deps, ctx, 1),
+    commit: contextTool(
+      'testforge_commit_tests',
+      'TestForge: journalled commit of the first round of tests.',
+      onItemBranch(deps, (ctx) => commitRound(deps, ctx, 1)),
     ),
     retry: contextTool(
       'testforge_retry_tests',
       'TestForge: the one allowed Tirion retry, briefed with the surviving mutants.',
-      (ctx) => writeTests(deps, ctx, 2),
+      onItemBranch(deps, (ctx) => writeTests(deps, ctx, 2)),
     ),
-    commitRetry: contextTool('testforge_commit_retry', 'TestForge: journalled commit of the retry round.', (ctx) =>
-      commitRound(deps, ctx, 2),
+    commitRetry: contextTool(
+      'testforge_commit_retry',
+      'TestForge: journalled commit of the retry round.',
+      onItemBranch(deps, (ctx) => commitRound(deps, ctx, 2)),
     ),
   };
 }

@@ -19,6 +19,30 @@ function load(env: Record<string, string | undefined>, overrides?: Partial<Gulaa
   return loadConfig({ ...baseEnv, ...env }, overrides);
 }
 
+describe('Sonar test classification', () => {
+  it('defaults to src,test, the test patterns, and a source exclusion equal to the test inclusions', () => {
+    const cfg = load({});
+    expect(cfg.sonarTargetTests).toEqual(['src', 'test']);
+    expect(cfg.sonarTargetTestInclusions).toEqual(['**/*.test.ts', '**/*.spec.ts', 'test/**']);
+    expect(cfg.sonarTargetSourceExclusions).toEqual(cfg.sonarTargetTestInclusions);
+    expect(Object.isFrozen(cfg.sonarTargetTests)).toBe(true);
+    expect(Object.isFrozen(cfg.sonarTargetTestInclusions)).toBe(true);
+    expect(Object.isFrozen(cfg.sonarTargetSourceExclusions)).toBe(true);
+  });
+
+  it('reads the three variables, trimming blanks; the exclusion follows custom inclusions unless set', () => {
+    const cfg = load({ SONAR_TARGET_TESTS: ' spec , ', SONAR_TARGET_TEST_INCLUSIONS: '**/*.t.ts, e2e/**' });
+    expect(cfg.sonarTargetTests).toEqual(['spec']);
+    expect(cfg.sonarTargetTestInclusions).toEqual(['**/*.t.ts', 'e2e/**']);
+    expect(cfg.sonarTargetSourceExclusions).toEqual(['**/*.t.ts', 'e2e/**']);
+    expect(load({ SONAR_TARGET_SOURCE_EXCLUSIONS: 'x/**' }).sonarTargetSourceExclusions).toEqual(['x/**']);
+  });
+
+  it('treats an empty variable as unset', () => {
+    expect(load({ SONAR_TARGET_TESTS: '', SONAR_TARGET_TEST_INCLUSIONS: '  ' }).sonarTargetTests).toEqual(['src', 'test']);
+  });
+});
+
 describe('loadConfig', () => {
   it('loads valid env with defaults and returns a frozen config', () => {
     const cfg = load({});

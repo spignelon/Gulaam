@@ -1,6 +1,7 @@
 import { join } from 'path';
 import { loadConfig, redactConfig, type GulaamConfig } from '../config.js';
 import type { CommandRunner } from '../integrations/commandRunner.js';
+import { reapOrphans } from '../integrations/orphanReaper.js';
 import type { QuotaFetchFn } from '../integrations/quotaReader.js';
 import { createShiftLogger, type ShiftLogger } from '../logging/shiftLogger.js';
 import { runPreflight, type PreflightDeps } from '../preflight.js';
@@ -130,6 +131,8 @@ async function shiftCommand(ctx: CommandContext, kind: ShiftKind): Promise<numbe
     ...(ctx.fetchFn === undefined ? {} : { fetchFn: ctx.fetchFn }),
   });
   ctx.sink.attach(runtime.logger);
+  // Before anything else starts a child (npm ci, preflight, Tirion): kill what a killed shift left running.
+  await reapOrphans({ registry: runtime.registry, logger: runtime.logger });
   if (kind === 'demo') {
     await prepareDemoTarget({ run: ctx.run, paths, note: (message) => runtime.logger.log('STATE', '-', message) });
   }
