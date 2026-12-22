@@ -87,6 +87,11 @@ export function mutationResult(pass: boolean, killRate: number, survivors = 0): 
   };
 }
 
+/** A Stryker run that failed without telling anything about the tests: no summary, no survivors. */
+export function infrastructureFailure(reason: 'stryker-timeout' | 'stryker-failed' | 'report-missing'): MutationCheckResult {
+  return { pass: false, reason, killRate: null, detail: `stryker exited with code 124 (${reason})`, survivorsText: '' };
+}
+
 export function sonarIssue(): SonarIssue {
   return {
     key: 'AX-1',

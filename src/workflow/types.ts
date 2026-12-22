@@ -31,6 +31,13 @@ export interface ShiftItemInput {
  */
 export type ItemOutcome = 'MERGED' | 'QUARANTINED' | 'REFUSED' | 'DEFERRED' | 'LOCAL_ONLY';
 
+/**
+ * Why an item was DEFERRED. 'provider' means Tirion's provider connection stayed down, so the rest of the cycle
+ * would fail the same way. 'mutation' means the mutation check could not run (Stryker timeout or crash), which
+ * says nothing about other items.
+ */
+export type DeferralKind = 'provider' | 'mutation';
+
 export interface IssueBrief {
   key: string;
   rule: string;
@@ -90,6 +97,8 @@ export interface ItemContext {
   quarantineReason?: string;
   outcome?: ItemOutcome;
   reason?: string;
+  /** Set with outcome DEFERRED. Absent is treated as a provider deferral. */
+  deferral?: DeferralKind;
 }
 
 export type TirionInvoker = (options: TirionOptions) => Promise<TirionRunOutcome>;

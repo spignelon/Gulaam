@@ -32,17 +32,58 @@ function skipsJudging(ctx: ItemContext, round: number): boolean {
   return isStopped(ctx) || (round === 2 && !ctx.needsRetry);
 }
 
-/** One mutation check: Vitest first, then file-scoped Stryker. Pass moves on, the first failure asks for one retry. */
+/**
+ * Failures that say nothing about the tests: Stryker timed out, crashed, or left no usable report. There are no
+ * surviving mutants to send back, so the Tirion retry is never spent on them.
+ */
+const INFRASTRUCTURE_REASONS: ReadonlySet<string> = new Set(['stryker-timeout', 'stryker-failed', 'report-missing', 'report-invalid']);
+
+function isInfrastructureFailure(brief: MutationBrief): boolean {
+  return !brief.pass && INFRASTRUCTURE_REASONS.has(brief.reason);
+}
+
+/** One check; a Stryker timeout is run once more in place before it is believed. */
+async function checkMutation(deps: JudgeDeps, ctx: ItemContext): Promise<MutationBrief> {
+  const first = briefOf(await deps.mutation(ctx.file));
+  if (first.reason !== 'stryker-timeout') {
+    return first;
+  }
+  deps.logger.log(
+    'MUTATIONJUDGE',
+    ctx.itemId,
+    `stryker timed out (${first.detail}); a timeout says nothing about the tests, so running Stryker once more in place and not spending the Tirion retry`,
+  );
+  return briefOf(await deps.mutation(ctx.file));
+}
+
+/** Ends the item as DEFERRED: tests stay committed on the local branch, nothing is pushed, a later cycle starts again. */
+function deferItem(deps: JudgeDeps, next: ItemContext, brief: MutationBrief): ItemContext {
+  const reason = `mutation check could not run (${brief.reason}): ${brief.detail}`;
+  deps.logger.log(
+    'MUTATIONJUDGE',
+    next.itemId,
+    `${brief.reason}: ${brief.detail}; no surviving mutants to send back, so no Tirion retry; DEFERRED (tests stay committed on the local branch, nothing pushed, not quarantined)`,
+  );
+  return { ...next, outcome: 'DEFERRED', deferral: 'mutation', reason };
+}
+
+/**
+ * One mutation check: Vitest first, then file-scoped Stryker. Pass moves on. An infrastructure failure defers the
+ * item. A real failure asks for the one Tirion retry in round 1 and quarantines in round 2.
+ */
 async function verify(deps: JudgeDeps, ctx: ItemContext, round: number): Promise<ItemContext> {
   if (skipsJudging(ctx, round)) {
     return ctx;
   }
-  const brief = briefOf(await deps.mutation(ctx.file));
+  const brief = await checkMutation(deps, ctx);
   const next: ItemContext = { ...ctx, mutation: brief, mutationRounds: round, needsRetry: false };
   if (brief.pass) {
     advance(deps.ledger, ctx.itemId, 'MUTATION_VERIFIED', brief.killRate === null ? {} : { mutationScore: brief.killRate });
     handoff(deps, 'MUTATIONJUDGE', 'GATEKEEPER', ctx.itemId, `kill-rate ${brief.killRate}% (${brief.detail}); open the draft PR`);
     return next;
+  }
+  if (isInfrastructureFailure(brief)) {
+    return deferItem(deps, next, brief);
   }
   if (round === 1) {
     handoff(
@@ -50,7 +91,7 @@ async function verify(deps: JudgeDeps, ctx: ItemContext, round: number): Promise
       'MUTATIONJUDGE',
       'TESTFORGE',
       ctx.itemId,
-      `${brief.reason}: ${brief.detail}; ${brief.survivors.length} surviving mutants sent back for the one retry`,
+      `${brief.reason}: ${brief.detail}; ${brief.survivors.length} surviving mutants sent back for the one Tirion retry`,
     );
     return { ...next, needsRetry: true };
   }

@@ -8,6 +8,7 @@ import { runTirion, type TirionDeps } from '../integrations/tirionWorker.js';
 import type { MutationInvoker, ScanInvoker, TirionInvoker } from './types.js';
 
 const COVERAGE_TIMEOUT_MS = 15 * 60 * 1000;
+const MS_PER_MINUTE = 60_000;
 
 export function createTirionInvoker(deps: TirionDeps = {}): TirionInvoker {
   return (options) => runTirion(options, deps);
@@ -15,10 +16,16 @@ export function createTirionInvoker(deps: TirionDeps = {}): TirionInvoker {
 
 export function createMutationInvoker(
   run: CommandRunner,
-  config: Pick<GulaamConfig, 'targetRepoPath' | 'minMutationScore'>,
+  config: Pick<GulaamConfig, 'targetRepoPath' | 'minMutationScore' | 'strykerTimeoutMinutes'>,
 ): MutationInvoker {
   return (relativeFile) =>
-    runMutationCheck({ run, targetRepoPath: config.targetRepoPath, relativeFile, minScore: config.minMutationScore });
+    runMutationCheck({
+      run,
+      targetRepoPath: config.targetRepoPath,
+      relativeFile,
+      minScore: config.minMutationScore,
+      strykerTimeoutMs: config.strykerTimeoutMinutes * MS_PER_MINUTE,
+    });
 }
 
 type ScanConfig = Pick<

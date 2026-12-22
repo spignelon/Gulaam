@@ -39,6 +39,14 @@ describe('loadConfig', () => {
     expect(Object.isFrozen(cfg.targetExcludeGlobs)).toBe(true);
   });
 
+  it('reads STRYKER_TIMEOUT_MINUTES, defaulting to 30 and rejecting anything below 1 or non-integer', () => {
+    expect(load({}).strykerTimeoutMinutes).toBe(30);
+    expect(load({ STRYKER_TIMEOUT_MINUTES: '45' }).strykerTimeoutMinutes).toBe(45);
+    for (const bad of ['0', '-5', '1.5', 'soon']) {
+      expect(() => load({ STRYKER_TIMEOUT_MINUTES: bad }), bad).toThrow(/STRYKER_TIMEOUT_MINUTES/);
+    }
+  });
+
   it('applies overrides', () => {
     const cfg = load({}, { tirionMaxModelRequests: 25, quotaSafety: 0.5, maxItemsPerCycle: 3 });
     expect(cfg.tirionMaxModelRequests).toBe(25);

@@ -5,7 +5,7 @@ import { createManifest, finalizeManifest, readManifestLenient, recordRestart } 
 import { formatLocalIso, type ShiftLogger } from '../logging/shiftLogger.js';
 import { formatCount, type BudgetDecision, type QuotaGuard } from './quota.js';
 import type { ShiftWorkflow } from './shiftWorkflow.js';
-import type { ItemRunResult, ShiftItemInput } from './types.js';
+import type { ItemContext, ItemRunResult, ShiftItemInput } from './types.js';
 
 const MS_PER_MINUTE = 60_000;
 const MS_PER_HOUR = 60 * MS_PER_MINUTE;
@@ -345,12 +345,22 @@ function record(ctx: LoopContext, item: ShiftItemInput, result: ItemRunResult): 
   }
   ctx.failures.delete(item.id);
   if (result.context.outcome === 'DEFERRED') {
-    ctx.stats.deferred += 1;
-    say(ctx, 'deferred: the provider connection stayed down; no more items this cycle', item.id);
-    return 'stop-cycle';
+    return recordDeferred(ctx, item, result.context);
   }
   ctx.stats.completed += 1;
   return 'continue';
+}
+
+/** A provider deferral ends the cycle; a mutation-infrastructure deferral only concerns its own item. */
+function recordDeferred(ctx: LoopContext, item: ShiftItemInput, context: ItemContext): ItemFlow {
+  ctx.stats.deferred += 1;
+  const reason = context.reason ?? 'no reason recorded';
+  if (context.deferral === 'mutation') {
+    say(ctx, `deferred: ${reason}; moving on to the next item`, item.id);
+    return 'continue';
+  }
+  say(ctx, `deferred: ${reason}; the provider connection stayed down, so no more items this cycle`, item.id);
+  return 'stop-cycle';
 }
 
 async function runOne(ctx: LoopContext, item: ShiftItemInput): Promise<ItemFlow> {

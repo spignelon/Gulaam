@@ -33,6 +33,7 @@ export interface GulaamConfig {
   maxParallelItems: number;
   heartbeatMinutes: number;
   minMutationScore: number;
+  strykerTimeoutMinutes: number;
   minCallIntervalMs: number;
 }
 
@@ -124,6 +125,7 @@ const FIELD_SPECS: FieldSpec[] = [
   { env: 'MAX_PARALLEL_ITEMS', key: 'maxParallelItems', kind: 'int', default: 1, min: 1 },
   { env: 'HEARTBEAT_MINUTES', key: 'heartbeatMinutes', kind: 'int', default: 5, min: 1 },
   { env: 'MIN_MUTATION_SCORE', key: 'minMutationScore', kind: 'int', default: 70 },
+  { env: 'STRYKER_TIMEOUT_MINUTES', key: 'strykerTimeoutMinutes', kind: 'int', default: 30, min: 1 },
   { env: 'MIN_CALL_INTERVAL_MS', key: 'minCallIntervalMs', kind: 'int', default: 0 },
   { env: 'TIRION_MAX_MODEL_REQUESTS', key: 'tirionMaxModelRequests', kind: 'autoOrPositiveInt', default: 'auto' },
   { env: 'MAX_ITEMS_PER_CYCLE', key: 'maxItemsPerCycle', kind: 'autoOrPositiveInt', default: 'auto' },
@@ -296,6 +298,11 @@ const RANGE_SPECS: RangeSpec[] = [
     key: 'minMutationScore',
     check: (cfg) => cfg.minMutationScore < 0 || cfg.minMutationScore > 100,
     message: (cfg) => `MIN_MUTATION_SCORE: must be between 0 and 100, got ${cfg.minMutationScore}`,
+  },
+  {
+    key: 'strykerTimeoutMinutes',
+    check: (cfg) => !Number.isInteger(cfg.strykerTimeoutMinutes) || cfg.strykerTimeoutMinutes < 1,
+    message: (cfg) => `STRYKER_TIMEOUT_MINUTES: must be an integer >= 1, got ${cfg.strykerTimeoutMinutes}`,
   },
   {
     key: 'minCallIntervalMs',
