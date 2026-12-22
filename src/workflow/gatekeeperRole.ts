@@ -21,7 +21,7 @@ import type { ItemContext, WorkflowDeps } from './types.js';
 
 type GateDeps = Pick<
   WorkflowDeps,
-  'logger' | 'ledger' | 'github' | 'sonar' | 'scan' | 'run' | 'config' | 'gatePoll'
+  'logger' | 'ledger' | 'github' | 'sonar' | 'scan' | 'run' | 'config' | 'gatePoll' | 'coverage'
 >;
 
 const NO_PR_NEEDED = 'No pull request is needed for this item, so there are no facts to describe.';
@@ -167,6 +167,8 @@ async function rescanBase(deps: GateDeps, ctx: ItemContext): Promise<ItemContext
     if (await refreshBase(deps, ctx)) {
       const taskId = await deps.scan({});
       deps.logger.log('MERGED', ctx.itemId, `re-scanned ${deps.config.targetBaseBranch} (task ${taskId})`);
+      // The scan invoker has already waited for the analysis task, so the measures read now are the post-merge ones.
+      await deps.coverage?.record('after-merge', ctx.itemId);
     }
   } catch (error) {
     if (!isSonarFailure(error)) {

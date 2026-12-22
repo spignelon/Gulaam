@@ -5,6 +5,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { pathToFileURL } from 'url';
 import { defaultDeps, isEntryPoint, realMainEnv, runMain, type MainEnv } from '../src/cli/main.js';
+import { createChildShutdown, type ChildShutdown } from '../src/cli/childShutdown.js';
 import { createFatalSink, type ProcessLike } from '../src/cli/process.js';
 import type { CliDeps } from '../src/cli/run.js';
 
@@ -91,16 +92,57 @@ describe('runMain', () => {
 
   it('installs the process handlers: an unhandled rejection exits 1, and a signal aborts the shift once', async () => {
     let signal: AbortSignal | undefined;
-    const { env, proc } = mainEnv(['--help'], (given) => {
+    let aborted: boolean | undefined;
+    const { env, proc } = mainEnv(['report'], (given) => {
       signal = given;
-      return stubDeps();
+      return stubDeps({
+        commands: {
+          report: async () => {
+            proc.emit('SIGTERM');
+            aborted = given.aborted;
+            return 0;
+          },
+        },
+      });
     });
     await runMain(env);
     proc.emit('unhandledRejection', new Error('lost'));
-    proc.emit('SIGTERM');
 
-    expect(proc.exits).toEqual([1]);
+    expect(aborted).toBe(true);
     expect(signal?.aborted).toBe(true);
+    expect(proc.exits).toEqual([1]);
+  });
+
+  it('hands the children shutdown to the command, and removes the signal listeners when the command ends', async () => {
+    let bound: ChildShutdown | undefined;
+    const { env, proc } = mainEnv(['report'], (_signal, _sink, children) => {
+      bound = children;
+      return stubDeps({ children, commands: { report: async () => 0 } });
+    });
+    expect(proc.listenerCount('SIGTERM')).toBe(0);
+    await runMain(env);
+
+    expect(bound?.terminate()).toBe(0);
+    expect(proc.listenerCount('SIGTERM')).toBe(0);
+    expect(proc.listenerCount('SIGINT')).toBe(0);
+    expect(proc.listenerCount('unhandledRejection')).toBe(1);
+  });
+
+  it('has exactly one SIGTERM and one SIGINT listener while the command runs', async () => {
+    let during: number[] = [];
+    const { env, proc } = mainEnv(['report'], () =>
+      stubDeps({
+        commands: {
+          report: async () => {
+            during = [proc.listenerCount('SIGTERM'), proc.listenerCount('SIGINT')];
+            return 0;
+          },
+        },
+      }),
+    );
+    await runMain(env);
+
+    expect(during).toEqual([1, 1]);
   });
 });
 
@@ -153,7 +195,11 @@ describe('realMainEnv', () => {
 
     expect(env.argv).toEqual(process.argv.slice(2));
     expect(env.proc).toBe(process);
-    expect(env.buildDeps(new AbortController().signal, createFatalSink(() => undefined)).pid).toBe(process.pid);
+    const children = createChildShutdown({ note: () => undefined, since: new Date() });
+    expect(env.buildDeps(new AbortController().signal, createFatalSink(() => undefined), children)).toMatchObject({
+      pid: process.pid,
+      children,
+    });
   });
 });
 

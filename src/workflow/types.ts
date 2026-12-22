@@ -11,6 +11,7 @@ import type { ShiftLogger } from '../logging/shiftLogger.js';
 import type { EffectsJournal } from '../state/effectsJournal.js';
 import type { ItemLedger } from '../state/itemLedger.js';
 import type { QuarantineMemory } from '../state/quarantineMemory.js';
+import type { CoverageRecorder } from './coverageRecorder.js';
 
 /** The four named roles. Each is a declared Omega agent (see roles.ts) that owns a prefix of workflow steps. */
 export type RoleName = 'SCOUT' | 'TESTFORGE' | 'MUTATIONJUDGE' | 'GATEKEEPER';
@@ -136,6 +137,8 @@ export interface WorkflowDeps {
   tirion: TirionInvoker;
   mutation: MutationInvoker;
   scan: ScanInvoker;
+  /** Reads the target's overall coverage after the post-merge re-scan of the base branch. Absent in tests that do not need it. */
+  coverage?: CoverageRecorder;
   /** The provider behind the PR-body agent step (createPrBodyModel, or a scripted model in tests). */
   prBodyModel: ModelProvider;
   /** Per-call Tirion request cap, resolved live by the caller (AGENTS.md section 4.1). */

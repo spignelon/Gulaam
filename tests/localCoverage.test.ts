@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { createLocalCoverageSource, parseLcov, toUncoveredFiles } from '../src/integrations/localCoverage.js';
+import { createLocalCoverageSource, measureLocalCoverage, overallCoverage, parseLcov, toUncoveredFiles } from '../src/integrations/localCoverage.js';
 import { fakeRunner, type Reply } from './helpers/cliFakes.js';
 
 const root = mkdtempSync(join(tmpdir(), 'gulaam-localcov-'));
@@ -84,6 +84,63 @@ describe('toUncoveredFiles', () => {
       ['src/abs.ts', 1],
     ]);
     expect(files[0]).toMatchObject({ uncoveredLines: 12, uncoveredConditions: 8, complexity: 10 });
+  });
+});
+
+describe('overallCoverage', () => {
+  it('uses Sonar\'s formulas over the source files and leaves test files out', () => {
+    // lines 20+10+30 = 60 found, 8+10+20 = 38 hit; branches 10+4+0 = 14 found, 2+4+0 = 6 hit
+    expect(overallCoverage(parseLcov(LCOV))).toEqual({
+      coverage: Math.round(((38 + 6) / (60 + 14)) * 10_000) / 100,
+      line_coverage: Math.round((38 / 60) * 10_000) / 100,
+      branch_coverage: Math.round((6 / 14) * 10_000) / 100,
+    });
+  });
+
+  it('leaves out a metric with nothing to cover instead of calling it 0 or 100', () => {
+    const noBranches = [{ path: 'src/a.ts', linesFound: 4, linesHit: 1, branchesFound: 0, branchesHit: 0 }];
+
+    expect(overallCoverage(noBranches)).toEqual({ coverage: 25, line_coverage: 25 });
+    expect(overallCoverage([])).toEqual({});
+  });
+});
+
+describe('measureLocalCoverage', () => {
+  it('runs a fresh coverage run each time and reports the checked-out branch with the figures', async () => {
+    const dir = targetWithLcov();
+    const { run, calls } = fakeRunner({ 'git rev-parse --abbrev-ref HEAD': { stdout: 'gulaam/harden-a\n' } });
+    const first = await measureLocalCoverage({ run, targetRepoPath: dir });
+    writeFileSync(join(dir, 'coverage', 'lcov.info'), 'SF:src/a.ts\nLF:2\nLH:2\nBRF:0\nBRH:0\nend_of_record\n');
+    const second = await measureLocalCoverage({ run, targetRepoPath: dir });
+
+    expect(first.ref).toBe('gulaam/harden-a');
+    expect(first.metrics.line_coverage).toBe(63.33);
+    expect(second.metrics).toEqual({ coverage: 100, line_coverage: 100 });
+    expect(calls.filter((c) => c.startsWith('npx'))).toHaveLength(2);
+    expect(calls).toContain('git rev-parse --abbrev-ref HEAD');
+  });
+
+  it('leaves the branch out when git cannot name it', async () => {
+    const dir = targetWithLcov();
+    const { run } = fakeRunner({ 'git rev-parse --abbrev-ref HEAD': { code: 128 } });
+
+    expect(await measureLocalCoverage({ run, targetRepoPath: dir })).not.toHaveProperty('ref');
+
+    const blank = fakeRunner({ 'git rev-parse --abbrev-ref HEAD': { stdout: '\n' } });
+    expect(await measureLocalCoverage({ run: blank.run, targetRepoPath: dir })).not.toHaveProperty('ref');
+  });
+
+  it('fails when the run fails, leaves no lcov report, or reports nothing to cover', async () => {
+    const failing = fakeRunner({}, (cmd) => (cmd === 'npx' ? { code: 1, stderr: 'vitest exploded' } : undefined));
+    await expect(measureLocalCoverage({ run: failing.run, targetRepoPath: targetWithLcov() })).rejects.toThrow('exited with code 1');
+
+    counter += 1;
+    const empty = join(root, `nolcov-${counter}`);
+    mkdirSync(empty, { recursive: true });
+    await expect(measureLocalCoverage({ run: fakeRunner().run, targetRepoPath: empty })).rejects.toThrow('produced no coverage/lcov.info');
+
+    const nothing = targetWithLcov('SF:src/a.ts\nend_of_record\n');
+    await expect(measureLocalCoverage({ run: fakeRunner().run, targetRepoPath: nothing })).rejects.toThrow('no lines or branches to cover');
   });
 });
 

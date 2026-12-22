@@ -27,6 +27,7 @@ export function createFatalSink(write: (text: string) => void): FatalSink {
 /** The part of `process` the handlers use, so tests can pass an emitter. */
 export interface ProcessLike {
   on(event: string, listener: (...args: unknown[]) => void): unknown;
+  off(event: string, listener: (...args: unknown[]) => void): unknown;
   exit(code: number): unknown;
 }
 
@@ -39,12 +40,31 @@ function describe(reason: unknown): string {
   return String(reason);
 }
 
+function describeError(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/** The one place a signal reaches the children: they run in their own process groups and would never see it otherwise. */
+function stopChildren(sink: FatalSink, terminateChildren: () => number): void {
+  try {
+    terminateChildren();
+  } catch (error) {
+    sink.note(`shutdown: could not terminate every child: ${describeError(error)}`);
+  }
+}
+
 /**
  * Unhandled rejections and uncaught exceptions are logged and exit non-zero. The first SIGTERM or SIGINT asks the
- * shift to stop after the step in flight; a second one exits at once (the checkpointer and effects journal make
- * that safe).
+ * shift to stop after the step in flight and terminates the recorded children (`terminateChildren`, one line each);
+ * a second one exits at once (the checkpointer and effects journal make that safe). Returns the function that removes
+ * the SIGTERM and SIGINT listeners again, for when the command has ended.
  */
-export function installProcessHandlers(proc: ProcessLike, sink: FatalSink, requestStop: () => void): void {
+export function installProcessHandlers(
+  proc: ProcessLike,
+  sink: FatalSink,
+  requestStop: () => void,
+  terminateChildren: () => number = () => 0,
+): () => void {
   let signals = 0;
   proc.on('unhandledRejection', (reason: unknown) => {
     sink.fatal(`unhandled promise rejection: ${describe(reason)}`);
@@ -63,7 +83,14 @@ export function installProcessHandlers(proc: ProcessLike, sink: FatalSink, reque
     }
     sink.note(`${name} received: finishing the step in flight, then stopping (send it again to exit at once)`);
     requestStop();
+    stopChildren(sink, terminateChildren);
   };
-  proc.on('SIGTERM', () => onSignal('SIGTERM'));
-  proc.on('SIGINT', () => onSignal('SIGINT'));
+  const onTerm = (): void => onSignal('SIGTERM');
+  const onInt = (): void => onSignal('SIGINT');
+  proc.on('SIGTERM', onTerm);
+  proc.on('SIGINT', onInt);
+  return () => {
+    proc.off('SIGTERM', onTerm);
+    proc.off('SIGINT', onInt);
+  };
 }

@@ -2,6 +2,7 @@ import { mdText } from './escape.js';
 import {
   MAX_SURVIVORS_SHOWN,
   classificationsText,
+  coverageDetailLines,
   formatAt,
   formatDuration,
   hashNote,
@@ -40,7 +41,8 @@ function summarySection(stats: ReportStats): string[] {
     `- Files: ${counts.total} (merged ${counts.merged}, refused ${counts.refused}, quarantined ${counts.quarantined}, kept local ${counts.keptLocal}, deferred ${counts.deferred}, unfinished ${counts.unfinished})`,
     `- Pull requests opened: ${counts.prsOpened}`,
     `- Mutation kill-rate: ${killRateLine(stats.killRate)}`,
-    `- Coverage delta: ${mdText(stats.coverageNote)}`,
+    `- Coverage delta: ${mdText(stats.coverage.headline)}`,
+    ...coverageDetailLines(stats.coverage).map((line) => `  - ${mdText(line)}`),
     '',
   ];
 }

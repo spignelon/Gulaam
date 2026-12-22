@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs';
 import { dirname, isAbsolute, join, relative } from 'path';
 import type { CommandRunner } from './commandRunner.js';
+import type { CoverageMetrics } from '../state/coverageJournal.js';
 import { isExcluded, isTestFile } from './glob.js';
 import type { SonarClient, UncoveredFile } from './sonarClient.js';
 
@@ -141,7 +142,8 @@ export interface LocalCoverageOptions {
   cachePath?: string;
 }
 
-async function measure(options: LocalCoverageOptions): Promise<UncoveredFile[]> {
+/** Runs the target's Vitest with lcov coverage and returns the per-file totals it wrote. */
+async function measureLcov(options: LocalCoverageOptions): Promise<LcovFile[]> {
   const { run, targetRepoPath } = options;
   const result = await run('npx', ['vitest', 'run', '--coverage', '--coverage.reporter=lcov'], {
     cwd: targetRepoPath,
@@ -154,7 +156,67 @@ async function measure(options: LocalCoverageOptions): Promise<UncoveredFile[]> 
   if (!existsSync(lcovPath)) {
     throw new Error(`coverage run produced no ${LCOV_RELATIVE_PATH} in ${targetRepoPath}`);
   }
-  return toUncoveredFiles(targetRepoPath, parseLcov(readFileSync(lcovPath, { encoding: 'utf8' })));
+  return parseLcov(readFileSync(lcovPath, { encoding: 'utf8' }));
+}
+
+async function measure(options: LocalCoverageOptions): Promise<UncoveredFile[]> {
+  return toUncoveredFiles(options.targetRepoPath, await measureLcov(options));
+}
+
+function percent(hit: number, found: number): number | undefined {
+  return found === 0 ? undefined : Math.round((hit / found) * 10_000) / 100;
+}
+
+/**
+ * The overall figures Sonar would show, from lcov totals over the source files (test files left out):
+ * line_coverage = lines hit / lines found, branch_coverage = branches hit / branches found, and coverage =
+ * (lines hit + branches hit) / (lines found + branches found), Sonar's own formula. A metric with nothing to cover
+ * is left out rather than reported as 0 or 100.
+ */
+export function overallCoverage(files: readonly LcovFile[]): CoverageMetrics {
+  const source = files.filter((file) => !isTestFile(file.path));
+  const total = (pick: (file: LcovFile) => number): number => source.reduce((sum, file) => sum + pick(file), 0);
+  const linesFound = total((file) => file.linesFound);
+  const linesHit = total((file) => file.linesHit);
+  const branchesFound = total((file) => file.branchesFound);
+  const branchesHit = total((file) => file.branchesHit);
+  const metrics: CoverageMetrics = {};
+  const entries: Array<[keyof CoverageMetrics, number | undefined]> = [
+    ['coverage', percent(linesHit + branchesHit, linesFound + branchesFound)],
+    ['line_coverage', percent(linesHit, linesFound)],
+    ['branch_coverage', percent(branchesHit, branchesFound)],
+  ];
+  for (const [key, value] of entries) {
+    if (value !== undefined) {
+      metrics[key] = value;
+    }
+  }
+  return metrics;
+}
+
+/** What a fresh coverage run measured: the figures, and the branch that was checked out while it ran. */
+export interface LocalCoverageSample {
+  metrics: CoverageMetrics;
+  ref?: string;
+}
+
+async function checkedOutBranch(options: LocalCoverageOptions): Promise<string | undefined> {
+  const result = await options.run('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: options.targetRepoPath });
+  const name = result.stdout.trim();
+  return result.code === 0 && name !== '' ? name : undefined;
+}
+
+/**
+ * Measures the target's overall coverage now, with a fresh Vitest run (never the cached ranking). It is the tree as it
+ * is checked out, so the branch is reported with it.
+ */
+export async function measureLocalCoverage(options: LocalCoverageOptions): Promise<LocalCoverageSample> {
+  const metrics = overallCoverage(await measureLcov(options));
+  if (Object.keys(metrics).length === 0) {
+    throw new Error(`the coverage run in ${options.targetRepoPath} reported no lines or branches to cover`);
+  }
+  const ref = await checkedOutBranch(options);
+  return { metrics, ...(ref === undefined ? {} : { ref }) };
 }
 
 /**

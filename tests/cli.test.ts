@@ -281,6 +281,51 @@ describe('once, start and demo commands', () => {
     expect(readManifest(w.root, 'demo').config).toMatchObject({ shiftDurationHours: 2 });
   });
 
+  it('once (local mode): records the target\'s coverage at the start and again at the end of the shift', async () => {
+    const w = world({ lcov: 'SF:src/a.ts\nLF:8\nLH:8\nBRF:4\nBRH:4\nend_of_record\nSF:tests/a.test.ts\nLF:9\nLH:0\nend_of_record\n' });
+    expect(await runCli(['once'], w.deps)).toBe(0);
+
+    const lines = readFileSync(join(w.root, 'runs', 'coverage.jsonl'), 'utf8').trim().split('\n');
+    const readings = lines.map((line) => JSON.parse(line) as Record<string, unknown>);
+    expect(readings.map((r) => [r.source, r.phase])).toEqual([
+      ['local', 'start'],
+      ['local', 'end'],
+    ]);
+    expect(readings[0]?.metrics).toEqual({ coverage: 100, line_coverage: 100, branch_coverage: 100 });
+    expect(readings[0]?.ts).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$/);
+    expect(readLog(w.root)).toContain('coverage reading (local, start): coverage=100% line_coverage=100% branch_coverage=100%');
+  });
+
+  it('once: a coverage reading that fails is logged and never breaks the shift', async () => {
+    const w = world({ npx: { code: 1, stderr: 'vitest exploded' } });
+    await runCli(['once'], w.deps);
+
+    const log = readLog(w.root);
+    expect(log).toContain('coverage reading (local, start) failed');
+    expect(log).toContain('the shift continues without it');
+    expect(log).toContain('shift stopped: reason=idle');
+    expect(existsSync(join(w.root, 'runs', 'coverage.jsonl'))).toBe(false);
+  });
+
+  it('once: binds the child registry to the signal handler while the shift runs and unbinds it afterwards', async () => {
+    const w = world();
+    const unbind = vi.fn();
+    const bind = vi.fn((_registry: { list: () => unknown[] }) => unbind);
+    await runCli(['once'], { ...w.deps, children: { bind, terminate: () => 0 } });
+
+    expect(bind).toHaveBeenCalledTimes(1);
+    expect(bind.mock.calls[0]?.[0].list()).toEqual([]);
+    expect(unbind).toHaveBeenCalledTimes(1);
+  });
+
+  it('once: unbinds the child registry even when preflight fails', async () => {
+    const w = world({ replies: { 'git --version': { code: 127 } } });
+    const unbind = vi.fn();
+    await runCli(['once'], { ...w.deps, children: { bind: () => unbind, terminate: () => 0 } });
+
+    expect(unbind).toHaveBeenCalledTimes(1);
+  });
+
   it('once: stops before the first cycle, leaving the manifest open, when a signal arrived first', async () => {
     const w = world();
     const controller = new AbortController();
@@ -301,15 +346,15 @@ describe('process handlers', () => {
     }
   }
 
-  function installed() {
+  function installed(terminateChildren?: () => number) {
     const proc = new FakeProcess();
     const written: string[] = [];
     const logged: string[] = [];
     const sink = createFatalSink((text) => void written.push(text));
     sink.attach({ log: (stage, id, message) => void logged.push(`${stage} ${id} ${message}`), heartbeat: () => undefined });
     const requestStop = vi.fn();
-    installProcessHandlers(proc, sink, requestStop);
-    return { proc, written, logged, requestStop };
+    const remove = installProcessHandlers(proc, sink, requestStop, terminateChildren);
+    return { proc, written, logged, requestStop, remove };
   }
 
   it('logs an unhandled rejection and exits 1', () => {
@@ -348,6 +393,55 @@ describe('process handlers', () => {
 
     expect(requestStop).toHaveBeenCalledTimes(1);
     expect(proc.exits).toEqual([EXIT_FORCED_SIGNAL]);
+  });
+
+  it.each(['SIGTERM', 'SIGINT'])('%s terminates the children once, on the first signal only', (signal) => {
+    const terminateChildren = vi.fn(() => 2);
+    const { proc, requestStop } = installed(terminateChildren);
+    proc.emit(signal);
+
+    expect(terminateChildren).toHaveBeenCalledTimes(1);
+    expect(requestStop).toHaveBeenCalledTimes(1);
+
+    proc.emit(signal);
+
+    expect(terminateChildren).toHaveBeenCalledTimes(1);
+    expect(proc.exits).toEqual([EXIT_FORCED_SIGNAL]);
+  });
+
+  it('still stops the shift and reports when terminating the children throws', () => {
+    const { proc, requestStop, written, logged } = installed(() => {
+      throw new Error('kill refused');
+    });
+    proc.emit('SIGTERM');
+
+    expect(requestStop).toHaveBeenCalledTimes(1);
+    expect(written.join('\n')).toContain('could not terminate every child: kill refused');
+    expect(logged.join('\n')).toContain('STATE - shutdown: could not terminate every child');
+  });
+
+  it('reports a thrown non-error the same way', () => {
+    const { proc, written } = installed(() => {
+      throw 'plain';
+    });
+    proc.emit('SIGINT');
+
+    expect(written.join('\n')).toContain('could not terminate every child: plain');
+  });
+
+  it('removes the signal listeners when asked, and leaves the fatal-error ones', () => {
+    const terminateChildren = vi.fn(() => 0);
+    const { proc, requestStop, remove } = installed(terminateChildren);
+    expect(proc.listenerCount('SIGTERM')).toBe(1);
+    remove();
+    proc.emit('SIGTERM');
+    proc.emit('SIGINT');
+
+    expect(proc.listenerCount('SIGTERM')).toBe(0);
+    expect(proc.listenerCount('SIGINT')).toBe(0);
+    expect(proc.listenerCount('unhandledRejection')).toBe(1);
+    expect(requestStop).not.toHaveBeenCalled();
+    expect(terminateChildren).not.toHaveBeenCalled();
   });
 
   it('writes to the terminal only until a logger is attached', () => {

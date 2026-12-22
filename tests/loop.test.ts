@@ -14,6 +14,7 @@ import {
   type LoopOptions,
   type ShiftClock,
 } from '../src/workflow/loop.js';
+import type { CoverageRecorder } from '../src/workflow/coverageRecorder.js';
 import { createQuotaGuard, type QuotaConfig, type QuotaReading } from '../src/workflow/quota.js';
 import type { ItemOutcome, ItemRunResult, ShiftItemInput } from '../src/workflow/types.js';
 
@@ -650,6 +651,82 @@ describe('graceful stop and unexpected errors', () => {
     expect(x.lines.some((l) => l.includes('shift aborted by an unexpected error: boom'))).toBe(true);
     expect(readManifestLenient(x.manifestPath).end).toBeNull();
     expect(existsSync(x.manifestPath)).toBe(true);
+  });
+});
+
+describe('coverage readings', () => {
+  function recorder(hasReadings = false) {
+    const phases: string[] = [];
+    const coverage: CoverageRecorder = {
+      record: async (phase) => void phases.push(phase),
+      hasReadings: () => hasReadings,
+    };
+    return { phases, coverage };
+  }
+
+  it('reads at the start, before the first cycle, and at the end, before the log hash is sealed', async () => {
+    const x = harness({ hours: 1 });
+    const { phases, coverage } = recorder();
+    const order: string[] = [];
+    const record = coverage.record;
+    coverage.record = async (phase, itemId) => {
+      order.push(`${phase}@${x.lines.length}`);
+      await record(phase, itemId);
+    };
+    await runShift({ ...x.deps, coverage });
+
+    expect(phases).toEqual(['start', 'end']);
+    expect(order[0]).toMatch(/^start@1$/);
+    expect(x.lines.slice(0, 1)[0]).toContain('shift started');
+    expect(readManifestLenient(x.manifestPath).logSha256).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('takes no end reading when a signal stops the shift, which is only paused', async () => {
+    const controller = new AbortController();
+    const x = harness({ signal: controller.signal });
+    const { phases, coverage } = recorder();
+    controller.abort();
+    await runShift({ ...x.deps, coverage });
+
+    expect(phases).toEqual(['start']);
+  });
+
+  it('takes no second start reading on a resumed shift that already has readings', async () => {
+    const x = harness({ hours: 1 });
+    createManifest(x.manifestPath, {
+      start: formatLocalIso(new Date(T0 - 10 * MINUTE)),
+      pid: 1,
+      nodeVersion: 'v22.18.0',
+      gitSha: 'abc1234',
+      config: {},
+      restartCount: 0,
+    });
+    const { phases, coverage } = recorder(true);
+    await runShift({ ...x.deps, coverage });
+
+    expect(phases).toEqual(['end']);
+  });
+
+  it('takes the start reading on a resumed shift whose start was never read', async () => {
+    const x = harness({ hours: 1 });
+    createManifest(x.manifestPath, {
+      start: formatLocalIso(new Date(T0 - 10 * MINUTE)),
+      pid: 1,
+      nodeVersion: 'v22.18.0',
+      gitSha: 'abc1234',
+      config: {},
+      restartCount: 0,
+    });
+    const { phases, coverage } = recorder(false);
+    await runShift({ ...x.deps, coverage });
+
+    expect(phases).toEqual(['start', 'end']);
+  });
+
+  it('runs without a recorder', async () => {
+    const x = harness({ hours: 1 });
+
+    await expect(runShift(x.deps)).resolves.toMatchObject({ reason: 'shift-ended' });
   });
 });
 

@@ -3,11 +3,13 @@ import { existsSync, readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { parseTirionResult } from '../integrations/tirionWorker.js';
 import { readManifestLenient, type ShiftManifest } from '../logging/manifest.js';
+import { readCoverageFile } from '../state/coverageJournal.js';
 import { createQuarantineMemory } from '../state/quarantineMemory.js';
 import { parseQueueItem } from '../state/itemLedger.js';
 import type { QueueItem } from '../types.js';
 import { truncate } from './escape.js';
 import type {
+  CoverageData,
   EffectRecordLine,
   EffectsData,
   ItemsData,
@@ -294,6 +296,19 @@ export async function loadQuarantine(runsDir: string): Promise<QuarantineData> {
   }
 }
 
+/** runs/coverage.jsonl. A missing file is an empty one; damaged or truncated lines are counted and skipped. */
+export function loadCoverage(runsDir: string): CoverageData {
+  const unreadable = emptyUnreadable();
+  try {
+    const file = readCoverageFile(join(runsDir, 'coverage.jsonl'));
+    file.unreadable.forEach((line) => noteUnreadable(unreadable, line));
+    return { present: file.present, readings: file.readings, unreadable };
+  } catch (error) {
+    noteUnreadable(unreadable, `coverage.jsonl: ${reasonOf(error)}`);
+    return { present: true, readings: [], unreadable };
+  }
+}
+
 const TRACE_EVENT_KIND = 'span.custom';
 const TRACE_SPAN_KIND_KEY = 'omega.span.kind';
 
@@ -340,6 +355,7 @@ export async function loadReportState(runsDir: string): Promise<ReportState> {
     tirion: loadTirion(runsDir),
     manifest: loadManifest(runsDir),
     quarantine: await loadQuarantine(runsDir),
+    coverage: loadCoverage(runsDir),
     traces: loadTraces(runsDir),
   };
 }
