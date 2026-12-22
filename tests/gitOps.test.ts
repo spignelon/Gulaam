@@ -58,6 +58,29 @@ describe('slugify / hardenBranchName', () => {
     expect(slugify('a'.repeat(100))).toHaveLength(60);
     expect(hardenBranchName('src/x.ts')).toBe('gulaam/harden-src-x');
   });
+
+  it('trims leading and trailing dashes and separators', () => {
+    expect(slugify('---abc---')).toBe('abc');
+    expect(slugify('///a//b///')).toBe('a-b');
+    expect(slugify('-'.repeat(50) + 'x' + '-'.repeat(50))).toBe('x');
+  });
+
+  it('trims a dash left at the cut when truncating to 60 characters', () => {
+    const slug = slugify(`${'a'.repeat(59)}-bcd`);
+    expect(slug).toBe('a'.repeat(59));
+    expect(slugify('a'.repeat(59) + '-'.repeat(30) + 'b')).toBe('a'.repeat(59));
+  });
+
+  it('falls back to "item" for all-dash input, including a 10k-character string, quickly', () => {
+    for (const input of ['-'.repeat(10_000), '-'.repeat(10_000) + '!', '!'.repeat(10_000)]) {
+      const started = performance.now();
+      expect(slugify(input)).toBe('item');
+      expect(performance.now() - started).toBeLessThan(250);
+    }
+    const started = performance.now();
+    expect(slugify('-'.repeat(10_000) + 'x' + '-'.repeat(10_000))).toBe('x');
+    expect(performance.now() - started).toBeLessThan(250);
+  });
 });
 
 describe('branches and commits', () => {
