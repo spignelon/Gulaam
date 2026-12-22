@@ -2,7 +2,7 @@ import { appendFileSync, mkdirSync } from 'fs';
 import { dirname } from 'path';
 import { Stage } from '../types.js';
 
-export type LogStage = Stage | 'HEARTBEAT';
+export type LogStage = Stage | 'HEARTBEAT' | 'STATE';
 
 export interface ShiftLogger {
   log(stage: LogStage, itemId: string, message: string): void;
