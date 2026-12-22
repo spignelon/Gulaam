@@ -6,6 +6,7 @@ import {
   formatDuration,
   hashNote,
   killRateLine,
+  LOCAL_MODE_NOTE,
   nothingQuarantinedLine,
   nothingRefusedLine,
   outcomeLabel,
@@ -37,7 +38,8 @@ dl.facts dd{margin:0}
 .badge{display:inline-block;padding:1px 9px;border-radius:999px;font-size:.8rem;font-weight:700;border:1px solid currentColor}
 .badge.merged{color:var(--ok);background:var(--okbg)}
 .badge.refused,.badge.quarantined{color:var(--bad);background:var(--badbg)}
-.badge.unfinished{color:var(--warn);background:var(--warnbg)}
+.badge.unfinished,.badge.deferred{color:var(--warn);background:var(--warnbg)}
+.badge.local_only{color:var(--info);background:var(--infobg)}
 .note{padding:10px 14px;border-radius:6px;margin:10px 0}
 .note.good{background:var(--okbg);color:var(--ok)}
 .note.warn{background:var(--warnbg);color:var(--warn)}
@@ -103,6 +105,8 @@ function summarySection(stats: ReportStats): string {
     stat(c.merged, 'merged'),
     stat(c.refused, 'refused'),
     stat(c.quarantined, 'quarantined'),
+    ...(c.keptLocal > 0 ? [stat(c.keptLocal, 'kept local')] : []),
+    ...(c.deferred > 0 ? [stat(c.deferred, 'deferred')] : []),
     stat(c.prsOpened, 'PRs opened'),
   ].join('');
   const end = stats.endedAt === undefined ? 'unknown' : formatAt(stats.endedAt);
@@ -175,13 +179,34 @@ function groupHtml(title: string, rows: ItemRow[], emptyText: string): string {
   return `<h3>${e(title)}</h3>${body}`;
 }
 
+function keptLocalCard(row: ItemRow): string {
+  const kill = row.mutationScore === undefined ? 'not recorded' : `${row.mutationScore}%`;
+  return (
+    `<div class="card"><h3>${e(row.file)}</h3><p>${badge(row)}</p>` +
+    `<dl class="facts">${fact('Item', row.id)}${fact('Kill-rate', kill)}` +
+    `${fact('Test commit', row.testCommit ?? 'not in the log')}${fact('Branch', row.branch ?? 'unrecorded')}</dl></div>`
+  );
+}
+
+function keptLocalSection(stats: ReportStats): string {
+  const kept = stats.items.filter((row) => row.outcome === 'LOCAL_ONLY');
+  if (kept.length === 0) {
+    return '';
+  }
+  const note = `These files finished: their tests passed the mutation check and are committed on local branches. ${LOCAL_MODE_NOTE}, so there is no PR and nothing was merged, by design.`;
+  return `<section id="kept-local"><h2>Kept local</h2><p>${e(note)}</p>${kept.map(keptLocalCard).join('')}</section>`;
+}
+
 function problemsSection(stats: ReportStats): string {
   const of = (outcome: ItemRow['outcome']): ItemRow[] => stats.items.filter((row) => row.outcome === outcome);
   const none = stats.counts.total === 0;
   const refused = none ? 'Nothing refused, but there were no items on record either.' : nothingRefusedLine();
   const quarantined = none ? 'Nothing quarantined, but there were no items on record either.' : nothingQuarantinedLine();
-  const unfinished = of('UNFINISHED');
-  const tail = unfinished.length === 0 ? '' : groupHtml('Unfinished', unfinished, '');
+  const tail = [['Deferred', 'DEFERRED'], ['Unfinished', 'UNFINISHED']]
+    .map(([title, outcome]) => ({ title, rows: of(outcome as ItemRow['outcome']) }))
+    .filter((group) => group.rows.length > 0)
+    .map((group) => groupHtml(group.title ?? '', group.rows, ''))
+    .join('');
   return (
     '<section id="problems"><h2>Refused to merge / Quarantined</h2>' +
     groupHtml('Refused to merge', of('REFUSED'), refused) +
@@ -244,6 +269,7 @@ export function renderHtml(stats: ReportStats): string {
     summarySection(stats),
     highlightsSection(stats),
     prSection(stats),
+    keptLocalSection(stats),
     problemsSection(stats),
     resilienceSection(stats),
     tirionSection(stats),

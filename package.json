@@ -11,11 +11,11 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --coverage",
-    "preflight": "node -e \"console.error('not implemented yet'); process.exit(1)\"",
-    "start": "node -e \"console.error('not implemented yet'); process.exit(1)\"",
-    "start:once": "node -e \"console.error('not implemented yet'); process.exit(1)\"",
-    "demo": "node -e \"console.error('not implemented yet'); process.exit(1)\"",
-    "report": "node -e \"console.error('not implemented yet'); process.exit(1)\""
+    "preflight": "node --import tsx src/index.ts preflight",
+    "start": "node --import tsx src/index.ts start",
+    "start:once": "node --import tsx src/index.ts once",
+    "demo": "node --import tsx src/index.ts demo",
+    "report": "node --import tsx src/index.ts report"
   },
   "dependencies": {
     "@future-agi/omega-core": "1.9.0",

@@ -5,8 +5,10 @@ import { generateMorningReport } from '../src/report/morningReport.js';
 import {
   URL_MERGED,
   URL_REFUSED,
+  buildLocalRun,
   buildNormalRun,
   item,
+  localItemLog,
   logLine,
   makeRoot,
   put,
@@ -151,6 +153,113 @@ describe('quarantine sections', () => {
     expect(stats.counts.quarantined).toBe(1);
     expect(read(mdPath)).toContain('src/ghost.ts');
     expect(read(mdPath)).toContain('from quarantine memory');
+  });
+});
+
+describe('local-mode (demo) run', () => {
+  it('counts finished local items as kept local, never as unfinished, and lists each with kill-rate and test commit', async () => {
+    const runsDir = freshRuns();
+    buildLocalRun(runsDir);
+    const { mdPath, htmlPath, stats } = await generateMorningReport({ runsDir, now: NOW });
+    const md = read(mdPath);
+    const html = read(htmlPath);
+
+    expect(stats.counts).toMatchObject({ total: 3, merged: 0, refused: 0, quarantined: 0, keptLocal: 3, deferred: 0, unfinished: 0, prsOpened: 0 });
+    expect(stats.items.map((row) => row.outcome)).toEqual(['LOCAL_ONLY', 'LOCAL_ONLY', 'LOCAL_ONLY']);
+    expect(stats.opener).toContain('3 files got mutation-verified tests, kept local (RUN_MODE=local: no push, PR, Sonar gate or merge)');
+    expect(stats.opener).not.toContain('unfinished');
+    expect(stats.opener).not.toContain('safe outcome');
+    expect(stats.items[0]).toMatchObject({ testCommit: 'abc0def00000', mutationScore: 90.57, branch: 'gulaam/harden-kilo' });
+    expect(stats.items[0]?.sonar).toBe('Not run: RUN_MODE=local has no Sonar gate');
+    expect(stats.killRate).toMatchObject({ measured: 3, min: 90.57, max: 100 });
+
+    expect(md).toContain('kept local 3, deferred 0, unfinished 0');
+    expect(md).toContain('## Kept local');
+    expect(md).toContain('**src/kilo.ts** (item kilo)');
+    expect(md).toContain('Mutation kill-rate: 90.57%');
+    expect(md).toContain('Test commit: abc0def00000 on gulaam/harden-kilo');
+    expect(md).not.toContain('### Unfinished');
+    expect(md).toContain('Nothing was refused');
+    expect(html).toContain('id="kept-local"');
+    expect(html).toContain('<span class="lbl">kept local</span>');
+    expect(html).toContain('badge local_only');
+    expect(html).toContain('abc0def00000');
+    expect(html).not.toContain('<h3>Unfinished</h3>');
+    expect(stats.problems).toEqual([]);
+  });
+
+  it('omits the Kept local section when nothing was kept local', async () => {
+    const runsDir = freshRuns();
+    await buildNormalRun(runsDir);
+    const { mdPath, htmlPath } = await generateMorningReport({ runsDir, now: NOW });
+
+    expect(read(mdPath)).not.toContain('## Kept local');
+    expect(read(htmlPath)).not.toContain('kept-local');
+  });
+
+  it('still calls an item with no terminal outcome unfinished, including one started again after finishing', async () => {
+    const runsDir = freshRuns();
+    writeItems(runsDir, [
+      item('nova', 'MUTATION_VERIFIED', { mutationScore: 80 }),
+      item('oscar', 'MUTATION_VERIFIED', { mutationScore: 85 }),
+      item('papa', 'TESTS_WRITTEN'),
+    ]);
+    writeLog(runsDir, [
+      ...localItemLog('nova', 'aaa111bbb222', 1),
+      logLine('00:20:00', 'STATE', 'nova', 'starting in cycle 2'),
+      ...localItemLog('oscar', 'ccc333ddd444', 30),
+      logLine('00:40:00', 'STATE', 'oscar', 'starting in cycle 3'),
+      logLine('00:40:01', 'STATE', 'oscar', 'skipped (checkpoint)'),
+      logLine('00:50:00', 'STATE', 'papa', 'starting in cycle 3'),
+    ]);
+    const { stats, mdPath } = await generateMorningReport({ runsDir, now: NOW });
+    const byId = Object.fromEntries(stats.items.map((row) => [row.id, row.outcome]));
+
+    expect(byId).toEqual({ nova: 'UNFINISHED', oscar: 'LOCAL_ONLY', papa: 'UNFINISHED' });
+    expect(stats.counts).toMatchObject({ keptLocal: 1, unfinished: 2 });
+    expect(stats.opener).toContain('1 kept local (RUN_MODE=local');
+    expect(stats.opener).toContain('2 unfinished');
+    expect(read(mdPath)).toContain('### Unfinished');
+  });
+
+  it('reports a deferred item as deferred, with its reason, apart from kept local and unfinished', async () => {
+    const runsDir = freshRuns();
+    writeItems(runsDir, [item('quebec', 'BRANCH_READY'), item('romeo', 'MUTATION_VERIFIED', { mutationScore: 99 })]);
+    writeLog(runsDir, [
+      ...localItemLog('quebec', 'zzz', 1, 'workflow finished outcome=DEFERRED (tirion deferred: connection_lost)'),
+      ...localItemLog('romeo', 'eee555fff666', 20),
+    ]);
+    const { stats, mdPath, htmlPath } = await generateMorningReport({ runsDir, now: NOW });
+    const quebec = stats.items.find((row) => row.id === 'quebec');
+
+    expect(quebec?.outcome).toBe('DEFERRED');
+    expect(quebec?.reason).toContain('tirion deferred: connection_lost');
+    expect(stats.counts).toMatchObject({ deferred: 1, keptLocal: 1, unfinished: 0 });
+    expect(stats.opener).toContain('1 deferred');
+    expect(read(mdPath)).toContain('### Deferred');
+    expect(read(htmlPath)).toContain('<h3>Deferred</h3>');
+    expect(read(htmlPath)).toContain('<span class="lbl">deferred</span>');
+  });
+
+  it('trusts the ledger over the log: a merged item stays merged whatever an old log line says', async () => {
+    const runsDir = freshRuns();
+    writeItems(runsDir, [item('sierra', 'MERGED', { prNumber: 9, prUrl: URL_MERGED })]);
+    writeLog(runsDir, localItemLog('sierra', 'ggg777hhh888', 1));
+    const { stats } = await generateMorningReport({ runsDir, now: NOW });
+
+    expect(stats.items[0]?.outcome).toBe('MERGED');
+    expect(stats.items[0]?.testCommit).toBeUndefined();
+  });
+
+  it('says plainly when a kept-local item has no commit or branch on record', async () => {
+    const runsDir = freshRuns();
+    writeItems(runsDir, [item('tango', 'MUTATION_VERIFIED')]);
+    writeLog(runsDir, [logLine('00:01:00', 'STATE', 'tango', 'workflow finished outcome=LOCAL_ONLY (x)')]);
+    const { mdPath, htmlPath } = await generateMorningReport({ runsDir, now: NOW });
+
+    expect(read(mdPath)).toContain('Mutation kill-rate: not recorded');
+    expect(read(mdPath)).toContain('Test commit: not in the log on an unrecorded branch');
+    expect(read(htmlPath)).toContain('unrecorded');
   });
 });
 

@@ -6,6 +6,8 @@ const OUTCOME_LABELS: Record<ItemOutcomeLabel, string> = {
   MERGED: 'Merged',
   REFUSED: 'Refused to merge',
   QUARANTINED: 'Quarantined',
+  LOCAL_ONLY: 'Kept local',
+  DEFERRED: 'Deferred',
   UNFINISHED: 'Unfinished',
 };
 
@@ -68,6 +70,9 @@ export function classificationsText(classifications: Record<string, number>): st
 export function nothingRefusedLine(): string {
   return 'Nothing was refused: no pull request failed the SonarQube Cloud gate or was left as a draft.';
 }
+
+/** Why a kept-local item has no PR, no Sonar verdict and no merge. */
+export const LOCAL_MODE_NOTE = 'RUN_MODE=local: no push, PR, Sonar gate or merge';
 
 export function nothingQuarantinedLine(): string {
   return 'Nothing was quarantined: every file that got tests had them trusted by the mutation check.';
