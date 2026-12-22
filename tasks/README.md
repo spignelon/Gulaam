@@ -31,8 +31,8 @@ Never commit `.env`, tokens or `node_modules/`. Never install from the `@omega/*
 | # | Task | Depends on | Who | Target (IST) | Status |
 |---|------|-----------|-----|--------------|--------|
 | 00 | [Tooling, model & target repo](00-tooling-and-target-repo.md) | — | **human** (Part A) + Claude Code (Part B: fork `comfy-typescript-sdk`) | Dec 22 AM | todo |
-| 01 | [Scaffold + CI + Sonar gate](01-scaffold-ci-sonar.md) | — | agent + **human** | Dec 22 AM | todo |
-| 02 | [Types, config, logger, manifest](02-core-types-config-logger.md) | 01 | agent | Dec 22 midday | todo |
+| 01 | [Scaffold + CI + Sonar gate](01-scaffold-ci-sonar.md) | — | agent + **human** | Dec 22 AM | done |
+| 02 | [Types, config, logger, manifest](02-core-types-config-logger.md) | 01 | agent | Dec 22 midday | in-progress |
 | 03 | [State: ledger, effects journal, quarantine](03-state-layer.md) | 02 | agent | Dec 22 midday | todo |
 | 04 | [Sonar & GitHub clients](04-sonar-github-clients.md) | 02, 03 | agent | Dec 22 afternoon | todo |
 | 05 | [Tirion worker](05-tirion-worker.md) | 02 | agent | Dec 22 afternoon | todo |
@@ -54,3 +54,4 @@ If a task slips past its target, **cut scope** (see `plan.md` §8), don't push t
 
 | Task | PR | Merged | Notes |
 |------|----|--------|-------|
+| 01 | [#1](https://github.com/spignelon/Gulaam/pull/1) | 2026-12-22 | Tirion, 4 rounds (1 review fix: TS5097); CI + SonarCloud gate green on PR and main; .env.example + npm install by supervisor |

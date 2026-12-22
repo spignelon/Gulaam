@@ -16,7 +16,7 @@ Written by Claude Code (supervisor) during autopilot Bootstrap, 2026-12-22 (IST 
 
 Gap criterion changed to branch < 95 % or lines < 100 % (14 files). See docs/BUILD_LOG.md. plan.md and T00 still describe line < 80 %; update them in a docs PR.
 
-## B3: SonarQube Cloud — needs the user
+## B3: SonarQube Cloud — partly resolved (Actions secret exists; CI scan + gate check green). Still needs the user
 
 - `SONAR_TOKEN` and `SONAR_ORG` are not in the Claude Code environment, and `SET_SECRETS: no`.
 - Blocks: T00 step 7 (target baseline scan), creating the `spignelon_Gulaam` / `spignelon_gulaam-target` projects, and the Sonar step of Gulaam CI → **no PR can be merged** (AUTOPILOT: never merge with failing CI).

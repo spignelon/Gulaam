@@ -22,3 +22,23 @@
 - Target is a pnpm repo (`packageManager: pnpm@11.26.0`; its package-lock.json is stale). Stryker 10.2.0 + vitest-runner added with pnpm; `plugins` must be listed explicitly under pnpm. Pushed to fork `main` as 2d5fa28.
 - `pnpm exec stryker run -m src/sdk/events.ts`: 71 mutants, 57 killed, 7 survived, 7 no coverage, score 80.28 %, **1 m 18 s** (< 2 min OK).
 - Step 7 (Sonar baseline) blocked: `SONAR_TOKEN` / `SONAR_ORG` not in environment.
+
+## T01 — Scaffold + CI + Sonar ([#1](https://github.com/spignelon/Gulaam/pull/1), merged e5ccf87)
+
+- Tirion session `sess_9ea6897f429e3342`, model `nvidia/nemotron-3.5-super-vl:free`, 4 rounds, 20 provider requests (22 of the day's 50 used incl. smoke tests).
+- r1: permission_fail (network for `git ls-remote`) → supervisor supplied action SHAs in the brief instead of widening permissions (a settings change to allow it was refused by the supervisor's own guard).
+- r2: permission_fail (Tirion floor refuses `.env*` writes) → supervisor wrote `.env.example` verbatim from plan.md §9 (disclosed in PR).
+- r3: files written; permission_fail on `npm install` (network) → run by supervisor.
+- Review: `TS5097` `.ts` import extension in tests/version.test.ts → r4 Tirion fixed (`.js` NodeNext import). Supervisor re-ran `npm ci && typecheck && build && test`: pass, 100 % coverage.
+- CI: all steps green; SonarCloud Code Analysis check `success` on PR and on `main`. Sonar raised no issues (nothing to fix). The SonarCloud project is not readable through the public API (private), so the gate is read from the GitHub check.
+
+## T02 — Types, config, logger, manifest (in progress, branch `task/02-core-types-config-logger`, 5104ff3)
+
+- Tirion session `sess_82982811291e85f5`, `nvidia/nemotron-3.5-super-vl:free`.
+- r1: 18 requests, success. Supervisor check: typecheck pass, 20/20 tests, coverage 88 %.
+- Review sent back: (1) `affordableItems` returned MAX_SAFE_INTEGER on NaN → unlimited spend on a failed quota read; (2) duplicate TARGET_REPO_PATH error; (3) cognitive complexity > 12 in `buildConfigFromEnv` / `validateNumberRanges`; (4) `catch { return {} }` swallowed a corrupt manifest and `recordRestart` wrote `start: ''`; (5) manifest branch coverage 46 %.
+- r2 attempt on local `qwen3:8b` (Ollama): smoke test worked (3 requests, ~40 s/request), but the round and the Ollama server were killed by Claude Code for critical memory pressure on this 16 GiB machine. No files changed. **Local fallback abandoned.**
+- r2 on OpenRouter, 9 requests (all that was left): `incomplete / step_limit`. Fixes 1–4 applied (table-driven parsing, safe `affordableItems`, single error, manifest throws on corrupt/missing). Fix 5 (manifest tests) not done: manifest branch coverage 42.85 %. typecheck pass, 22/22 tests, overall 96.5 % lines.
+- Daily free quota exhausted: `{used: 50, limit: 50, remaining: 0}` at 02:20 IST. Next reset 05:30 IST.
+- **Model switch (user-approved, 2026-12-22 ~11:00 IST):** development rounds now run Tirion on `claude-sonnet-5-5` via Tirion's `claude_code` provider (the user's Claude Team plan; no key stored). The real shift stays on OpenRouter free.
+- r3 (`claude-sonnet-5-5`, 26 s, ~$0.31 notional): manifest tests added. Supervisor check: typecheck pass, 28/28 tests, lines 98.1 %, manifest.ts 100 % lines / 70 % branches, config.ts 98.1 % lines.
