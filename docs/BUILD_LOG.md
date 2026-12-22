@@ -48,3 +48,10 @@
 - Tirion session `sess_8274a3b683ce1c81`, `claude-sonnet-5-5` (Team plan via `claude_code`).
 - r1: 13 requests, 3 m 11 s, success. Used omega-memory `FileMemoryStore` (read from installed `.d.ts`; `encryption: false`, `readLog: false`). Journal tail repair via a recovery marker line (never rewrites the file). Supervisor check: typecheck + build pass, 69/69 tests, src/state 97.2 % lines.
 - Review sent back: state-layer warnings were logged as `[QUEUED]`, which would make the night-shift log misleading → r2 (17 requests) added a `STATE` log stage. Re-verified: typecheck pass, 69/69 tests.
+
+## T04 — Sonar & GitHub clients
+
+- Tirion session `sess_52e65820f85fff6c`, `claude-sonnet-5-5`.
+- Supervisor pre-verified facts given in the brief (Tirion has no network): `@sonar/scan` 5.1.0 `--help` (only `-D/--define`, `-v`, `-X`, `-h`), SonarQube Cloud endpoints, gh flags, Scout gap criterion.
+- r1: 13 requests, 6 m 34 s; 30 files; 183/183 tests, src/integrations 99.1 % lines. Tirion disclosed one python3 shell edit of sonarClient.ts (content re-verified).
+- Review sent back: (1) `commit` was not journalled (CLAUDE.md §4.3); (2) clean-tree recovery ran `reset --hard`/`clean -fd` with no check of which repo it touched → r2 (19 requests) added journalled commits and `RecoveryRefusedError` guards (toplevel = target path, origin = fork, not Gulaam's own checkout). 194/194 tests, typecheck pass.

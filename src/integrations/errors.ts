@@ -1,0 +1,96 @@
+/** Typed errors for the Sonar, git and GitHub integrations. None of them ever carries a token. */
+
+export class SonarApiError extends Error {
+  readonly endpoint: string;
+  readonly status: number | undefined;
+
+  constructor(endpoint: string, message: string, status?: number, options?: ErrorOptions) {
+    super(`Sonar ${endpoint}: ${message}`, options);
+    this.name = 'SonarApiError';
+    this.endpoint = endpoint;
+    this.status = status;
+  }
+}
+
+/** The compute-engine task finished as FAILED or CANCELED. */
+export class SonarTaskError extends Error {
+  readonly ceTaskId: string;
+  readonly taskStatus: string;
+
+  constructor(ceTaskId: string, taskStatus: string) {
+    super(`Sonar analysis task ${ceTaskId} ended as ${taskStatus}`);
+    this.name = 'SonarTaskError';
+    this.ceTaskId = ceTaskId;
+    this.taskStatus = taskStatus;
+  }
+}
+
+export class SonarTimeoutError extends Error {
+  readonly timeoutMs: number;
+
+  constructor(what: string, timeoutMs: number) {
+    super(`Timed out after ${timeoutMs} ms waiting for ${what}`);
+    this.name = 'SonarTimeoutError';
+    this.timeoutMs = timeoutMs;
+  }
+}
+
+export class SonarScanError extends Error {
+  constructor(message: string) {
+    super(`SonarScanner: ${message}`);
+    this.name = 'SonarScanError';
+  }
+}
+
+export class GitCommandError extends Error {
+  readonly args: readonly string[];
+  readonly code: number;
+  readonly stderr: string;
+
+  constructor(args: readonly string[], code: number, stderr: string) {
+    super(`git ${args.join(' ')} failed with code ${code}: ${stderr.trim()}`);
+    this.name = 'GitCommandError';
+    this.args = args;
+    this.code = code;
+    this.stderr = stderr;
+  }
+}
+
+export class GitHubCommandError extends Error {
+  readonly args: readonly string[];
+  readonly code: number;
+  readonly stderr: string;
+
+  constructor(args: readonly string[], code: number, stderr: string, detail?: string) {
+    const suffix = detail === undefined ? stderr.trim() : detail;
+    super(`gh ${args.join(' ')} failed with code ${code}: ${suffix}`);
+    this.name = 'GitHubCommandError';
+    this.args = args;
+    this.code = code;
+    this.stderr = stderr;
+  }
+}
+
+/** The fork safety guard refused to start (CLAUDE.md §4.3b). */
+export class ForkGuardError extends Error {
+  constructor(message: string) {
+    super(`Fork guard: ${message}`);
+    this.name = 'ForkGuardError';
+  }
+}
+
+/** Clean-tree recovery (reset --hard, clean -fd) refused because the repository is not provably the target. */
+export class RecoveryRefusedError extends Error {
+  constructor(message: string) {
+    super(`Recovery refused: ${message}`);
+    this.name = 'RecoveryRefusedError';
+  }
+}
+
+/** A merge was requested without a passing gate result. */
+export class MergeRefusedError extends Error {
+  constructor(message: string) {
+    super(`Merge refused: ${message}`);
+    this.name = 'MergeRefusedError';
+  }
+}
