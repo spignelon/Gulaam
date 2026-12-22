@@ -63,3 +63,9 @@
 - r1: 7 requests, 3 m 11 s, success. 249/249 tests; tirionWorker 99.4 %, quotaReader 100 %, prompts 100 % lines. Tirion disclosed a shell heredoc append to errors.ts (pure append, reviewed).
 - Supervisor real smoke test (scratch script, not repo code): `runTirion` against the real tirion 0.6.0.998 binary with profile `claude` → `success`, 2 requests, 5.0 s, session `sess_78fa97db4dd8cbfe`, file written. All flags match CLAUDE.md §4.2; no change needed.
 - Sonar on PR #5: 1 new issue (regex backtracking, quotaReader.ts:73 trailing-slash strip) → r2 (3 requests) linear `stripTrailingSlashes` + long-input test. 250/250 tests. Fixed on the same PR.
+
+## T06 — Mutation runner
+
+- Tirion session `sess_8be3377fa4b73e38`, `claude-sonnet-5-5`; supervisor supplied real Stryker report schema, timings and counts from the fork.
+- r1: 16 requests. Code complete; Tirion ended `incomplete` only because vitest also collected the Omega cookbook `*.test.mjs` files the supervisor had saved under `.build/omega-ref/` for T07 (they import `@omega/core`). **Supervisor mistake, not Tirion's**: renamed those reference files to `*.test.mjs.txt`; no repo change. 325/325 tests.
+- Supervisor real run (scratch script) on the fork's `src/sdk/events.ts`: tests green, 71 mutants, killed 57, survived 7, no coverage 7 → kill-rate 57/64 = **89.06 %**, pass at 70, 79.5 s. Survivor text for the retry prompt verified (lines 78, 90, 99, 101, 109 `typeof … === "string"` → `true`). Fork tree left clean.
