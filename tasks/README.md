@@ -35,8 +35,8 @@ Never commit `.env`, tokens or `node_modules/`. Never install from the `@omega/*
 | 02 | [Types, config, logger, manifest](02-core-types-config-logger.md) | 01 | agent | Dec 22 midday | done |
 | 03 | [State: ledger, effects journal, quarantine](03-state-layer.md) | 02 | agent | Dec 22 midday | done |
 | 04 | [Sonar & GitHub clients](04-sonar-github-clients.md) | 02, 03 | agent | Dec 22 afternoon | done |
-| 05 | [Tirion worker](05-tirion-worker.md) | 02 | agent | Dec 22 afternoon | in-progress |
-| 06 | [Mutation runner](06-mutation-runner.md) | 02 | agent | Dec 22 afternoon | todo |
+| 05 | [Tirion worker](05-tirion-worker.md) | 02 | agent | Dec 22 afternoon | done |
+| 06 | [Mutation runner](06-mutation-runner.md) | 02 | agent | Dec 22 afternoon | in-progress |
 | 07 | [Omega shift workflow](07-shift-workflow.md) | 03–06 | agent | Dec 22 late afternoon | todo |
 | 08 | [CLI, loop, preflight, demo mode](08-cli-loop-preflight-demo.md) | 07 | agent | Dec 22 evening | todo |
 | 09 | [Morning report](09-morning-report.md) | 02, 03 | agent | Dec 22 evening (parallel with 08) | todo |
@@ -58,3 +58,4 @@ If a task slips past its target, **cut scope** (see `plan.md` §8), don't push t
 | 02 | [#2](https://github.com/spignelon/Gulaam/pull/2) | 2026-12-22 | Tirion, 3 rounds (reviewer found unlimited-spend-on-NaN and swallowed corrupt manifest); Sonar 0 new issues, 95.2 % new coverage |
 | 03 | [#3](https://github.com/spignelon/Gulaam/pull/3) | 2026-12-22 | Tirion, 2 rounds (reviewer: honest STATE log stage); Sonar 0 new issues, 96.2 % new coverage |
 | 04 | [#4](https://github.com/spignelon/Gulaam/pull/4) | 2026-12-22 | Tirion, 3 rounds (reviewer: journalled commits, guarded reset; Sonar: 2 regex-backtracking issues fixed on the PR); 0 new issues, 98.4 % new coverage |
+| 05 | [#5](https://github.com/spignelon/Gulaam/pull/5) | 2026-12-22 | Tirion, 2 rounds; real tirion smoke test passed; Sonar: 1 regex issue fixed on the PR; 0 new issues, 98.5 % new coverage |

@@ -1,6 +1,6 @@
 # 06 — Mutation runner
 
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 02
 - **Branch:** `task/06-mutation-runner`
 - **Plan reference:** plan.md §5 (MutationJudge); CLAUDE.md §4.4
@@ -15,7 +15,7 @@ The judge that decides whether AI-written tests actually catch bugs.
 - Fixtures in `tests/fixtures/` (zero mutants, all killed, all survived, malformed, missing report) and `tests/mutationParser.test.ts`
 
 ## Acceptance criteria
-- [ ] Kill-rate math has hand-computed expectations, including division by zero
-- [ ] A malformed/missing report returns a typed failure, never throws
-- [ ] Coverage >= 80%; typecheck/tests pass; Sonar gate green
-- [ ] Once T00 is done, run it once on one real target file and paste the summary in the PR
+- [x] Kill-rate math has hand-computed expectations, including division by zero
+- [x] A malformed/missing report returns a typed failure, never throws
+- [x] Coverage >= 80%; typecheck/tests pass; Sonar gate green
+- [x] Once T00 is done, run it once on one real target file and paste the summary in the PR
