@@ -8,7 +8,7 @@ import {
 } from '../integrations/prBody.js';
 import { isMergeableGate, type GateResult } from '../integrations/sonarClient.js';
 import { advance, isStopped, parseItemContext, toJson } from './context.js';
-import { contextTool, CTX_AND_BODY_SCHEMA, CTX_SCHEMA, jsonTool } from './stepSupport.js';
+import { contextTool, CTX_AND_BODY_SCHEMA, CTX_SCHEMA, jsonTool, READ_ONLY_TOOL } from './stepSupport.js';
 import type { ItemContext, WorkflowDeps } from './types.js';
 
 type GateDeps = Pick<
@@ -178,6 +178,7 @@ export function createGatekeeperTools(
       'Gatekeeper: collect the measured facts and the prompt for the short PR-body step.',
       CTX_SCHEMA,
       async (input) => briefBody(parseItemContext(input.ctx)),
+      READ_ONLY_TOOL,
     ),
     pr: jsonTool(
       'gatekeeper_open_pr',
