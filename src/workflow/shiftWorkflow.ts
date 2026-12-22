@@ -1,8 +1,6 @@
-import { randomUUID } from 'crypto';
 import { join } from 'path';
 import {
   agentStep,
-  createOmega,
   createWorkflowCheckpointer,
   defineWorkflow,
   FileOmegaDurableTaskJournalStore,
@@ -10,21 +8,22 @@ import {
   inputStep,
   outputStep,
   toolStep,
-  WORKFLOW_CHECKPOINT_RUNNING_METADATA_KEY,
   type AgentWorkflowRunOutput,
+  type OmegaAgent,
   type OmegaApp,
   type OmegaWorkflow,
   type ToolDefinition,
   type WorkflowCheckpointer,
-  type WorkflowRunRecord,
 } from '@future-agi/omega-core';
+import { createOmega } from '@future-agi/omega-sdk';
 import { emptyContext, parseItemContext, toJson } from './context.js';
 import { createGatekeeperTools } from './gatekeeperRole.js';
 import { createMutationJudgeTools } from './mutationJudgeRole.js';
+import { markFailedRunResumable } from './omegaResume.js';
 import { createRoleAgents } from './roles.js';
 import { createScoutTools, selectItems } from './scoutRole.js';
 import { createTestForgeTools } from './testForgeRole.js';
-import type { ItemContext, ItemRunResult, ShiftItemInput, WorkflowDeps } from './types.js';
+import type { ItemContext, ItemRunResult, RoleName, ShiftItemInput, WorkflowDeps } from './types.js';
 
 export interface ShiftWorkflow {
   /** Runs one item end to end, or resumes it from its Omega checkpoint, or reports it finished. */
@@ -64,12 +63,22 @@ function chain(node: string): { ctx: string } {
  * deterministic toolStep that reads the previous step's checkpointed output; steps of a stopped item pass their
  * context through, so the graph needs no conditional edges and a resume is always "continue at the next node".
  */
-export function buildShiftWorkflow(deps: WorkflowDeps): { workflow: OmegaWorkflow; tools: ToolDefinition[] } {
-  const roles = createRoleAgents();
+export function buildShiftWorkflow(deps: WorkflowDeps): {
+  workflow: OmegaWorkflow;
+  tools: ToolDefinition[];
+  roles: Record<RoleName, OmegaAgent>;
+} {
   const scout = createScoutTools(deps);
   const forge = createTestForgeTools(deps);
   const judge = createMutationJudgeTools(deps);
   const gate = createGatekeeperTools(deps);
+  // The role agents own the very ToolDefinition objects the toolSteps below execute.
+  const roles = createRoleAgents({
+    SCOUT: Object.values(scout),
+    TESTFORGE: Object.values(forge),
+    MUTATIONJUDGE: Object.values(judge),
+    GATEKEEPER: Object.values(gate),
+  });
   const workflow = defineWorkflow({
     id: WORKFLOW_ID,
     name: 'Gulaam shift item',
@@ -104,7 +113,7 @@ export function buildShiftWorkflow(deps: WorkflowDeps): { workflow: OmegaWorkflo
     ...Object.values(judge),
     ...Object.values(gate),
   ];
-  return { workflow, tools };
+  return { workflow, tools, roles };
 }
 
 function describeFailure(run: AgentWorkflowRunOutput): string {
@@ -124,32 +133,8 @@ function contextOf(output: unknown, item: ShiftItemInput): ItemContext {
   }
 }
 
-/**
- * A step that threw leaves a failed record with no "running" marker, and Omega would start such a thread over
- * from its first node. Marking the record exactly as Omega marks a run whose process stopped between rounds makes
- * the thread continue from its last checkpoint, re-running only the step that failed.
- */
-async function markResumable(store: FileWorkflowRunStore, record: WorkflowRunRecord): Promise<void> {
-  const marked = record.metadata?.[WORKFLOW_CHECKPOINT_RUNNING_METADATA_KEY] !== undefined;
-  if (record.run.status !== 'failed' || marked) {
-    return;
-  }
-  await store.saveIf(record.id, (current) =>
-    current === undefined
-      ? undefined
-      : {
-          workflow: current.workflow,
-          input: current.input,
-          run: current.run,
-          streamEvents: current.streamEvents,
-          createdAt: current.createdAt,
-          metadata: { ...current.metadata, [WORKFLOW_CHECKPOINT_RUNNING_METADATA_KEY]: randomUUID() },
-        },
-  );
-}
-
 export function createShiftWorkflow(deps: WorkflowDeps): ShiftWorkflow {
-  const { workflow, tools } = buildShiftWorkflow(deps);
+  const { workflow, tools, roles } = buildShiftWorkflow(deps);
   const store = new FileWorkflowRunStore(join(deps.runsDir, 'omega', 'workflow-runs.json'));
   const checkpointer: WorkflowCheckpointer = createWorkflowCheckpointer({
     store,
@@ -162,7 +147,7 @@ export function createShiftWorkflow(deps: WorkflowDeps): ShiftWorkflow {
   function appFor(item: ShiftItemInput): OmegaApp {
     return createOmega({
       providers: [deps.prBodyModel],
-      agents: Object.values(createRoleAgents()),
+      agents: Object.values(roles),
       tools,
       journal: { store: journalStore, runId: toolJournalRunId(item.id) },
     });
@@ -190,7 +175,7 @@ export function createShiftWorkflow(deps: WorkflowDeps): ShiftWorkflow {
       return { status: 'skipped', context: contextOf(head.run.output, item) };
     }
     if (head !== undefined) {
-      await markResumable(store, head);
+      await markFailedRunResumable(store, head);
       const last = head.run.checkpoints.at(-1);
       deps.logger.log('STATE', item.id, `resuming from Omega checkpoint ${last?.id ?? '?'} (next: ${(last?.nextNodeIds ?? []).join(',') || 'failed step'})`);
     }

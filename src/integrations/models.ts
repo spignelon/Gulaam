@@ -7,6 +7,7 @@ import {
   type ModelRequest,
   type ModelResponse,
 } from '@future-agi/omega-core';
+// The only call-budget primitive Omega 1.9.0 exports (not in the omega-core root, /framework or omega-sdk); it wraps the provider in production on purpose.
 import { withCallBudget } from '@future-agi/omega-core/testing';
 import { plannedItems, type GulaamConfig } from '../config.js';
 import { extractPrFacts, GENERIC_PR_BODY, renderPrBodyTemplate, type PrFacts } from './prBody.js';

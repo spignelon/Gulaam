@@ -18,6 +18,8 @@ import type {
   ReportState,
   TirionData,
   TirionRecord,
+  TraceSpanRow,
+  TracesData,
   Unreadable,
 } from './model.js';
 
@@ -292,6 +294,44 @@ export async function loadQuarantine(runsDir: string): Promise<QuarantineData> {
   }
 }
 
+const TRACE_EVENT_KIND = 'span.custom';
+const TRACE_SPAN_KIND_KEY = 'omega.span.kind';
+
+/** One line of runs/omega/traces.jsonl: an Omega `span.custom` event whose data carries name, durationMs and the span kind. */
+export function parseSpanLine(line: string): TraceSpanRow | undefined {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(line);
+  } catch {
+    return undefined;
+  }
+  const data = isRecord(raw) && raw.kind === TRACE_EVENT_KIND ? raw.data : undefined;
+  if (!isRecord(data) || typeof data.name !== 'string' || typeof data.durationMs !== 'number') {
+    return undefined;
+  }
+  if (!Number.isFinite(data.durationMs) || data.durationMs < 0) {
+    return undefined;
+  }
+  const kind = isRecord(data.attributes) ? data.attributes[TRACE_SPAN_KIND_KEY] : undefined;
+  return { name: data.name, kind: typeof kind === 'string' ? kind : 'unknown', durationMs: data.durationMs };
+}
+
+/** A truncated last line (a kill mid-write) or any other unparseable line is counted as unreadable, never fatal. */
+export function loadTraces(runsDir: string): TracesData {
+  const unreadable = emptyUnreadable();
+  const text = readBytesOrUndefined(join(runsDir, 'omega', 'traces.jsonl'), unreadable)?.toString('utf8');
+  const spans: TraceSpanRow[] = [];
+  for (const line of text === undefined ? [] : nonBlankLines(text)) {
+    const span = parseSpanLine(line);
+    if (span === undefined) {
+      noteUnreadable(unreadable, line);
+    } else {
+      spans.push(span);
+    }
+  }
+  return { present: text !== undefined, spans, unreadable };
+}
+
 export async function loadReportState(runsDir: string): Promise<ReportState> {
   return {
     log: loadLog(runsDir),
@@ -300,5 +340,6 @@ export async function loadReportState(runsDir: string): Promise<ReportState> {
     tirion: loadTirion(runsDir),
     manifest: loadManifest(runsDir),
     quarantine: await loadQuarantine(runsDir),
+    traces: loadTraces(runsDir),
   };
 }

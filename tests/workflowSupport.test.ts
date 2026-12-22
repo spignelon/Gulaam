@@ -8,7 +8,6 @@ import type { SonarClient } from '../src/integrations/sonarClient.js';
 import type { ShiftLogger } from '../src/logging/shiftLogger.js';
 import { createEffectsJournal } from '../src/state/effectsJournal.js';
 import { advance, emptyContext, isStopped, parseItemContext, parseShiftItem, toJson } from '../src/workflow/context.js';
-import { createRoleAgents, ROLE_AGENT_IDS } from '../src/workflow/roles.js';
 import { createTestForgeTools, tirionKey } from '../src/workflow/testForgeRole.js';
 import { createMutationInvoker, createScanInvoker, createTirionInvoker } from '../src/workflow/wiring.js';
 import { createItemLedger } from '../src/state/itemLedger.js';
@@ -57,19 +56,6 @@ describe('workflow context', () => {
     advance(ledger, 'a', 'BRANCH_READY', { attempts: 2 });
     advance(ledger, 'a', 'MERGED');
     expect(ledger.get('a')).toMatchObject({ stage: 'BRANCH_READY', branch: 'b', attempts: 2 });
-  });
-});
-
-describe('roles', () => {
-  it('declares four distinct named agents that are offered no tools', () => {
-    const roles = createRoleAgents();
-    const ids = Object.values(roles).map((role) => role.spec.id);
-    expect(new Set(ids).size).toBe(4);
-    expect(ids.sort()).toEqual(Object.values(ROLE_AGENT_IDS).sort());
-    expect(roles.TESTFORGE.spec.name).toBe('TestForge');
-    for (const role of Object.values(roles)) {
-      expect(role.tools).toEqual([]);
-    }
   });
 });
 

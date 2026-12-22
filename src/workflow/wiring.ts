@@ -3,15 +3,28 @@ import type { CommandRunner } from '../integrations/commandRunner.js';
 import { SonarScanError } from '../integrations/errors.js';
 import { runMutationCheck } from '../integrations/mutationRunner.js';
 import type { PollOptions, SonarClient } from '../integrations/sonarClient.js';
-import { existingTestDirs, scanAndWait } from '../integrations/sonarScan.js';
+import { existingTestDirs, scanAndWait, type PullRequestScan } from '../integrations/sonarScan.js';
 import { runTirion, type TirionDeps } from '../integrations/tirionWorker.js';
+import { traceSpan } from '../tracing/omegaTraces.js';
 import type { MutationInvoker, ScanInvoker, TirionInvoker } from './types.js';
 
 const COVERAGE_TIMEOUT_MS = 15 * 60 * 1000;
 const MS_PER_MINUTE = 60_000;
 
+/** One Omega SDK span per headless Tirion invocation (the whole supervised child process, retries included). */
 export function createTirionInvoker(deps: TirionDeps = {}): TirionInvoker {
-  return (options) => runTirion(options, deps);
+  return (options) =>
+    traceSpan('tirion.invoke', 'chain', { item: options.accountLabel ?? '-', resultFile: options.resultFile }, () =>
+      runTirion(options, deps),
+    );
+}
+
+/** Traces only the Stryker command (`npx stryker ...`); the fast-fail Vitest run before it is not a Stryker run. */
+function traceStryker(run: CommandRunner, file: string): CommandRunner {
+  return (program, args, options) =>
+    args[0] === 'stryker'
+      ? traceSpan('stryker.run', 'tool', { file }, () => run(program, args, options), { captureOutput: true })
+      : run(program, args, options);
 }
 
 export function createMutationInvoker(
@@ -20,7 +33,7 @@ export function createMutationInvoker(
 ): MutationInvoker {
   return (relativeFile) =>
     runMutationCheck({
-      run,
+      run: traceStryker(run, relativeFile),
       targetRepoPath: config.targetRepoPath,
       relativeFile,
       minScore: config.minMutationScore,
@@ -50,29 +63,62 @@ export function createScanInvoker(
   config: ScanConfig,
   poll: PollOptions = {},
 ): ScanInvoker {
-  return async ({ pullRequest }) => {
-    const coverage = await run('npx', ['vitest', 'run', '--coverage', '--coverage.reporter=lcov'], {
-      cwd: config.targetRepoPath,
-      timeoutMs: COVERAGE_TIMEOUT_MS,
-    });
-    if (coverage.code !== 0) {
-      throw new SonarScanError(`coverage run in the target exited with code ${coverage.code}`);
-    }
-    return scanAndWait(
-      run,
-      client,
-      {
-        targetRepoPath: config.targetRepoPath,
-        hostUrl: config.sonarHostUrl,
-        token: config.sonarToken,
-        organization: config.sonarTargetOrg,
-        projectKey: config.sonarTargetProjectKey,
-        tests: existingTestDirs(config.targetRepoPath, config.sonarTargetTests),
-        testInclusions: config.sonarTargetTestInclusions,
-        sourceExclusions: config.sonarTargetSourceExclusions,
-        ...(pullRequest === undefined ? {} : { pullRequest }),
-      },
-      poll,
+  return ({ pullRequest }) =>
+    traceSpan(
+      'sonar.scan',
+      'tool',
+      { scope: pullRequest === undefined ? 'branch' : `pr-${pullRequest.key}` },
+      () => scanInTarget(run, client, config, poll, pullRequest),
+      { captureOutput: true },
     );
+}
+
+async function scanInTarget(
+  run: CommandRunner,
+  client: Pick<SonarClient, 'waitForTask'>,
+  config: ScanConfig,
+  poll: PollOptions,
+  pullRequest: PullRequestScan | undefined,
+): Promise<string> {
+  const coverage = await run('npx', ['vitest', 'run', '--coverage', '--coverage.reporter=lcov'], {
+    cwd: config.targetRepoPath,
+    timeoutMs: COVERAGE_TIMEOUT_MS,
+  });
+  if (coverage.code !== 0) {
+    throw new SonarScanError(`coverage run in the target exited with code ${coverage.code}`);
+  }
+  return scanAndWait(
+    run,
+    client,
+    {
+      targetRepoPath: config.targetRepoPath,
+      hostUrl: config.sonarHostUrl,
+      token: config.sonarToken,
+      organization: config.sonarTargetOrg,
+      projectKey: config.sonarTargetProjectKey,
+      tests: existingTestDirs(config.targetRepoPath, config.sonarTargetTests),
+      testInclusions: config.sonarTargetTestInclusions,
+      sourceExclusions: config.sonarTargetSourceExclusions,
+      ...(pullRequest === undefined ? {} : { pullRequest }),
+    },
+    poll,
+  );
+}
+
+/**
+ * The Sonar client with its gate wait (`evaluateGate`: poll until the analysis has a verdict) traced as one `sonar.gate`
+ * span. Everything else on the client is passed through untouched.
+ */
+export function traceSonarGate<S extends Pick<SonarClient, 'evaluateGate'>>(sonar: S): S {
+  return {
+    ...sonar,
+    evaluateGate: (scope, changedFiles, options) =>
+      traceSpan(
+        'sonar.gate',
+        'tool',
+        { scope: 'pullRequest' in scope ? `pr-${scope.pullRequest}` : `branch-${scope.branch}` },
+        () => sonar.evaluateGate(scope, changedFiles, options),
+        { captureOutput: true },
+      ),
   };
 }
