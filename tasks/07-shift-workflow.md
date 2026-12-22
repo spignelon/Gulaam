@@ -1,6 +1,6 @@
 # 07 — Omega shift workflow
 
-- **Status:** in-progress
+- **Status:** done
 - **Depends on:** 03, 04, 05, 06
 - **Branch:** `task/07-shift-workflow`
 - **Plan reference:** plan.md §4, §5; CLAUDE.md §4.1, §4.3, §4.4
@@ -19,8 +19,8 @@ Scout → TestForge → MutationJudge → Gatekeeper as four named roles in a cr
 - Integration test with fakes (Tirion, Stryker, Sonar, GitHub): happy path, retry path, quarantine path, and a **crash injected at every stage boundary then resumed**, asserting identical final state and zero duplicate effects
 
 ## Acceptance criteria
-- [ ] Crash-at-every-stage test passes; no repeated Tirion call or commit after resume
-- [ ] Quarantined files are skipped in later cycles; a failed Sonar gate never leads to a merge (test with a fake gate returning ERROR)
-- [ ] Every function cognitive complexity <= 12
-- [ ] All events go through the shift logger
-- [ ] Coverage >= 80%; typecheck/tests pass; Sonar gate green
+- [x] Crash-at-every-stage test passes; no repeated Tirion call or commit after resume
+- [x] Quarantined files are skipped in later cycles; a failed Sonar gate never leads to a merge (test with a fake gate returning ERROR)
+- [x] Every function cognitive complexity <= 12
+- [x] All events go through the shift logger
+- [x] Coverage >= 80%; typecheck/tests pass; Sonar gate green

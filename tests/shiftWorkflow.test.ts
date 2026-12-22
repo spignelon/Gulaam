@@ -1,0 +1,303 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { mkdtempSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
+import {
+  FILE,
+  ITEM,
+  newWorld,
+  PR_BODY_TEXT,
+  mutationResult,
+  readEffectKeys,
+  readLedgerStage,
+  runUntilDone,
+  startProcess,
+  type World,
+} from './helpers/shiftHarness.js';
+
+beforeAll(() => {
+  // Omega seals its run store with a per-user key; keep it inside the test's own temp directory.
+  process.env.OMEGA_HOME = mkdtempSync(join(tmpdir(), 'gulaam-omega-home-'));
+});
+
+function logsContaining(world: World, text: string): string[] {
+  return world.logs.filter((line) => line.includes(text));
+}
+
+interface Snapshot {
+  context: unknown;
+  ledgerStage: string | undefined;
+  tirionAttempts: number[];
+  commits: string[];
+  pushes: string[];
+  prs: number;
+  merges: number[];
+  labels: number[];
+  comments: number;
+  scans: string[];
+  branchDeletes: string[];
+  mutationCalls: number;
+  effects: string[];
+}
+
+async function finish(world: World): Promise<{ snapshot: Snapshot; restarts: number }> {
+  const { result, restarts } = await runUntilDone(world);
+  if (result.status === 'failed') {
+    throw new Error(result.error);
+  }
+  return {
+    restarts,
+    snapshot: {
+      context: result.context,
+      ledgerStage: readLedgerStage(world),
+      tirionAttempts: world.tirionCalls.map((call) => call.attempt),
+      commits: world.commits,
+      pushes: world.pushes,
+      prs: world.prs.length,
+      merges: world.merges,
+      labels: world.labels,
+      comments: world.comments.length,
+      scans: world.scans,
+      branchDeletes: world.branchDeletes,
+      mutationCalls: world.mutationCalls,
+      effects: readEffectKeys(world).sort(),
+    },
+  };
+}
+
+function retryWorld(): World {
+  return newWorld({ mutations: [mutationResult(false, 40, 2), mutationResult(true, 85)] });
+}
+
+function quarantineWorld(): World {
+  return newWorld({ mutations: [mutationResult(false, 40, 2), mutationResult(false, 50, 1)] });
+}
+
+function refusedWorld(): World {
+  return newWorld({ gate: { status: 'ERROR', newIssues: 0, conditions: [{ metric: 'new_coverage', status: 'ERROR', actualValue: '40', errorThreshold: '80' }] } });
+}
+
+describe('shift workflow paths', () => {
+  it('happy path: Scout to MERGED, Sonar passes before the merge, then the base branch is re-scanned', async () => {
+    const world = newWorld();
+    const { snapshot, restarts } = await finish(world);
+    expect(restarts).toBe(0);
+    expect(snapshot.context).toMatchObject({ outcome: 'MERGED', merged: true, prNumber: 12, mutationRounds: 1 });
+    expect(snapshot.ledgerStage).toBe('MERGED');
+    expect(snapshot.tirionAttempts).toEqual([1]);
+    expect(snapshot.commits).toEqual(['tests-r1']);
+    expect(snapshot.pushes).toHaveLength(1);
+    expect(snapshot.merges).toEqual([12]);
+    expect(world.events).toEqual(['scan:pr', 'gate', 'merge', 'scan:base']);
+    expect(world.bodyCalls).toBe(1);
+    expect(world.prBodies[0]).toContain(PR_BODY_TEXT);
+    expect(world.prBodies[0]).toMatch(/Tirion-session: sess-1\s*$/);
+  });
+
+  it('logs every handoff between the four roles', async () => {
+    const world = newWorld();
+    await finish(world);
+    expect(logsContaining(world, '→ [TESTFORGE]').some((line) => line.startsWith('SCOUT '))).toBe(true);
+    expect(logsContaining(world, '→ [MUTATIONJUDGE]').some((line) => line.startsWith('TESTFORGE '))).toBe(true);
+    expect(logsContaining(world, '→ [GATEKEEPER]').some((line) => line.startsWith('MUTATIONJUDGE '))).toBe(true);
+  });
+
+  it('briefs Tirion with the file and its open Sonar issues', async () => {
+    const world = newWorld();
+    await finish(world);
+    const prompt = world.tirionCalls[0]?.prompt ?? '';
+    expect(prompt).toContain(FILE);
+    expect(prompt).toContain('Remove this unused variable');
+  });
+
+  it('retry path: one retry with the surviving mutants, then merged', async () => {
+    const world = retryWorld();
+    const { snapshot } = await finish(world);
+    expect(snapshot.context).toMatchObject({ outcome: 'MERGED', mutationRounds: 2 });
+    expect(snapshot.tirionAttempts).toEqual([1, 2]);
+    expect(snapshot.commits).toEqual(['tests-r1', 'tests-r2']);
+    expect(world.tirionCalls[1]?.prompt).toContain('was mutated to');
+    expect(snapshot.mutationCalls).toBe(2);
+  });
+
+  it('quarantine path: two failed mutation rounds revert the branch, quarantine the file and open no PR', async () => {
+    const world = quarantineWorld();
+    const { snapshot } = await finish(world);
+    expect(snapshot.context).toMatchObject({ outcome: 'QUARANTINED' });
+    expect(snapshot.ledgerStage).toBe('QUARANTINED');
+    expect(snapshot.tirionAttempts).toEqual([1, 2]);
+    expect(snapshot.branchDeletes).toEqual(['gulaam/harden-src-sdk-events']);
+    expect(snapshot.pushes).toEqual([]);
+    expect(snapshot.prs).toBe(0);
+    expect(snapshot.scans).toEqual([]);
+    expect(world.mergeCalls).toBe(0);
+    expect(world.bodyCalls).toBe(0);
+  });
+
+  it('a quarantined file is skipped by Scout in later cycles and its item is never run again', async () => {
+    const world = quarantineWorld();
+    await finish(world);
+    const process2 = startProcess(world);
+    expect(await process2.selectItems(5)).toEqual([]);
+    const again = await process2.runItem(ITEM);
+    expect(again.status).toBe('skipped');
+    expect(world.tirionCalls).toHaveLength(2);
+    expect(logsContaining(world, 'skipped (checkpoint)')).toHaveLength(1);
+  });
+
+  it('a Tirion failure quarantines the file after reverting', async () => {
+    const world = newWorld({ tirionStatus: 'failed' });
+    const { snapshot } = await finish(world);
+    expect(snapshot.context).toMatchObject({ outcome: 'QUARANTINED' });
+    expect(snapshot.tirionAttempts).toEqual([1]);
+    expect(snapshot.mutationCalls).toBe(0);
+  });
+
+  it('a deferred Tirion (connection lost) is not quarantined and starts afresh in a later cycle', async () => {
+    const world = newWorld({ tirionStatus: 'deferred' });
+    const first = await startProcess(world).runItem(ITEM);
+    expect(first).toMatchObject({ status: 'completed', context: { outcome: 'DEFERRED' } });
+    expect(world.mutationCalls).toBe(0);
+    world.tirionStatus = 'success';
+    const second = await startProcess(world).runItem(ITEM);
+    expect(second).toMatchObject({ status: 'completed', context: { outcome: 'MERGED' } });
+    expect(world.tirionCalls).toHaveLength(2);
+  });
+
+  it('Sonar gate ERROR: REFUSED, labelled needs-human, commented, never merged', async () => {
+    const world = refusedWorld();
+    const { snapshot } = await finish(world);
+    expect(snapshot.context).toMatchObject({ outcome: 'REFUSED' });
+    expect(snapshot.ledgerStage).toBe('REFUSED');
+    expect(world.mergeCalls).toBe(0);
+    expect(snapshot.merges).toEqual([]);
+    expect(snapshot.labels).toEqual([12]);
+    expect(snapshot.comments).toBe(1);
+    expect(world.comments[0]).toContain('new_coverage=40');
+    expect(snapshot.scans).toEqual(['pr-12']);
+  });
+
+  it('gate OK but new issues > 0: REFUSED, never merged', async () => {
+    const world = newWorld({ gate: { status: 'OK', newIssues: 2, conditions: [] } });
+    const { snapshot } = await finish(world);
+    expect(snapshot.context).toMatchObject({ outcome: 'REFUSED' });
+    expect(world.mergeCalls).toBe(0);
+    expect(world.comments[0]).toContain('2 new issues');
+  });
+
+  it('a Sonar scan failure refuses instead of merging unverified', async () => {
+    const world = newWorld({ scanFails: true });
+    const { snapshot } = await finish(world);
+    expect(snapshot.context).toMatchObject({ outcome: 'REFUSED' });
+    expect(world.mergeCalls).toBe(0);
+    expect(world.comments[0]).toContain('Sonar analysis did not complete');
+  });
+
+  it('RUN_MODE=local stops after the verified local commit: no push, PR, Sonar or merge', async () => {
+    const world = newWorld({ local: true });
+    const { snapshot } = await finish(world);
+    expect(snapshot.context).toMatchObject({ outcome: 'LOCAL_ONLY' });
+    expect(snapshot.commits).toEqual(['tests-r1']);
+    expect(snapshot.pushes).toEqual([]);
+    expect(snapshot.scans).toEqual([]);
+    expect(world.mergeCalls).toBe(0);
+    expect(await startProcess(world).selectItems(3)).toEqual([]);
+  });
+
+  it('Scout lists a fresh file once and honours the limit', async () => {
+    const world = newWorld();
+    const items = await startProcess(world).selectItems(1);
+    expect(items).toEqual([{ id: 'src-sdk-events', file: FILE, uncoveredLines: 12, uncoveredConditions: 3, complexity: 9 }]);
+    expect(await startProcess(world).selectItems(0)).toEqual([]);
+  });
+
+  it('a merged item is skipped by Scout and by the workflow afterwards', async () => {
+    const world = newWorld();
+    await finish(world);
+    const next = startProcess(world);
+    expect(await next.selectItems(3)).toEqual([]);
+    expect((await next.runItem(ITEM)).status).toBe('skipped');
+    expect(world.tirionCalls).toHaveLength(1);
+  });
+});
+
+const HAPPY_POINTS = [
+  'scout',
+  'branch',
+  'tirion-after',
+  'commit-before:tests-r1',
+  'commit-after:tests-r1',
+  'mutation',
+  'push-after',
+  'pr-after',
+  'scan',
+  'gate',
+  'merge-after',
+  'rescan',
+];
+const RETRY_POINTS = [
+  'mutation',
+  'tirion-retry-after',
+  'commit-before:tests-r2',
+  'commit-after:tests-r2',
+  'mutation-retry',
+  'pr-after',
+  'merge-after',
+];
+const QUARANTINE_POINTS = ['tirion-after', 'mutation-retry', 'revert'];
+const REFUSED_POINTS = ['scan', 'gate'];
+
+async function assertCrashSafe(make: () => World, points: string[]): Promise<void> {
+  const baselineWorld = make();
+  const baseline = await finish(baselineWorld);
+  for (const point of points) {
+    const world = make();
+    world.crashes = [point];
+    const crashed = await finish(world);
+    expect(crashed.restarts, `crash at ${point} fired once`).toBe(1);
+    expect(crashed.snapshot, `final state after a crash at ${point}`).toEqual(baseline.snapshot);
+    const keys = readEffectKeys(world);
+    expect(new Set(keys).size, `no duplicate effects after a crash at ${point}`).toBe(keys.length);
+    expect(world.tirionCalls.length, `one Tirion call per attempt after a crash at ${point}`).toBe(
+      baselineWorld.tirionCalls.length,
+    );
+    expect(world.bodyCalls).toBe(baselineWorld.bodyCalls);
+  }
+}
+
+describe('crash at every stage boundary, then resume over the same runs/ directory', () => {
+  it('happy path', async () => {
+    await assertCrashSafe(() => newWorld(), HAPPY_POINTS);
+  }, 120_000);
+
+  it('retry path', async () => {
+    await assertCrashSafe(retryWorld, RETRY_POINTS);
+  }, 120_000);
+
+  it('quarantine path', async () => {
+    await assertCrashSafe(quarantineWorld, QUARANTINE_POINTS);
+  }, 120_000);
+
+  it('refused path', async () => {
+    await assertCrashSafe(refusedWorld, REFUSED_POINTS);
+  }, 120_000);
+
+  it('survives several crashes in a row', async () => {
+    const baseline = await finish(newWorld());
+    const world = newWorld();
+    world.crashes = ['branch', 'tirion-after', 'mutation', 'pr-after', 'gate', 'merge-after'];
+    const crashed = await finish(world);
+    expect(crashed.restarts).toBe(6);
+    expect(crashed.snapshot).toEqual(baseline.snapshot);
+  }, 120_000);
+
+  it('resume logs where it continues, and a finished item logs skipped (checkpoint)', async () => {
+    const world = newWorld();
+    world.crashes = ['gate'];
+    await runUntilDone(world);
+    expect(logsContaining(world, 'resuming from Omega checkpoint')).toHaveLength(1);
+    expect(logsContaining(world, 'workflow stopped at')).toHaveLength(1);
+    expect((await startProcess(world).runItem(ITEM)).status).toBe('skipped');
+    expect(logsContaining(world, 'skipped (checkpoint)')).toHaveLength(1);
+  });
+});
