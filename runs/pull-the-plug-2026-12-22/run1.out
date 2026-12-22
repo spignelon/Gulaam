@@ -1,0 +1,34 @@
+
+> gulaam@0.1.0 demo
+> node --import tsx src/index.ts demo
+
+2026-12-22T19:31:19+05:30 [STATE] item=- installing the demo target dependencies with `npm ci` in /Users/pushpendersingh/Documents/Hackathon/Gulaam/runs/demo/target
+2026-12-22T19:31:20+05:30 [STATE] item=- installed the demo target dependencies with `npm ci`
+2026-12-22T19:31:21+05:30 [STATE] item=- prepared the demo target at /Users/pushpendersingh/Documents/Hackathon/Gulaam/runs/demo/target from fixtures/demo-target
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- PASS node: v22.22.2 (need >= 22.18)
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- PASS git: git version 2.54.0 (Apple Git-157)
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- PASS tirion: tirion 0.6.0.998+810b44006d6a
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- PASS tirion auth: profile "claude" is listed and shows no problem
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- PASS @future-agi/omega-core: installed (1.9.0)
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- PASS @future-agi/omega-sdk: installed (1.9.0)
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- PASS @future-agi/omega-memory: installed (1.9.0)
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- PASS omega home: /Users/pushpendersingh/.omega is writable (Omega seals its run store with a key there)
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- SKIP gh auth: RUN_MODE=local: nothing is pushed, opened or scanned
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- SKIP sonar: RUN_MODE=local: nothing is pushed, opened or scanned
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- SKIP target remote: RUN_MODE=local: nothing is pushed, opened or scanned
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- PASS target tree: clean
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- PASS base branch: main exists locally
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- PASS fork guard: gulaam-demo/demo-target is the target and is not gulaam-demo-upstream/demo-target
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- PASS budget: QUOTA_SOURCE=unlimited: no pre-check; only real provider errors will stop work
+2026-12-22T19:31:22+05:30 [PREFLIGHT] item=- RESULT ok to start (0 warnings)
+2026-12-22T19:31:22+05:30 [STATE] item=- shift started at 2026-12-22T19:31:22+05:30; cycle every 1 min, heartbeat every 5 min, ends at 2026-12-22T20:31:22+05:30
+2026-12-22T19:31:23+05:30 [STATE] item=- coverage reading (local, start): coverage=30.81% line_coverage=32.99% branch_coverage=28%
+2026-12-22T19:31:23+05:30 [STATE] item=- cycle 1 started; the next one is due at 2026-12-22T19:32:23+05:30
+2026-12-22T19:31:23+05:30 [SCOUT] item=src-dates selected src/dates.ts: score 612, 0 files skipped as quarantined or finished
+2026-12-22T19:31:23+05:30 [STATE] item=src-dates starting in cycle 1
+2026-12-22T19:31:24+05:30 [SCOUT] item=src-dates → [TESTFORGE] src/dates.ts: 19 uncovered lines, complexity 18, 0 open Sonar issues
+2026-12-22T19:31:24+05:30 [BRANCH_READY] item=src-dates created branch gulaam/harden-src-dates
+2026-12-22T19:31:44+05:30 [QUOTA] item=- after the Tirion call: remaining=unlimited used=4 limit=unlimited
+2026-12-22T19:31:44+05:30 [TESTFORGE] item=src-dates tirion round 1 success session=sess_4627b5b448229cb6 requests=4
+2026-12-22T19:31:44+05:30 [TESTS_WRITTEN] item=src-dates committed f93223d2d615
+2026-12-22T19:31:44+05:30 [TESTFORGE] item=src-dates → [MUTATIONJUDGE] tests round 1 committed f93223d2d615; run the mutation check

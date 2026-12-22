@@ -1,0 +1,15 @@
+INFO  --fresh: deleting runs/demo before starting
+INFO  first run: npm run demo (output: /var/folders/pr/tcmysjvn7wq7nh46kxs29mc80000gn/T//gulaam-pull-the-plug.ZOwkk7/run1.out); waiting for /\[MUTATIONJUDGE\] tests round [0-9]/ (baseline 0)
+INFO  marker seen; kill -9 node pid 35413 (children recorded: 36959)
+INFO  log had 30 lines at the kill
+INFO  restart: npm run demo (output: /var/folders/pr/tcmysjvn7wq7nh46kxs29mc80000gn/T//gulaam-pull-the-plug.ZOwkk7/run2.out)
+INFO  restarted run finished with exit status 0
+PASS  (a) the log shows the shift resumed after a restart
+PASS  (a) the log shows the item resuming from its Omega checkpoint
+PASS  (a) the restarted shift reached its end
+PASS  (b) none of the 3 steps finished before the kill ran again
+PASS  (c) all 10 effect keys in runs/demo/effects.jsonl appear exactly once
+PASS  (d) no orphaned tirion or stryker process is alive
+
+Outputs kept in /var/folders/pr/tcmysjvn7wq7nh46kxs29mc80000gn/T//gulaam-pull-the-plug.ZOwkk7
+RESULT: all assertions PASSED

@@ -1,0 +1,57 @@
+2026-12-22T19:35:19+05:30 [PREFLIGHT] item=- PASS node: v22.22.2 (need >= 22.18)
+2026-12-22T19:35:19+05:30 [PREFLIGHT] item=- PASS git: git version 2.54.0 (Apple Git-157)
+2026-12-22T19:35:19+05:30 [PREFLIGHT] item=- PASS tirion: tirion 0.6.0.998+810b44006d6a
+2026-12-22T19:35:19+05:30 [PREFLIGHT] item=- PASS tirion auth: profile "claude" is listed and shows no problem
+2026-12-22T19:35:19+05:30 [PREFLIGHT] item=- PASS @future-agi/omega-core: installed (1.9.0)
+2026-12-22T19:35:19+05:30 [PREFLIGHT] item=- PASS @future-agi/omega-sdk: installed (1.9.0)
+2026-12-22T19:35:19+05:30 [PREFLIGHT] item=- PASS @future-agi/omega-memory: installed (1.9.0)
+2026-12-22T19:35:19+05:30 [PREFLIGHT] item=- PASS omega home: /Users/pushpendersingh/.omega is writable (Omega seals its run store with a key there)
+2026-12-22T19:35:19+05:30 [PREFLIGHT] item=- PASS gh auth: github.com | ✓ Logged in to github.com account PushpenderIndia (keyring) | - Active account: true | - Git operations protocol: https | - Token: gho_************...
+2026-12-22T19:35:19+05:30 [PREFLIGHT] item=- PASS sonar: token accepted
+2026-12-22T19:35:19+05:30 [PREFLIGHT] item=- PASS target remote: origin is reachable
+2026-12-22T19:35:19+05:30 [PREFLIGHT] item=- PASS target tree: clean
+2026-12-22T19:35:19+05:30 [PREFLIGHT] item=- PASS base branch: main exists locally
+2026-12-22T19:35:19+05:30 [PREFLIGHT] item=- PASS fork guard: PushpenderIndia/gulaam-target is the target and is not Comfy-Org/comfy-typescript-sdk
+2026-12-22T19:35:19+05:30 [PREFLIGHT] item=- PASS budget: QUOTA_SOURCE=unlimited: no pre-check; only real provider errors will stop work
+2026-12-22T19:35:19+05:30 [PREFLIGHT] item=- RESULT ok to start (0 warnings)
+2026-12-22T19:35:42+05:30 [PREFLIGHT] item=- PASS node: v22.22.2 (need >= 22.18)
+2026-12-22T19:35:42+05:30 [PREFLIGHT] item=- PASS git: git version 2.54.0 (Apple Git-157)
+2026-12-22T19:35:42+05:30 [PREFLIGHT] item=- PASS tirion: tirion 0.6.0.998+810b44006d6a
+2026-12-22T19:35:42+05:30 [PREFLIGHT] item=- PASS tirion auth: profile "claude" is listed and shows no problem
+2026-12-22T19:35:42+05:30 [PREFLIGHT] item=- PASS @future-agi/omega-core: installed (1.9.0)
+2026-12-22T19:35:42+05:30 [PREFLIGHT] item=- PASS @future-agi/omega-sdk: installed (1.9.0)
+2026-12-22T19:35:42+05:30 [PREFLIGHT] item=- PASS @future-agi/omega-memory: installed (1.9.0)
+2026-12-22T19:35:42+05:30 [PREFLIGHT] item=- PASS omega home: /Users/pushpendersingh/.omega is writable (Omega seals its run store with a key there)
+2026-12-22T19:35:42+05:30 [PREFLIGHT] item=- PASS gh auth: github.com | ✓ Logged in to github.com account PushpenderIndia (keyring) | - Active account: true | - Git operations protocol: https | - Token: gho_************...
+2026-12-22T19:35:42+05:30 [PREFLIGHT] item=- PASS sonar: token accepted
+2026-12-22T19:35:42+05:30 [PREFLIGHT] item=- PASS target remote: origin is reachable
+2026-12-22T19:35:42+05:30 [PREFLIGHT] item=- PASS target tree: clean
+2026-12-22T19:35:42+05:30 [PREFLIGHT] item=- PASS base branch: main exists locally
+2026-12-22T19:35:42+05:30 [PREFLIGHT] item=- PASS fork guard: PushpenderIndia/gulaam-target is the target and is not Comfy-Org/comfy-typescript-sdk
+2026-12-22T19:35:42+05:30 [PREFLIGHT] item=- PASS budget: QUOTA_SOURCE=unlimited: no pre-check; only real provider errors will stop work
+2026-12-22T19:35:42+05:30 [PREFLIGHT] item=- RESULT ok to start (0 warnings)
+2026-12-22T19:35:42+05:30 [STATE] item=- shift started at 2026-12-22T19:35:42+05:30; cycle every 30 min, heartbeat every 5 min, ends at 2026-12-23T02:05:42+05:30
+2026-12-22T19:35:42+05:30 [STATE] item=- coverage reading (sonar, start): coverage=94.1% line_coverage=95.3% branch_coverage=92.7%
+2026-12-22T19:35:42+05:30 [STATE] item=- cycle 1 started; the next one is due at 2026-12-22T20:05:42+05:30
+2026-12-22T19:35:42+05:30 [SCOUT] item=src-sdk-models selected src/sdk/models.ts: score 13568, 0 files skipped as quarantined or finished
+2026-12-22T19:35:42+05:30 [STATE] item=src-sdk-models starting in cycle 1
+2026-12-22T19:35:43+05:30 [SCOUT] item=src-sdk-models → [TESTFORGE] src/sdk/models.ts: 15 uncovered lines, complexity 256, 0 open Sonar issues
+2026-12-22T19:35:43+05:30 [BRANCH_READY] item=src-sdk-models created branch gulaam/harden-src-sdk-models
+2026-12-22T19:39:19+05:30 [QUOTA] item=- after the Tirion call: remaining=unlimited used=19 limit=unlimited
+2026-12-22T19:39:19+05:30 [TESTFORGE] item=src-sdk-models tirion round 1 success session=sess_4e00239abfab0d75 requests=19
+2026-12-22T19:39:19+05:30 [TESTS_WRITTEN] item=src-sdk-models committed 56015645ca6b
+2026-12-22T19:39:19+05:30 [TESTFORGE] item=src-sdk-models → [MUTATIONJUDGE] tests round 1 committed 56015645ca6b; run the mutation check
+2026-12-22T19:53:36+05:30 [MUTATIONJUDGE] item=src-sdk-models → [GATEKEEPER] kill-rate 82.69% (kill-rate 82.69% against minimum 70% (killed 817, survived 162, timeout 9, no coverage 15)); open the draft PR
+2026-12-22T19:53:45+05:30 [PR_SYNCED] item=src-sdk-models pushed gulaam/harden-src-sdk-models
+2026-12-22T19:54:05+05:30 [PR_SYNCED] item=src-sdk-models opened draft PR #1 https://github.com/PushpenderIndia/gulaam-target/pull/1
+2026-12-22T19:54:05+05:30 [GATEKEEPER] item=src-sdk-models draft PR #1 open; starting the SonarQube Cloud analysis
+2026-12-22T19:55:29+05:30 [GATEKEEPER] item=src-sdk-models Sonar analysis task AaKeJINqJYRdW2oqoeHG finished for PR #1
+2026-12-22T19:55:30+05:30 [SONAR_VERIFIED] item=src-sdk-models Sonar gate OK with 0 new issues; merging PR #1
+2026-12-22T19:55:51+05:30 [MERGED] item=src-sdk-models merged PR #1 into main of PushpenderIndia/gulaam-target
+2026-12-22T19:57:00+05:30 [MERGED] item=src-sdk-models re-scanned main (task AaKeJenQeJ86GdTBwvqn)
+2026-12-22T19:57:00+05:30 [STATE] item=src-sdk-models coverage reading (sonar, after-merge): coverage=94.8% line_coverage=95.8% branch_coverage=93.6%
+2026-12-22T19:57:00+05:30 [STATE] item=src-sdk-models workflow finished outcome=MERGED
+2026-12-22T19:57:00+05:30 [HEARTBEAT] item=- cycle=1 next=20:05 budget=19/unlimited
+2026-12-22T19:57:00+05:30 [STATE] item=- morning report written: /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.md and /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.html
+2026-12-22T19:57:00+05:30 [STATE] item=- shift stopped: reason=item-limit cycles=1 items started=1 completed=1 skipped=0 failed=0 deferred=0 scout-errors=0
+2026-12-22T19:57:00+05:30 [STATE] item=- morning report written: /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.md and /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.html
