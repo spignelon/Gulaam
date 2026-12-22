@@ -1,30 +1,66 @@
 import type { ToolDefinition } from '@future-agi/omega-core';
 import { isTerminal } from '../state/itemLedger.js';
 import { slugify } from '../integrations/gitOps.js';
+import type { UncoveredFile } from '../integrations/sonarClient.js';
+import type { QueueItem, Stage } from '../types.js';
 import { emptyContext, parseShiftItem, toJson } from './context.js';
 import { handoff, ITEM_SCHEMA, jsonTool } from './stepSupport.js';
 import type { ItemContext, ShiftItemInput, WorkflowDeps } from './types.js';
 
 type ScoutDeps = Pick<WorkflowDeps, 'logger' | 'ledger' | 'quarantine' | 'sonar' | 'config'>;
 
+/** Files that must not be worked again: quarantined, terminal, or (RUN_MODE=local) finished their local-only run. */
+function skippedFiles(deps: ScoutDeps, quarantinedFiles: string[], ledgerItems: QueueItem[]): Set<string> {
+  const skip = new Set(quarantinedFiles);
+  for (const item of ledgerItems) {
+    if (isTerminal(item) || (deps.config.runMode === 'local' && item.stage === 'MUTATION_VERIFIED')) {
+      skip.add(item.file);
+    }
+  }
+  return skip;
+}
+
+/**
+ * Half-done items (a non-terminal ledger stage) that Sonar still lists, in their original (ledger) order, then every
+ * other file by Sonar score. After a crash the interrupted item's checkpoint therefore resumes first.
+ */
+function rankFiles(
+  files: UncoveredFile[],
+  skip: Set<string>,
+  ledgerItems: QueueItem[],
+): Array<{ file: UncoveredFile; resumeStage?: Stage }> {
+  const open = files.filter((file) => !skip.has(file.path));
+  const byPath = new Map(open.map((file) => [file.path, file]));
+  const resumed: Array<{ file: UncoveredFile; resumeStage: Stage }> = [];
+  for (const item of ledgerItems) {
+    const file = byPath.get(item.file);
+    if (file !== undefined) {
+      resumed.push({ file, resumeStage: item.stage });
+      byPath.delete(item.file);
+    }
+  }
+  const resumedPaths = new Set(resumed.map((entry) => entry.file.path));
+  return [...resumed, ...open.filter((file) => !resumedPaths.has(file.path)).map((file) => ({ file }))];
+}
+
 /**
  * Scout, cycle level: ranks Sonar's uncovered files and drops the ones that must not be worked again, namely
  * quarantined files and files whose item already reached a terminal stage (or, in RUN_MODE=local, finished its
- * local-only run). Deterministic: Sonar REST and the ledger, zero LLM calls.
+ * local-only run). Unfinished items come first. Deterministic: Sonar REST and the ledger, zero LLM calls.
  */
 export async function selectItems(deps: ScoutDeps, limit: number): Promise<ShiftItemInput[]> {
   const [files, quarantined] = await Promise.all([
     deps.sonar.getUncoveredFiles(deps.config.targetExcludeGlobs),
     deps.quarantine.list(),
   ]);
-  const skip = new Set(quarantined.map((entry) => entry.file));
-  for (const item of deps.ledger.listItems()) {
-    if (isTerminal(item) || (deps.config.runMode === 'local' && item.stage === 'MUTATION_VERIFIED')) {
-      skip.add(item.file);
-    }
-  }
-  const picked = files.filter((file) => !skip.has(file.path)).slice(0, Math.max(0, limit));
-  return picked.map((file) => {
+  const ledgerItems = deps.ledger.listItems();
+  const skip = skippedFiles(
+    deps,
+    quarantined.map((entry) => entry.file),
+    ledgerItems,
+  );
+  const picked = rankFiles(files, skip, ledgerItems.filter((item) => !skip.has(item.file))).slice(0, Math.max(0, limit));
+  return picked.map(({ file, resumeStage }) => {
     const item = {
       id: slugify(file.path),
       file: file.path,
@@ -32,7 +68,12 @@ export async function selectItems(deps: ScoutDeps, limit: number): Promise<Shift
       uncoveredConditions: file.uncoveredConditions,
       complexity: file.complexity,
     };
-    deps.logger.log('SCOUT', item.id, `selected ${file.path}: score ${file.score}, ${skip.size} files skipped as quarantined or finished`);
+    const resuming = resumeStage === undefined ? '' : `; resuming unfinished item (stage ${resumeStage})`;
+    deps.logger.log(
+      'SCOUT',
+      item.id,
+      `selected ${file.path}: score ${file.score}, ${skip.size} files skipped as quarantined or finished${resuming}`,
+    );
     return item;
   });
 }

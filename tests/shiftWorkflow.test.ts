@@ -351,3 +351,74 @@ describe('crash at every stage boundary, then resume over the same runs/ directo
     expect(logsContaining(world, 'skipped (checkpoint)')).toHaveLength(1);
   });
 });
+
+describe('resume on the right branch', () => {
+  const OTHER = 'gulaam/harden-other-item';
+  const OWN = 'gulaam/harden-src-sdk-events';
+
+  async function crashAt(world: World, point: string): Promise<void> {
+    world.crashes = [point];
+    expect((await startProcess(world).runItem(ITEM)).status).toBe('failed');
+  }
+
+  it('a resume at verify with another item\'s branch checked out ends on the item\'s own branch and sees its files', async () => {
+    const world = newWorld({ branchFiles: { [OTHER]: ['src/other.ts'] } });
+    await crashAt(world, 'mutation');
+    world.branches.push(OTHER);
+    world.currentBranch = OTHER;
+    const { result } = await runUntilDone(world);
+    expect(result.status).toBe('completed');
+    expect(world.gateBranches).toEqual([OWN]);
+    expect(world.gateChanged).toEqual([[FILE, 'tests/events.test.ts']]);
+    expect(logsContaining(world, `checked out ${OWN} before continuing`)).toHaveLength(1);
+  });
+
+  it('does nothing when the item\'s branch is already checked out', async () => {
+    const world = newWorld();
+    await crashAt(world, 'mutation');
+    await runUntilDone(world);
+    expect(logsContaining(world, 'before continuing')).toHaveLength(0);
+  });
+
+  it('a branch that no longer exists is logged and the step continues where it is', async () => {
+    const world = newWorld();
+    await crashAt(world, 'mutation');
+    world.branches = ['main'];
+    world.currentBranch = 'main';
+    const { result } = await runUntilDone(world);
+    expect(result.status).toBe('completed');
+    expect(world.currentBranch).toBe('main');
+    expect(logsContaining(world, 'no longer exists')).not.toHaveLength(0);
+  });
+});
+
+describe('Scout resumes unfinished items first', () => {
+  const OTHER_FILE = 'src/sdk/other.ts';
+
+  it('puts the half-done item before higher-scoring new files and says so in the SCOUT line', async () => {
+    const world = newWorld();
+    await (async () => {
+      world.crashes = ['branch'];
+      await startProcess(world).runItem(ITEM);
+    })();
+    world.uncovered = [
+      { path: OTHER_FILE, uncoveredLines: 90, uncoveredConditions: 9, complexity: 9, score: 900 },
+      { path: FILE, uncoveredLines: 12, uncoveredConditions: 3, complexity: 9, score: 135 },
+    ];
+    world.logs.length = 0;
+    const picked = await startProcess(world).selectItems(2);
+    expect(picked.map((item) => item.file)).toEqual([FILE, OTHER_FILE]);
+    const lines = logsContaining(world, 'selected ');
+    expect(lines[0]).toContain('resuming unfinished item');
+    expect(lines[1]).not.toContain('resuming unfinished item');
+  });
+
+  it('keeps the skip rules: a finished item is not picked and an unfinished file Sonar no longer lists is ignored', async () => {
+    const world = newWorld();
+    await finish(world);
+    world.uncovered = [{ path: OTHER_FILE, uncoveredLines: 5, uncoveredConditions: 1, complexity: 2, score: 10 }];
+    const picked = await startProcess(world).selectItems(3);
+    expect(picked.map((item) => item.file)).toEqual([OTHER_FILE]);
+    expect(logsContaining(world, 'resuming unfinished item')).toHaveLength(0);
+  });
+});

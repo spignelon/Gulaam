@@ -8,7 +8,15 @@ import {
 } from '../integrations/prBody.js';
 import { isMergeableGate, type GateResult } from '../integrations/sonarClient.js';
 import { advance, isStopped, parseItemContext, toJson } from './context.js';
-import { contextTool, CTX_AND_BODY_SCHEMA, CTX_SCHEMA, jsonTool, READ_ONLY_TOOL } from './stepSupport.js';
+import {
+  contextTool,
+  CTX_AND_BODY_SCHEMA,
+  CTX_SCHEMA,
+  ensureItemBranch,
+  jsonTool,
+  onItemBranch,
+  READ_ONLY_TOOL,
+} from './stepSupport.js';
 import type { ItemContext, WorkflowDeps } from './types.js';
 
 type GateDeps = Pick<
@@ -184,16 +192,26 @@ export function createGatekeeperTools(
       'gatekeeper_open_pr',
       'Gatekeeper: journalled push and draft PR, with the body written by the PR-body step.',
       CTX_AND_BODY_SCHEMA,
-      async (input) => toJson(await openPr(deps, parseItemContext(input.ctx), String(input.body))),
+      async (input) => {
+        const ctx = parseItemContext(input.ctx);
+        await ensureItemBranch(deps, ctx);
+        return toJson(await openPr(deps, ctx, String(input.body)));
+      },
     ),
-    scan: contextTool('gatekeeper_sonar_scan', 'Gatekeeper: run the Sonar scanner on the PR branch and wait for the analysis.', (ctx) =>
-      scanPullRequest(deps, ctx),
+    scan: contextTool(
+      'gatekeeper_sonar_scan',
+      'Gatekeeper: run the Sonar scanner on the PR branch and wait for the analysis.',
+      onItemBranch(deps, (ctx) => scanPullRequest(deps, ctx)),
     ),
-    gate: contextTool('gatekeeper_sonar_gate', 'Gatekeeper: require gate OK and zero new issues, else REFUSED.', (ctx) =>
-      evaluateGate(deps, ctx),
+    gate: contextTool(
+      'gatekeeper_sonar_gate',
+      'Gatekeeper: require gate OK and zero new issues, else REFUSED.',
+      onItemBranch(deps, (ctx) => evaluateGate(deps, ctx)),
     ),
-    merge: contextTool('gatekeeper_merge', 'Gatekeeper: merge into the fork base branch, only after the gate passed.', (ctx) =>
-      mergePullRequest(deps, ctx),
+    merge: contextTool(
+      'gatekeeper_merge',
+      'Gatekeeper: merge into the fork base branch, only after the gate passed.',
+      onItemBranch(deps, (ctx) => mergePullRequest(deps, ctx)),
     ),
     rescan: contextTool('gatekeeper_rescan_base', 'Gatekeeper: re-scan the base branch after the merge.', (ctx) =>
       rescanBase(deps, ctx),

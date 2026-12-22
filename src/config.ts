@@ -26,6 +26,12 @@ export interface GulaamConfig {
   targetUpstream: string;
   targetBaseBranch: string;
   targetExcludeGlobs: string[];
+  /** Directories handed to `sonar.tests`; only those that exist in the target are passed. */
+  sonarTargetTests: string[];
+  /** `sonar.test.inclusions`: which files under sonar.tests are test files. */
+  sonarTargetTestInclusions: string[];
+  /** `sonar.exclusions`: test-file patterns only, so a test file is not indexed as both source and test. */
+  sonarTargetSourceExclusions: string[];
   runMode: 'real' | 'local';
   shiftDurationHours: number;
   cycleIntervalMinutes: number;
@@ -48,6 +54,27 @@ export class ConfigError extends Error {
 }
 
 const SECRET_FIELDS = ['openrouterApiKey', 'sonarToken'] as const;
+
+/**
+ * Sonar test classification of the target (env: SONAR_TARGET_TESTS, SONAR_TARGET_TEST_INCLUSIONS,
+ * SONAR_TARGET_SOURCE_EXCLUSIONS; all comma-separated).
+ * - SONAR_TARGET_TESTS (`sonar.tests`, default `src,test`): directories that hold tests. Only those that exist in the
+ *   target are passed to the scanner, which fails on a missing directory.
+ * - SONAR_TARGET_TEST_INCLUSIONS (`sonar.test.inclusions`, default below): which files under them are test files.
+ * - SONAR_TARGET_SOURCE_EXCLUSIONS (`sonar.exclusions`, default: the same patterns as the test inclusions): takes test
+ *   files out of the sources, so none is indexed as both source and test. It must list test-file patterns only.
+ */
+const DEFAULT_SONAR_TESTS = 'src,test';
+const DEFAULT_SONAR_TEST_INCLUSIONS = '**/*.test.ts,**/*.spec.ts,test/**';
+
+/** A comma-separated list without blanks; an unset or empty variable uses the default. */
+function parseList(raw: string | undefined, defaultValue: string): string[] {
+  const text = raw === undefined || raw.trim() === '' ? defaultValue : raw;
+  return text
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
+}
 
 function parseIntegerField(raw: string | undefined, defaultValue: number): { value: number; ok: boolean } {
   if (raw === undefined || raw === '') {
@@ -189,6 +216,18 @@ function parseProblem(spec: FieldSpec, raw: string | undefined): string {
   }
 }
 
+/** Which target files the Sonar scan treats as tests; the source exclusion defaults to the test inclusions. */
+function sonarClassification(
+  env: Record<string, string | undefined>,
+): Pick<GulaamConfig, 'sonarTargetTests' | 'sonarTargetTestInclusions' | 'sonarTargetSourceExclusions'> {
+  const inclusions = parseList(env.SONAR_TARGET_TEST_INCLUSIONS, DEFAULT_SONAR_TEST_INCLUSIONS);
+  return {
+    sonarTargetTests: parseList(env.SONAR_TARGET_TESTS, DEFAULT_SONAR_TESTS),
+    sonarTargetTestInclusions: inclusions,
+    sonarTargetSourceExclusions: parseList(env.SONAR_TARGET_SOURCE_EXCLUSIONS, inclusions.join(',')),
+  };
+}
+
 function buildConfigFromEnv(env: Record<string, string | undefined>): {
   config: GulaamConfig;
   problems: string[];
@@ -227,6 +266,7 @@ function buildConfigFromEnv(env: Record<string, string | undefined>): {
     .split(',')
     .map((glob) => glob.trim())
     .filter((glob) => glob.length > 0);
+  Object.assign(values, sonarClassification(env));
 
   const config = values as unknown as GulaamConfig;
   return { config, problems };
@@ -348,6 +388,9 @@ function applyOverrides(config: GulaamConfig, overrides: Partial<GulaamConfig> |
 
 function freezeConfig(config: GulaamConfig): void {
   Object.freeze(config.targetExcludeGlobs);
+  Object.freeze(config.sonarTargetTests);
+  Object.freeze(config.sonarTargetTestInclusions);
+  Object.freeze(config.sonarTargetSourceExclusions);
   Object.freeze(config);
 }
 

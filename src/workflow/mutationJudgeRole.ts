@@ -1,7 +1,7 @@
 import type { ToolDefinition } from '@future-agi/omega-core';
 import type { MutationCheckResult } from '../integrations/mutationRunner.js';
 import { advance, isStopped } from './context.js';
-import { contextTool, handoff } from './stepSupport.js';
+import { contextTool, handoff, onItemBranch } from './stepSupport.js';
 import type { ItemContext, MutationBrief, WorkflowDeps } from './types.js';
 
 type JudgeDeps = Pick<
@@ -135,13 +135,15 @@ async function quarantineItem(deps: JudgeDeps, ctx: ItemContext): Promise<ItemCo
 /** MutationJudge: Vitest, file-scoped Stryker, the kill-rate verdict, and revert-plus-quarantine when tests stay untrustworthy. */
 export function createMutationJudgeTools(deps: JudgeDeps): Record<'verify' | 'verifyRetry' | 'quarantine', ToolDefinition> {
   return {
-    verify: contextTool('judge_verify_mutation', 'MutationJudge: Vitest, then Stryker on the file; kill-rate verdict.', (ctx) =>
-      verify(deps, ctx, 1),
+    verify: contextTool(
+      'judge_verify_mutation',
+      'MutationJudge: Vitest, then Stryker on the file; kill-rate verdict.',
+      onItemBranch(deps, (ctx) => verify(deps, ctx, 1)),
     ),
     verifyRetry: contextTool(
       'judge_verify_retry',
       'MutationJudge: the second and last mutation check, after the retry round.',
-      (ctx) => verify(deps, ctx, 2),
+      onItemBranch(deps, (ctx) => verify(deps, ctx, 2)),
     ),
     quarantine: contextTool(
       'judge_quarantine',

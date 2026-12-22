@@ -50,6 +50,16 @@ export interface World {
   local: boolean;
   sonarIssues: SonarIssue[];
   uncovered: UncoveredFile[];
+  /** The target's checked-out branch. Survives a crash, like the real work tree. */
+  currentBranch: string;
+  /** Local branches that exist in the target. */
+  branches: string[];
+  /** Files `changedFiles` reports while a given branch is checked out. */
+  branchFiles: Record<string, string[]>;
+  /** What the gate evaluation was asked about, per call. */
+  gateChanged: string[][];
+  /** The checked-out branch at each gate evaluation. */
+  gateBranches: string[];
 }
 
 export class InjectedCrash extends Error {
@@ -132,6 +142,11 @@ export function newWorld(overrides: Partial<World> = {}): World {
     local: false,
     sonarIssues: [sonarIssue()],
     uncovered: [{ path: FILE, uncoveredLines: 12, uncoveredConditions: 3, complexity: 9, score: 135 }],
+    currentBranch: 'main',
+    branches: ['main'],
+    branchFiles: {},
+    gateChanged: [],
+    gateBranches: [],
     ...overrides,
   };
 }
@@ -197,13 +212,23 @@ function fakeGitHub(world: World, journal: ReturnType<typeof createEffectsJourna
   const findPr = (branch: string): PrInfo | undefined => world.prs.find((pr) => pr.url.endsWith(branch));
   return {
     git: {
-      checkoutBranch: async () => false,
-      changedFiles: async () => [FILE, 'tests/events.test.ts'],
+      checkoutBranch: async (branch) => {
+        world.currentBranch = branch;
+        return false;
+      },
+      currentBranch: async () => world.currentBranch,
+      branchExists: async (branch) => world.branches.includes(branch),
+      changedFiles: async () => world.branchFiles[world.currentBranch] ?? [FILE, 'tests/events.test.ts'],
     },
     recoverCleanTree: async () => false,
     prepareBranch: async (_itemId, slug) => {
       maybeCrash(world, 'branch');
-      return hardenBranchName(slug);
+      const branch = hardenBranchName(slug);
+      if (!world.branches.includes(branch)) {
+        world.branches.push(branch);
+      }
+      world.currentBranch = branch;
+      return branch;
     },
     commit: async (itemId, _message, label) => {
       maybeCrash(world, `commit-before:${label}`);
@@ -259,6 +284,7 @@ function fakeRunner(world: World): CommandRunner {
     if (cmd === 'git' && args[0] === 'branch') {
       maybeCrash(world, 'revert');
       world.branchDeletes.push(String(args[2]));
+      world.branches = world.branches.filter((branch) => branch !== String(args[2]));
     }
     return { code: 0, stdout: '', stderr: '' };
   };
@@ -311,7 +337,9 @@ export function startProcess(world: World): ShiftWorkflow {
         maybeCrash(world, 'scout');
         return world.sonarIssues;
       },
-      evaluateGate: async () => {
+      evaluateGate: async (_scope, changed) => {
+        world.gateChanged.push([...(changed ?? [])]);
+        world.gateBranches.push(world.currentBranch);
         maybeCrash(world, 'gate');
         world.events.push('gate');
         return world.gate;

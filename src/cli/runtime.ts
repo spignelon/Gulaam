@@ -2,7 +2,7 @@ import { existsSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import type { GulaamConfig } from '../config.js';
-import { createCommandRunner, type CommandRunner } from '../integrations/commandRunner.js';
+import { createCommandRunner, withChildRegistry, type CommandRunner } from '../integrations/commandRunner.js';
 import { createGitHubClient } from '../integrations/githubClient.js';
 import { createLocalCoverageSource, type LocalSonar } from '../integrations/localCoverage.js';
 import { createPrBodyModel } from '../integrations/models.js';
@@ -10,6 +10,7 @@ import { createRequestAccountant, type QuotaFetchFn, type RequestAccountant } fr
 import { createSonarClient } from '../integrations/sonarClient.js';
 import { createCallPacer } from '../integrations/tirionWorker.js';
 import { createShiftLogger, type ShiftLogger } from '../logging/shiftLogger.js';
+import { createChildRegistry, type ChildRegistry } from '../state/childRegistry.js';
 import { createEffectsJournal } from '../state/effectsJournal.js';
 import { createItemLedger } from '../state/itemLedger.js';
 import { createQuarantineMemory } from '../state/quarantineMemory.js';
@@ -20,6 +21,7 @@ import { createMutationInvoker, createScanInvoker, createTirionInvoker } from '.
 
 export const LOG_FILE = 'night-shift.log';
 export const MANIFEST_FILE = 'shift-manifest.json';
+export const CHILDREN_FILE = 'children.json';
 export const LOCAL_BASELINE_FILE = 'local-coverage-baseline.json';
 
 /** The directory holding Gulaam's package.json, found by walking up from this module (works from src/ and dist/). */
@@ -52,6 +54,8 @@ export interface Runtime {
   workflow: ShiftWorkflow;
   quota: QuotaGuard;
   run: CommandRunner;
+  /** Live child processes of this shift (runs/children.json); `reapOrphans` clears what a killed shift left. */
+  registry: ChildRegistry;
   logPath: string;
   manifestPath: string;
 }
@@ -80,10 +84,14 @@ function sonarWiring(options: RuntimeOptions, run: CommandRunner): { sonar: Loca
 /** Builds every real dependency of a shift. Nothing here starts work. */
 export function createRuntime(options: RuntimeOptions): Runtime {
   const { config, gulaamRoot, runsDir } = options;
-  const run = options.run ?? createCommandRunner();
   const accountant = options.accountant ?? createRequestAccountant();
   const logPath = join(runsDir, LOG_FILE);
   const logger = createShiftLogger({ logPath, secrets: [config.sonarToken, config.openrouterApiKey] });
+  const registry = createChildRegistry({
+    path: join(runsDir, CHILDREN_FILE),
+    onError: (message) => logger.log('STATE', '-', message),
+  });
+  const run = withChildRegistry(options.run ?? createCommandRunner(), registry);
   const quota = createQuotaGuard({
     config,
     logger,
@@ -98,6 +106,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     createTirionInvoker({
       accountant,
       pacer: createCallPacer({ minIntervalMs: config.minCallIntervalMs }),
+      registry,
       log: (message) => logger.log('TESTFORGE', '-', message),
     }),
     quota,
@@ -124,5 +133,5 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     prBodyModel,
     tirionCap: () => quota.tirionCap(),
   });
-  return { logger, workflow, quota, run, logPath, manifestPath: join(runsDir, MANIFEST_FILE) };
+  return { logger, workflow, quota, run, registry, logPath, manifestPath: join(runsDir, MANIFEST_FILE) };
 }

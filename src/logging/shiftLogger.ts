@@ -9,6 +9,7 @@ export type LogStage =
   | 'STATE'
   | 'QUOTA'
   | 'PREFLIGHT'
+  | 'RECOVERY'
   | 'SCOUT'
   | 'TESTFORGE'
   | 'MUTATIONJUDGE'

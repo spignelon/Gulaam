@@ -3,7 +3,7 @@ import type { CommandRunner } from '../integrations/commandRunner.js';
 import { SonarScanError } from '../integrations/errors.js';
 import { runMutationCheck } from '../integrations/mutationRunner.js';
 import type { PollOptions, SonarClient } from '../integrations/sonarClient.js';
-import { scanAndWait } from '../integrations/sonarScan.js';
+import { existingTestDirs, scanAndWait } from '../integrations/sonarScan.js';
 import { runTirion, type TirionDeps } from '../integrations/tirionWorker.js';
 import type { MutationInvoker, ScanInvoker, TirionInvoker } from './types.js';
 
@@ -30,7 +30,14 @@ export function createMutationInvoker(
 
 type ScanConfig = Pick<
   GulaamConfig,
-  'targetRepoPath' | 'sonarHostUrl' | 'sonarToken' | 'sonarTargetOrg' | 'sonarTargetProjectKey'
+  | 'targetRepoPath'
+  | 'sonarHostUrl'
+  | 'sonarToken'
+  | 'sonarTargetOrg'
+  | 'sonarTargetProjectKey'
+  | 'sonarTargetTests'
+  | 'sonarTargetTestInclusions'
+  | 'sonarTargetSourceExclusions'
 >;
 
 /**
@@ -60,6 +67,9 @@ export function createScanInvoker(
         token: config.sonarToken,
         organization: config.sonarTargetOrg,
         projectKey: config.sonarTargetProjectKey,
+        tests: existingTestDirs(config.targetRepoPath, config.sonarTargetTests),
+        testInclusions: config.sonarTargetTestInclusions,
+        sourceExclusions: config.sonarTargetSourceExclusions,
         ...(pullRequest === undefined ? {} : { pullRequest }),
       },
       poll,

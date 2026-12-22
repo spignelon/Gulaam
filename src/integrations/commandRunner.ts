@@ -1,4 +1,7 @@
-import { spawn } from 'child_process';
+import { spawn, type ChildProcess, type SpawnOptions } from 'child_process';
+import { basename } from 'path';
+import { trackChild, type ChildRegistry } from '../state/childRegistry.js';
+import { terminateChild, type ProcessKill, type TimerFn } from './processGroup.js';
 
 export interface CommandResult {
   code: number;
@@ -11,6 +14,10 @@ export interface CommandOptions {
   /** Merged over process.env. */
   env?: Record<string, string | undefined>;
   timeoutMs?: number;
+  /** Live children are recorded here, so a restart after `kill -9` can reap what this process left behind. */
+  registry?: ChildRegistry;
+  /** Shown in the registry and in the recovery log line when the child is reaped. */
+  itemId?: string;
 }
 
 /** Runs one program with an argument array. Resolves (never rejects) with the exit code. */
@@ -23,8 +30,23 @@ export type CommandRunner = (
 export const EXIT_SPAWN_FAILED = -1;
 export const EXIT_TIMED_OUT = 124;
 
-/** Real runner: spawn with an argument array, no shell, stdin ignored, GIT_TERMINAL_PROMPT=0. */
-export function createCommandRunner(): CommandRunner {
+export type SpawnFn = (command: string, args: string[], options: SpawnOptions) => ChildProcess;
+
+/** Everything the real runner touches outside itself, injectable so tests need no real process. */
+export interface CommandRunnerDeps {
+  spawn?: SpawnFn;
+  kill?: ProcessKill;
+  /** SIGKILL follows the timeout's SIGTERM after this long. */
+  killGraceMs?: number;
+  setTimer?: TimerFn;
+}
+
+/**
+ * Real runner: spawn with an argument array, no shell, stdin ignored, GIT_TERMINAL_PROMPT=0. Every child is detached,
+ * so it leads its own process group: a timeout kills the whole group, and a restart can reap it if Gulaam was killed.
+ */
+export function createCommandRunner(deps: CommandRunnerDeps = {}): CommandRunner {
+  const spawnChild = deps.spawn ?? spawn;
   return (cmd, args, opts = {}) =>
     new Promise<CommandResult>((resolve) => {
       let stdout = '';
@@ -32,10 +54,16 @@ export function createCommandRunner(): CommandRunner {
       let settled = false;
       let timedOut = false;
 
-      const child = spawn(cmd, [...args], {
+      const child = spawnChild(cmd, [...args], {
         cwd: opts.cwd,
         env: { ...process.env, ...opts.env, GIT_TERMINAL_PROMPT: '0' },
         stdio: ['ignore', 'pipe', 'pipe'],
+        detached: true,
+      });
+      const untrack = trackChild(opts.registry, child, {
+        command: basename(cmd),
+        startedAt: new Date().toISOString(),
+        itemId: opts.itemId,
       });
 
       const timer =
@@ -43,7 +71,11 @@ export function createCommandRunner(): CommandRunner {
           ? undefined
           : setTimeout(() => {
               timedOut = true;
-              child.kill('SIGKILL');
+              terminateChild(child, {
+                ...(deps.kill === undefined ? {} : { kill: deps.kill }),
+                ...(deps.killGraceMs === undefined ? {} : { graceMs: deps.killGraceMs }),
+                ...(deps.setTimer === undefined ? {} : { setTimer: deps.setTimer }),
+              });
             }, opts.timeoutMs);
 
       const finish = (result: CommandResult): void => {
@@ -52,15 +84,16 @@ export function createCommandRunner(): CommandRunner {
         }
         settled = true;
         clearTimeout(timer);
+        untrack();
         resolve(result);
       };
 
-      child.stdout.setEncoding('utf8');
-      child.stderr.setEncoding('utf8');
-      child.stdout.on('data', (chunk: string) => {
+      child.stdout?.setEncoding('utf8');
+      child.stderr?.setEncoding('utf8');
+      child.stdout?.on('data', (chunk: string) => {
         stdout += chunk;
       });
-      child.stderr.on('data', (chunk: string) => {
+      child.stderr?.on('data', (chunk: string) => {
         stderr += chunk;
       });
       child.on('error', (error) => {
@@ -74,4 +107,9 @@ export function createCommandRunner(): CommandRunner {
         finish({ code: code ?? EXIT_SPAWN_FAILED, stdout, stderr });
       });
     });
+}
+
+/** Wraps a runner so every child it starts is recorded in `registry` (the runtime does this for its own runs dir). */
+export function withChildRegistry(run: CommandRunner, registry: ChildRegistry): CommandRunner {
+  return (cmd, args, opts = {}) => run(cmd, args, { registry, ...opts });
 }
