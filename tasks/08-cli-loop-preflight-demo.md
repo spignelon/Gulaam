@@ -1,6 +1,6 @@
 # 08 — CLI, durable loop, preflight, demo mode
 
-- **Status:** todo
+- **Status:** in-progress
 - **Depends on:** 07
 - **Branch:** `task/08-cli-loop-preflight-demo`
 - **Plan reference:** plan.md §3, §4, §5; CLAUDE.md §3, §4.1, §4.6
