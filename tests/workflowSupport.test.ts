@@ -143,9 +143,15 @@ describe('wiring', () => {
 
   it('runs the mutation check in the target for the item file', async () => {
     const run = vi.fn<CommandRunner>(async () => ({ code: 1, stdout: '', stderr: 'tests fail' }));
-    const result = await createMutationInvoker(run, { targetRepoPath: '/t', minMutationScore: 70 })('src/a.ts');
+    const result = await createMutationInvoker(run, { targetRepoPath: '/t', minMutationScore: 70, strykerTimeoutMinutes: 30 })('src/a.ts');
     expect(result).toMatchObject({ pass: false, reason: 'tests-failed' });
     expect(run).toHaveBeenCalledWith('npx', ['vitest', 'run'], expect.objectContaining({ cwd: '/t' }));
+  });
+
+  it('passes STRYKER_TIMEOUT_MINUTES to Stryker as milliseconds', async () => {
+    const run = vi.fn<CommandRunner>(async (_cmd, args) => ({ code: args[0] === 'vitest' ? 0 : -1, stdout: '', stderr: 'boom' }));
+    await createMutationInvoker(run, { targetRepoPath: '/t', minMutationScore: 70, strykerTimeoutMinutes: 45 })('src/a.ts');
+    expect(run).toHaveBeenLastCalledWith('npx', expect.arrayContaining(['stryker']), expect.objectContaining({ timeoutMs: 2_700_000 }));
   });
 
   it('adapts runTirion into an invoker', async () => {

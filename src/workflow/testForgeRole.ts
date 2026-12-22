@@ -127,7 +127,7 @@ function withRound(ctx: ItemContext, round: TirionRound): ItemContext {
 
 function applyStep(ctx: ItemContext, step: TirionStep): ItemContext {
   if (step.kind === 'deferred') {
-    return { ...ctx, outcome: 'DEFERRED', reason: `tirion deferred: ${step.reason}` };
+    return { ...ctx, outcome: 'DEFERRED', deferral: 'provider', reason: `tirion deferred: ${step.reason}` };
   }
   const next = withRound(ctx, step.round);
   return step.round.status === 'success' ? next : { ...next, quarantineReason: `tirion-failed: ${step.round.reason}` };

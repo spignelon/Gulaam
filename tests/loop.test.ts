@@ -436,6 +436,47 @@ describe('items', () => {
     expect(result.reason).toBe('shift-ended');
   });
 
+  it('logs the real deferral reason when a provider deferral ends the cycle', async () => {
+    const { h: x, summary } = run({
+      maxItemsPerCycle: 3,
+      selectItems: () => [ITEM_A, ITEM_B],
+      results: (item) => ({
+        status: 'completed',
+        context: { ...emptyContext(item), outcome: 'DEFERRED', deferral: 'provider', reason: 'tirion deferred: connection_lost' },
+      }),
+    });
+    await summary;
+
+    const line = x.lines.find((l) => l.includes('deferred:'));
+    expect(line).toContain('tirion deferred: connection_lost');
+    expect(line).toContain('no more items this cycle');
+    expect(x.runTimes.map((r) => r.id)).toEqual(['src-a', 'src-a']);
+  });
+
+  it('moves on to the next item after a mutation-infrastructure deferral, logging its reason', async () => {
+    const { h: x, summary } = run({
+      maxItemsPerCycle: 3,
+      selectItems: () => [ITEM_A, ITEM_B],
+      results: (item) => ({
+        status: 'completed',
+        context: {
+          ...emptyContext(item),
+          outcome: 'DEFERRED',
+          deferral: 'mutation',
+          reason: 'mutation check could not run (stryker-timeout): stryker exited with code 124',
+        },
+      }),
+    });
+    const result = await summary;
+
+    expect(result.deferred).toBe(4);
+    expect(x.runTimes.map((r) => r.id).slice(0, 2)).toEqual(['src-a', 'src-b']);
+    const line = x.lines.find((l) => l.includes('deferred:'));
+    expect(line).toContain('stryker-timeout');
+    expect(line).toContain('moving on to the next item');
+    expect(line).not.toContain('provider connection');
+  });
+
   it(`stops retrying an item for the rest of the shift after ${MAX_ITEM_FAILURES} failures and moves on`, async () => {
     const { h: x, summary } = run(
       {
