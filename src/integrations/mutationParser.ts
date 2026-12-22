@@ -210,5 +210,5 @@ export function formatSurvivorsForPrompt(summary: MutationSummary): string {
     `Mutation testing of ${summary.file}: ${summary.survived} mutants survived and ` +
     `${summary.noCoverage} were not covered by any test (showing ${summary.survivingMutants.length}, ordered by line). ` +
     'Add or strengthen tests so each of these changes would make a test fail:';
-  return [header, ...summary.survivingMutants.map(describeSurvivor)].join('\n');
+  return [header, ...summary.survivingMutants.map((survivor, index) => describeSurvivor(survivor, index))].join('\n');
 }
