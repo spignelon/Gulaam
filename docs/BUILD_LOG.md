@@ -80,3 +80,31 @@ How Tirion built Gulaam: one section per task, with each Tirion round (session, 
 - Found by the same run: after `kill -9` and a restart, Omega warned `OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT`.
 - Tirion session `sess_ac3e1f13d5ac7e7a`, r2 (9 requests): `FileOmegaDurableTaskJournalStore` at `runs/omega/tool-journal.json`, every tool step annotated (idempotent, or read-only for `gatekeeper_brief`), crash tests at three stages. 644/644 tests. Sonar: 0 new issues, 100 % new coverage.
 - Re-run on the fork after the merge, with `kill -9` during Stryker: resumed from the Omega checkpoint at `verify`, no journal warning, every side effect recorded once, kill-rate 82.43 % (821 of 1,003).
+
+## Docs — README provenance and full tools list ([#14](https://github.com/spignelon/Gulaam/pull/14))
+
+- Tirion session `sess_3037963ddd7d2028`, r1 (README only).
+- **Tools:** the README now lists every tool used and Claude Code's supervisor role.
+- **Provenance section:**
+  - The plan was personal from the start, and the old "employer Team plan" wording in PR #1–#12 commits was wrong.
+  - What the 2026-12-22 force-push removed; source, tests and config are identical across it.
+  - History will not be rewritten again.
+- Sonar: gate OK.
+
+## Fix — crash-resume hardening ([#15](https://github.com/spignelon/Gulaam/pull/15))
+
+- **Found by** a mock-judge code review:
+  - orphaned Tirion or Stryker processes after `kill -9`;
+  - resumed steps running on another item's branch;
+  - unfinished items not picked first after a restart;
+  - target scans counting new test files as uncovered source;
+  - `scripts/pull-the-plug.sh` missing.
+- **Tirion session `sess_b23f3b2ae3745e0b`, 4 rounds:**
+  - r1–r3 stopped on Tirion's own permission guards (`.env*` access, then a destructive shell command) and were re-briefed rather than given more permissions.
+  - r4 completed all five fixes. Its tests exposed a real bug: the follow-up SIGKILL was skipped when no callback was passed.
+  - 705/705 tests, 98.6 % coverage.
+- README update: Tirion session `sess_a96e662e0c1141bf`.
+- **Sonar on PR #15:** gate OK, but 1 new MAJOR issue (`orphanReaper.ts:22`, Promise rejected with a non-Error). Fixed by Tirion session `sess_36d67a33c5eb3a33` in a follow-up commit, with a test. Re-analysis: 0 open issues, 707/707 tests.
+- **Not done yet:**
+  - `scripts/pull-the-plug.sh` has not been run end to end;
+  - `.env.example` does not list the three new Sonar settings (blocked by Tirion's `.env*` guard).
