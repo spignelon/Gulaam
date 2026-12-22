@@ -1,0 +1,147 @@
+/** Facts a pull request body is written from. Everything here is measured, never invented. */
+export interface PrFacts {
+  itemId: string;
+  file: string;
+  branch: string;
+  /** Mutation kill-rate in percent, or null when no mutants were measured. */
+  killRate: number | null;
+  killed: number;
+  survived: number;
+  timeouts: number;
+  /** 1 when the first round of tests passed the mutation check, 2 after the one allowed retry. */
+  mutationRounds: number;
+  /** Open SonarQube issues the file had when TestForge was briefed. */
+  issuesTargeted: number;
+  tirionSessionId: string;
+  tirionRequests: number;
+}
+
+export const FACTS_OPEN = '<facts>';
+export const FACTS_CLOSE = '</facts>';
+const SESSION_LINE_PREFIX = 'Tirion-session:';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function stringOf(source: Record<string, unknown>, key: string): string | undefined {
+  const value = source[key];
+  return typeof value === 'string' ? value : undefined;
+}
+
+function countOf(source: Record<string, unknown>, key: string): number | undefined {
+  const value = source[key];
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
+}
+
+function killRateOf(source: Record<string, unknown>): number | null | undefined {
+  const value = source.killRate;
+  if (value === null) {
+    return null;
+  }
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+}
+
+/** Validates untrusted JSON (a model request, a checkpoint) into PrFacts. */
+export function parsePrFacts(raw: unknown): PrFacts | undefined {
+  if (!isRecord(raw)) {
+    return undefined;
+  }
+  const strings = [stringOf(raw, 'itemId'), stringOf(raw, 'file'), stringOf(raw, 'branch'), stringOf(raw, 'tirionSessionId')];
+  const counts = ['killed', 'survived', 'timeouts', 'mutationRounds', 'issuesTargeted', 'tirionRequests'].map((key) =>
+    countOf(raw, key),
+  );
+  const killRate = killRateOf(raw);
+  if (strings.some((s) => s === undefined) || counts.some((c) => c === undefined) || killRate === undefined) {
+    return undefined;
+  }
+  const [itemId, file, branch, tirionSessionId] = strings as string[];
+  const [killed, survived, timeouts, mutationRounds, issuesTargeted, tirionRequests] = counts as number[];
+  return {
+    itemId: itemId as string,
+    file: file as string,
+    branch: branch as string,
+    killRate,
+    killed: killed as number,
+    survived: survived as number,
+    timeouts: timeouts as number,
+    mutationRounds: mutationRounds as number,
+    issuesTargeted: issuesTargeted as number,
+    tirionSessionId: tirionSessionId as string,
+    tirionRequests: tirionRequests as number,
+  };
+}
+
+export function renderPrTitle(facts: Pick<PrFacts, 'file'>): string {
+  return `test: harden ${facts.file}`;
+}
+
+/** The line every body ends with; the supervisor's disclosure tooling reads it. */
+export function renderPrFooter(facts: Pick<PrFacts, 'tirionSessionId'>): string {
+  return `${SESSION_LINE_PREFIX} ${facts.tirionSessionId}`;
+}
+
+function describeKillRate(facts: PrFacts): string {
+  const rate = facts.killRate === null ? 'not measured' : `${facts.killRate}%`;
+  return `${rate} (killed ${facts.killed}, survived ${facts.survived}, timeouts ${facts.timeouts})`;
+}
+
+/** The deterministic body: used when the LLM is off, over quota, refused, rate limited or broken. */
+export function renderPrBodyTemplate(facts: PrFacts): string {
+  return [
+    `## Gulaam: harden \`${facts.file}\``,
+    '',
+    `Gulaam wrote tests for \`${facts.file}\` with headless Tirion and checked them with Stryker mutation testing.`,
+    '',
+    `- Mutation kill-rate: ${describeKillRate(facts)}`,
+    `- Mutation rounds: ${facts.mutationRounds}`,
+    `- Open SonarQube issues in the file when briefed: ${facts.issuesTargeted}`,
+    `- Tirion model requests: ${facts.tirionRequests}`,
+    `- Branch: \`${facts.branch}\``,
+    '',
+    'This pull request stays a draft until the SonarQube Cloud quality gate passes with zero new issues.',
+    '',
+    renderPrFooter(facts),
+  ].join('\n');
+}
+
+/** Adds the footer to model-written text unless it is already there. Never changes the model's own words. */
+export function ensurePrFooter(text: string, facts: Pick<PrFacts, 'tirionSessionId'>): string {
+  const trimmed = text.trim();
+  if (trimmed.includes(`${SESSION_LINE_PREFIX} ${facts.tirionSessionId}`)) {
+    return trimmed;
+  }
+  return `${trimmed}\n\n${renderPrFooter(facts)}`;
+}
+
+/** The one user message of the PR-body agent step: instructions plus the facts as a JSON block. */
+export function buildPrBodyPrompt(facts: PrFacts): string {
+  return [
+    'Write a short pull request description in Markdown (under 150 words) from the facts below.',
+    'Use only these facts. Do not invent numbers, test names or results. Do not add a Tirion-session line.',
+    '',
+    FACTS_OPEN,
+    JSON.stringify(facts),
+    FACTS_CLOSE,
+  ].join('\n');
+}
+
+/** Finds the facts block with index scans (no backtracking regex) and validates it. */
+export function extractPrFacts(text: string): PrFacts | undefined {
+  const start = text.indexOf(FACTS_OPEN);
+  const end = text.indexOf(FACTS_CLOSE, start + FACTS_OPEN.length);
+  if (start < 0 || end < 0) {
+    return undefined;
+  }
+  try {
+    return parsePrFacts(JSON.parse(text.slice(start + FACTS_OPEN.length, end)) as unknown);
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      return undefined;
+    }
+    throw error;
+  }
+}
+
+/** Used only when even the facts cannot be read back from the request. */
+export const GENERIC_PR_BODY = 'Gulaam test-hardening pull request. It stays a draft until the SonarQube Cloud gate passes.';
