@@ -1,5 +1,5 @@
 import { existsSync } from 'fs';
-import { dirname, join } from 'path';
+import { dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import type { GulaamConfig } from '../config.js';
 import { createCommandRunner, withChildRegistry, type CommandRunner } from '../integrations/commandRunner.js';
@@ -24,6 +24,8 @@ import { createMutationInvoker, createScanInvoker, createTirionInvoker, traceSon
 
 export const LOG_FILE = 'night-shift.log';
 export const MANIFEST_FILE = 'shift-manifest.json';
+/** Under the runs dir: where the Sonar scanner writes its working files, never into the target repo. */
+export const SCANNER_WORK_DIR = 'scannerwork';
 export const CHILDREN_FILE = 'children.json';
 export const LOCAL_BASELINE_FILE = 'local-coverage-baseline.json';
 export const COVERAGE_FILE = 'coverage.jsonl';
@@ -100,7 +102,7 @@ function sonarWiring(options: RuntimeOptions, run: CommandRunner): SonarWiring {
   });
   return {
     sonar: traceSonarGate(client),
-    scan: createScanInvoker(run, client, config),
+    scan: createScanInvoker(run, client, config, resolve(runsDir, SCANNER_WORK_DIR)),
     coverage: { source: 'sonar', phases: ['start', 'after-merge'], read: async () => ({ metrics: await client.getOverallCoverage() }) },
   };
 }

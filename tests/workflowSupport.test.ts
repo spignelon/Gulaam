@@ -165,8 +165,9 @@ describe('wiring', () => {
     };
     const waitForTask = vi.fn(async () => undefined);
     const dir = mkdtempSync(join(tmpdir(), 'gulaam-scan-'));
-    mkdirSync(join(dir, '.scannerwork'));
-    writeFileSync(join(dir, '.scannerwork', 'report-task.txt'), 'ceTaskId=AX-9\n');
+    const workingDir = join(dir, 'runs', 'scannerwork');
+    mkdirSync(workingDir, { recursive: true });
+    writeFileSync(join(workingDir, 'report-task.txt'), 'ceTaskId=AX-9\n');
     const scan = createScanInvoker(
       run,
       { waitForTask } as Pick<SonarClient, 'waitForTask'>,
@@ -178,10 +179,12 @@ describe('wiring', () => {
         sonarTargetProjectKey: 'p',
         ...classification,
       },
+      workingDir,
     );
     expect(await scan({ pullRequest: { key: '5', branch: 'b', base: 'main' } })).toBe('AX-9');
     expect(calls[0]).toContain('--coverage');
     expect(calls[1]).toContain('-Dsonar.pullrequest.key=5');
+    expect(calls[1]).toContain(`-Dsonar.working.directory=${workingDir}`);
     // the temp target has neither src/ nor test/, so no sonar.tests is passed (the scanner fails on a missing directory)
     expect(calls[1]?.some((arg) => arg.startsWith('-Dsonar.tests='))).toBe(false);
     expect(waitForTask).toHaveBeenCalledWith('AX-9', {});
@@ -196,7 +199,7 @@ describe('wiring', () => {
       sonarTargetOrg: 'o',
       sonarTargetProjectKey: 'p',
       ...classification,
-    });
+    }, '/runs/scannerwork');
     await expect(scan({})).rejects.toThrow(SonarScanError);
   });
 });

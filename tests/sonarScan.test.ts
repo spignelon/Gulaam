@@ -21,6 +21,7 @@ const base: ScanOptions = {
   token: TOKEN,
   organization: 'org',
   projectKey: 'org_proj',
+  workingDir: '/tmp/runs/scannerwork',
 };
 
 describe('buildScanArgs', () => {
@@ -32,6 +33,7 @@ describe('buildScanArgs', () => {
       '-Dsonar.organization=org',
       '-Dsonar.projectKey=org_proj',
       '-Dsonar.host.url=https://sonarcloud.io',
+      '-Dsonar.working.directory=/tmp/runs/scannerwork',
       '-Dsonar.sources=src',
       '-Dsonar.javascript.lcov.reportPaths=coverage/lcov.info',
       '-Dsonar.pullrequest.key=7',
@@ -39,6 +41,12 @@ describe('buildScanArgs', () => {
       '-Dsonar.pullrequest.base=main',
     ]);
     expect(args.join(' ')).not.toContain(TOKEN);
+  });
+
+  it('points the scanner working directory outside the target, for branch scans too', () => {
+    const args = buildScanArgs(base);
+    expect(args).toContain('-Dsonar.working.directory=/tmp/runs/scannerwork');
+    expect(args.join(' ')).not.toContain(base.targetRepoPath);
   });
 
   it('classifies tests: sonar.tests, test inclusions, and a source exclusion for test files only', () => {
@@ -107,7 +115,7 @@ describe('runSonarScan', () => {
     expect(cmd).toBe('npx');
     expect(args?.join(' ')).not.toContain(TOKEN);
     expect(opts).toMatchObject({ cwd: '/tmp/target', env: { SONAR_TOKEN: TOKEN } });
-    expect(read).toHaveBeenCalledWith('/tmp/target/.scannerwork/report-task.txt');
+    expect(read).toHaveBeenCalledWith('/tmp/runs/scannerwork/report-task.txt');
   });
 
   it('fails with a scrubbed message when the scanner exits non-zero', async () => {
@@ -129,7 +137,7 @@ describe('runSonarScan', () => {
 
   it('reads the real report file by default', async () => {
     const run: CommandRunner = async () => ({ code: 0, stdout: '', stderr: '' });
-    await expect(runSonarScan(run, { ...base, targetRepoPath: '/nonexistent-gulaam-target' })).rejects.toBeInstanceOf(
+    await expect(runSonarScan(run, { ...base, workingDir: '/nonexistent-gulaam-workdir' })).rejects.toBeInstanceOf(
       SonarScanError,
     );
   });

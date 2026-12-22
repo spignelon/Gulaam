@@ -1,3 +1,4 @@
+import { mkdirSync } from 'fs';
 import type { GulaamConfig } from '../config.js';
 import type { CommandRunner } from '../integrations/commandRunner.js';
 import { SonarScanError } from '../integrations/errors.js';
@@ -56,11 +57,13 @@ type ScanConfig = Pick<
 /**
  * The real Sonar scan: Vitest with lcov coverage in the target (the scanner needs it), then `@sonar/scan` through
  * npx with an argument array, then wait for the compute-engine task. SONAR_TOKEN is passed in the child env only.
+ * `workingDir` (absolute, under Gulaam's runs dir) receives the scanner's working files so the target stays clean.
  */
 export function createScanInvoker(
   run: CommandRunner,
   client: Pick<SonarClient, 'waitForTask'>,
   config: ScanConfig,
+  workingDir: string,
   poll: PollOptions = {},
 ): ScanInvoker {
   return ({ pullRequest }) =>
@@ -68,7 +71,7 @@ export function createScanInvoker(
       'sonar.scan',
       'tool',
       { scope: pullRequest === undefined ? 'branch' : `pr-${pullRequest.key}` },
-      () => scanInTarget(run, client, config, poll, pullRequest),
+      () => scanInTarget(run, client, config, workingDir, poll, pullRequest),
       { captureOutput: true },
     );
 }
@@ -77,6 +80,7 @@ async function scanInTarget(
   run: CommandRunner,
   client: Pick<SonarClient, 'waitForTask'>,
   config: ScanConfig,
+  workingDir: string,
   poll: PollOptions,
   pullRequest: PullRequestScan | undefined,
 ): Promise<string> {
@@ -87,11 +91,13 @@ async function scanInTarget(
   if (coverage.code !== 0) {
     throw new SonarScanError(`coverage run in the target exited with code ${coverage.code}`);
   }
+  mkdirSync(workingDir, { recursive: true });
   return scanAndWait(
     run,
     client,
     {
       targetRepoPath: config.targetRepoPath,
+      workingDir,
       hostUrl: config.sonarHostUrl,
       token: config.sonarToken,
       organization: config.sonarTargetOrg,
