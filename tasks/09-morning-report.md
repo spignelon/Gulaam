@@ -1,6 +1,6 @@
 # 09 — Morning report
 
-- **Status:** in-progress
+- **Status:** done
 - **Depends on:** 02, 03
 - **Branch:** `task/09-morning-report`
 - **Plan reference:** plan.md §2 (bonus); CLAUDE.md §4.6
@@ -17,8 +17,8 @@ A report that is clear, useful, a bit fun, and **honest about failures**, regene
 - Tests with fixtures: normal run, run with quarantines, empty run, hostile input (`<script>` in a reason)
 
 ## Acceptance criteria
-- [ ] HTML loads no external resources
-- [ ] The hostile-input test renders escaped text
-- [ ] Quarantine section is non-empty when quarantines exist and says so when none
-- [ ] A sample report is rendered and visually inspected; mention that in the PR
-- [ ] Coverage >= 80%; typecheck/tests pass; Sonar gate green
+- [x] HTML loads no external resources
+- [x] The hostile-input test renders escaped text
+- [x] Quarantine section is non-empty when quarantines exist and says so when none
+- [x] A sample report is rendered and visually inspected; mention that in the PR
+- [x] Coverage >= 80%; typecheck/tests pass; Sonar gate green
