@@ -14,12 +14,17 @@ const COMM_MAX = 15;
 /** Scripts started through these show up as the interpreter or the script, depending on the platform. */
 const LAUNCHERS: ReadonlySet<string> = new Set(['npx', 'npm', 'node']);
 
+/** Keeps an Error as is; wraps any other thrown value so promises always reject with an Error. */
+export function toError(value: unknown): Error {
+  return value instanceof Error ? value : new Error(String(value));
+}
+
 export const execPs: PsExec = (file, args) =>
   new Promise((resolve, reject) => {
     execFile(file, [...args], { encoding: 'utf8', timeout: PS_TIMEOUT_MS }, (error, stdout) => {
       // `ps -p <pid>` exits 1 when the process does not exist: an answer, not a failure.
       if (error !== null && typeof (error as { code?: unknown }).code !== 'number') {
-        reject(error);
+        reject(toError(error));
         return;
       }
       resolve({ stdout });

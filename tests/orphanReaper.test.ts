@@ -2,7 +2,7 @@ import { mkdtempSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { describe, expect, it, vi } from 'vitest';
-import { commandMatches, execPs, reapOrphans, type PsExec } from '../src/integrations/orphanReaper.js';
+import { commandMatches, execPs, reapOrphans, toError, type PsExec } from '../src/integrations/orphanReaper.js';
 import { createChildRegistry, type ChildEntry } from '../src/state/childRegistry.js';
 
 function setup(entries: ChildEntry[]) {
@@ -103,6 +103,21 @@ describe('reapOrphans', () => {
     const exec = psAnswering({});
     expect(await reapOrphans({ registry: w.registry, logger: w.logger, exec })).toBe(0);
     expect(exec).not.toHaveBeenCalled();
+  });
+});
+
+describe('toError', () => {
+  it('keeps an Error as the same instance', () => {
+    const error = new Error('boom');
+    expect(toError(error)).toBe(error);
+  });
+
+  it('wraps a non-Error value in an Error carrying its string form', () => {
+    const wrapped = toError('plain text');
+    expect(wrapped).toBeInstanceOf(Error);
+    expect(wrapped.message).toBe('plain text');
+    expect(toError(42).message).toBe('42');
+    expect(toError(undefined).message).toBe('undefined');
   });
 });
 
