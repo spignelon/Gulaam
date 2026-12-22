@@ -1,6 +1,6 @@
 # 03 — State layer: item ledger, effects journal, quarantine memory
 
-- **Status:** todo
+- **Status:** in-progress
 - **Depends on:** 02
 - **Branch:** `task/03-state-layer`
 - **Plan reference:** plan.md §5; CLAUDE.md §4.3, §4.4
