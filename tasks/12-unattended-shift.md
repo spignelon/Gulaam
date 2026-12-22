@@ -15,7 +15,7 @@ One genuine, uninterrupted 6+ hour run with a timestamped log, real PRs, and a M
 ## Checklist
 - [ ] Create the shift's `.env` in the dedicated checkout (mode 600, gitignored, secrets from the environment; never printed or committed). Clear test artifacts (`runs/omega`, `runs/items`, `runs/effects.jsonl`, `runs/pull-the-plug`, old logs); target clean; `RUN_MODE=real`
 - [ ] `npm run preflight` passes (`affordableItems` at least `MIN_ITEMS_TO_START`; read any warning below `WARN_MIN_ITEMS`, and note in the README and report which model and quota tier this run used)
-- [ ] Start in tmux with sleep inhibited, from the dedicated checkout: `tmux new -d -s gulaam 'cd ../gulaam-shift && systemd-inhibit --what=sleep npm run start'`
+- [ ] Start in tmux with sleep inhibited (macOS: caffeinate), from the dedicated checkout: `tmux new -d -s gulaam 'cd ../gulaam-shift && caffeinate -dimsu npm run start'`
 - [ ] Power and network stable (plugged in, no suspend, no VPN flaps)
 - [ ] **Do not touch it** for the whole run. Answering anything counts as touching
 - [ ] Afterwards: check log span >= 6 h, `runs/shift-manifest.json` (end time, log hash), the PRs and the report

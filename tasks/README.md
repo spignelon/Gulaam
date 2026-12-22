@@ -36,7 +36,7 @@ Never commit `.env`, tokens or `node_modules/`. Never install from the `@omega/*
 | 07 | [Omega shift workflow](07-shift-workflow.md) | 03–06 | agent | Dec 22 late afternoon | done |
 | 08 | [CLI, loop, preflight, demo mode](08-cli-loop-preflight-demo.md) | 07 | agent | Dec 22 evening | done |
 | 09 | [Morning report](09-morning-report.md) | 02, 03 | agent | Dec 22 evening (parallel with 08) | done |
-| 10 | [Pull-the-plug verification](10-pull-the-plug.md) | 08, 00 | agent + **human** | **T10 green: Dec 22 ~20:00 (day build) or Dec 23 ~08:00 (overnight build)** | todo |
+| 10 | [Pull-the-plug verification](10-pull-the-plug.md) | 08, 00 | agent + **human** | **T10 green: Dec 22 ~20:00 (day build) or Dec 23 ~08:00 (overnight build)** | in-progress |
 | 12 | [Real 6.5 h unattended shift](12-unattended-shift.md) | 10, 09 | **human** (then hands-off) | **start as soon as 09 + 10 are green; absolute latest Dec 23 10:00** | todo |
 | 11 | [README & disclosure](11-readme-disclosure.md) | 08, 10 | agent | during the shift | todo |
 | 13 | [Demo, social & submission](13-demo-submission.md) | 12, 11 | **human** | **submit by Dec 23 21:00** | todo |
@@ -61,3 +61,9 @@ If a task slips past its target, **cut scope** (see `plan.md` §8), don't push t
 | 08 | [#9](https://github.com/spignelon/Gulaam/pull/9) | 2026-12-22 | Tirion, 4 rounds (real demo exposed a node_modules symlink → permission_fail, and LOCAL_ONLY shown as unfinished); 0 new issues, 98.0 % new coverage |
 | fix | [#10](https://github.com/spignelon/Gulaam/pull/10) | 2026-12-22 | Found by a real run on the fork: a Stryker timeout wasted the Tirion retry → configurable timeout that never spends the retry; 0 new issues, 100 % new coverage |
 | fix | [#11](https://github.com/spignelon/Gulaam/pull/11) | 2026-12-22 | Omega warned "no durable tool journal" after a real kill -9 → FileOmegaDurableTaskJournalStore + step annotations; 0 new issues, 100 % new coverage |
+| 08 | [#9](https://github.com/spignelon/Gulaam/pull/9) | 2026-12-22 | Tirion, 4 rounds; real demo run: 5 files, kill-rates 90.6–100 % |
+| fix | [#10](https://github.com/spignelon/Gulaam/pull/10) | 2026-12-22 | Stryker timeout no longer spends the Tirion retry (found by a real fork run) |
+| fix | [#11](https://github.com/spignelon/Gulaam/pull/11) | 2026-12-22 | Durable Omega tool journal; kill -9 during Stryker resumed cleanly on the fork |
+| docs | [#13](https://github.com/spignelon/Gulaam/pull/13) | 2026-12-22 | README, AGENTS.md, clean build log |
+| docs | [#14](https://github.com/spignelon/Gulaam/pull/14) | 2026-12-22 | README provenance section and full tools list |
+| fix | [#15](https://github.com/spignelon/Gulaam/pull/15) | 2026-12-22 | Crash-resume hardening + pull-the-plug script; Sonar issue found and fixed on the PR |
