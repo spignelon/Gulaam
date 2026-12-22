@@ -88,6 +88,19 @@ export interface QuarantineData {
   problem?: string;
 }
 
+/** One span from runs/omega/traces.jsonl: what ran, as which Omega span kind, and for how long. */
+export interface TraceSpanRow {
+  name: string;
+  kind: string;
+  durationMs: number;
+}
+
+export interface TracesData {
+  present: boolean;
+  spans: TraceSpanRow[];
+  unreadable: Unreadable;
+}
+
 /** Everything read from runs/, before any interpretation. Missing files give empty sections, never an exception. */
 export interface ReportState {
   log: LogData;
@@ -97,6 +110,16 @@ export interface ReportState {
   manifest: ManifestData;
   quarantine: QuarantineData;
   coverage: CoverageData;
+  traces: TracesData;
+}
+
+/** The spans of one kind and name (for example tool / stryker.run). */
+export interface TraceGroup {
+  kind: string;
+  name: string;
+  count: number;
+  totalMs: number;
+  medianMs: number;
 }
 
 /**
@@ -220,6 +243,8 @@ export interface ReportStats {
     timings: TirionRoundTiming[];
     approxTotalMs: number;
   };
+  /** Omega SDK spans from runs/omega/traces.jsonl. `total` 0 means none recorded. */
+  omegaTraces: { total: number; totalMs: number; medianMs?: number; groups: TraceGroup[] };
   log: { present: boolean; lines: number; sha256?: string; computedSha256?: string; status: LogHashStatus };
   build: { gitSha?: string; nodeVersion?: string; pid?: number };
   items: ItemRow[];

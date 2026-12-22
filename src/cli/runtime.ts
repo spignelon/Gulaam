@@ -19,7 +19,8 @@ import { createCoverageRecorder, type CoverageRecorder, type CoverageSample } fr
 import { createQuotaGuard, createQuotaSource, guardTirion, type QuotaGuard } from '../workflow/quota.js';
 import { createShiftWorkflow, type ShiftWorkflow } from '../workflow/shiftWorkflow.js';
 import type { ScanInvoker } from '../workflow/types.js';
-import { createMutationInvoker, createScanInvoker, createTirionInvoker } from '../workflow/wiring.js';
+import { installTraceSink } from '../tracing/omegaTraces.js';
+import { createMutationInvoker, createScanInvoker, createTirionInvoker, traceSonarGate } from '../workflow/wiring.js';
 
 export const LOG_FILE = 'night-shift.log';
 export const MANIFEST_FILE = 'shift-manifest.json';
@@ -98,7 +99,7 @@ function sonarWiring(options: RuntimeOptions, run: CommandRunner): SonarWiring {
     projectKey: config.sonarTargetProjectKey,
   });
   return {
-    sonar: client,
+    sonar: traceSonarGate(client),
     scan: createScanInvoker(run, client, config),
     coverage: { source: 'sonar', phases: ['start', 'after-merge'], read: async () => ({ metrics: await client.getOverallCoverage() }) },
   };
@@ -110,6 +111,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const accountant = options.accountant ?? createRequestAccountant();
   const logPath = join(runsDir, LOG_FILE);
   const logger = createShiftLogger({ logPath, secrets: [config.sonarToken, config.openrouterApiKey] });
+  installTraceSink(runsDir, logger);
   const registry = createChildRegistry({
     path: join(runsDir, CHILDREN_FILE),
     onError: (message) => logger.log('STATE', '-', message),

@@ -12,6 +12,7 @@ import type {
 import { computeCoverageDelta } from './coverage.js';
 import { closestCall, buildOpener, stubbornFile } from './opener.js';
 import { buildRow, indexEvents, memoryOnlyRow, type RowContext } from './rows.js';
+import { traceStats } from './traceStats.js';
 
 const MAX_TIMELINE = 40;
 const TIRION_KEY_MARKER = ':tirion:r';
@@ -242,6 +243,7 @@ function problemsOf(state: ReportState): string[] {
     ...unreadableProblem('runs/items', state.items.unreadable),
     ...unreadableProblem('runs/tirion', state.tirion.unreadable),
     ...unreadableProblem('coverage.jsonl', state.coverage.unreadable),
+    ...unreadableProblem('runs/omega/traces.jsonl', state.traces.unreadable),
   ];
 }
 
@@ -287,6 +289,7 @@ export function computeStats(state: ReportState, now: Date): ReportStats {
     coverage: computeCoverageDelta(state.coverage.readings),
     resilience: resilienceOf(state, duplicateKeys(state.effects.entries.map((entry) => entry.key))),
     tirion: tirionStats(state, rounds),
+    omegaTraces: traceStats(state.traces),
     log: logStats(state),
     build: {
       ...(state.manifest.gitSha === undefined ? {} : { gitSha: state.manifest.gitSha }),
