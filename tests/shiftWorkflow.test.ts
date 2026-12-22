@@ -79,6 +79,26 @@ function refusedWorld(): World {
 }
 
 describe('shift workflow paths', () => {
+  it('reads the coverage once, after the base branch re-scan of a merged item, and at no other point', async () => {
+    const world = newWorld();
+    await finish(world);
+
+    expect(world.coverageReadings).toEqual([`after-merge:${ITEM.id} after scans pr-12,base`]);
+  });
+
+  it('reads no coverage when the item is refused at the gate, quarantined, or refused because the Sonar scan failed', async () => {
+    const refused = refusedWorld();
+    await finish(refused);
+    const quarantined = quarantineWorld();
+    await finish(quarantined);
+    const scanFails = newWorld({ scanFails: true });
+    await finish(scanFails);
+
+    expect(refused.coverageReadings).toEqual([]);
+    expect(quarantined.coverageReadings).toEqual([]);
+    expect(scanFails.coverageReadings).toEqual([]);
+  });
+
   it('happy path: Scout to MERGED, Sonar passes before the merge, then the base branch is re-scanned', async () => {
     const world = newWorld();
     const { snapshot, restarts } = await finish(world);

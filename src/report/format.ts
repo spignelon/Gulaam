@@ -1,4 +1,4 @@
-import type { ItemOutcomeLabel, LogHashStatus, ReportStats } from './model.js';
+import type { CoverageDelta, CoverageMark, CoverageMetricDelta, ItemOutcomeLabel, LogHashStatus, ReportStats } from './model.js';
 
 export const MAX_SURVIVORS_SHOWN = 10;
 
@@ -43,6 +43,28 @@ export function killRateLine(killRate: ReportStats['killRate']): string {
   }
   const spread = killRate.measured > 1 ? `, range ${killRate.min}% to ${killRate.max}%` : '';
   return `${killRate.mean}% mean over ${killRate.measured} scored file${killRate.measured === 1 ? '' : 's'}${spread}`;
+}
+
+function percentOrNA(value: number | undefined): string {
+  return value === undefined ? 'n/a' : `${value}%`;
+}
+
+function markText(mark: CoverageMark): string {
+  const where = [mark.phase.replace('-', ' '), ...(mark.itemId === undefined ? [] : [`item ${mark.itemId}`]), ...(mark.ref === undefined ? [] : [`on ${mark.ref}`])];
+  return `${formatAt(mark.at)} (${where.join(', ')})`;
+}
+
+function metricText(metric: CoverageMetricDelta): string {
+  const tail = metric.change === undefined ? ' (no change computed: not reported in both readings)' : ` (${metric.change > 0 ? '+' : ''}${metric.change} points)`;
+  return `${metric.label}: ${percentOrNA(metric.first)} to ${percentOrNA(metric.last)}${tail}`;
+}
+
+/** The detail lines under the coverage headline; empty when there is no delta to show. */
+export function coverageDetailLines(coverage: CoverageDelta): string[] {
+  if (!coverage.computed || coverage.first === undefined || coverage.last === undefined) {
+    return [];
+  }
+  return [`First reading: ${markText(coverage.first)}`, `Last reading: ${markText(coverage.last)}`, ...coverage.metrics.map(metricText)];
 }
 
 const HASH_NOTES: Record<LogHashStatus, string> = {

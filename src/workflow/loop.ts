@@ -3,6 +3,7 @@ import { dirname, join } from 'path';
 import type { GulaamConfig } from '../config.js';
 import { createManifest, finalizeManifest, readManifestLenient, recordRestart } from '../logging/manifest.js';
 import { formatLocalIso, type ShiftLogger } from '../logging/shiftLogger.js';
+import type { CoverageRecorder } from './coverageRecorder.js';
 import { formatCount, type BudgetDecision, type QuotaGuard } from './quota.js';
 import type { ShiftWorkflow } from './shiftWorkflow.js';
 import type { ItemContext, ItemRunResult, ShiftItemInput } from './types.js';
@@ -70,6 +71,8 @@ export interface LoopDeps {
   quota: QuotaGuard;
   manifest: ManifestSettings;
   regenerateReport?: ReportRegenerator;
+  /** Reads the target's overall coverage at the start and end of a shift (runs/coverage.jsonl). Optional. */
+  coverage?: CoverageRecorder;
   /** Aborted by SIGTERM or SIGINT: finish the step in flight, then stop. */
   signal?: AbortSignal;
 }
@@ -461,6 +464,14 @@ async function regenerate(ctx: LoopContext, quiet = false): Promise<void> {
   }
 }
 
+/** The shift's first reading. A resumed shift only takes one when none was ever recorded (its start was never read). */
+async function recordStartCoverage(ctx: LoopContext, opened: OpenedManifest): Promise<void> {
+  const { coverage } = ctx.deps;
+  if (coverage !== undefined && (!opened.resumed || !coverage.hasReadings())) {
+    await coverage.record('start');
+  }
+}
+
 async function runCycles(ctx: LoopContext): Promise<LoopEndReason> {
   for (;;) {
     if (stopRequested(ctx)) {
@@ -524,6 +535,10 @@ async function finish(ctx: LoopContext, summary: LoopSummary): Promise<void> {
   if (reason === 'signal') {
     say(ctx, 'stopped by a signal; the manifest stays open so the next start resumes this shift');
   }
+  if (reason !== 'signal') {
+    // Not on a signal: the shift is only paused, and a coverage run would hold up the shutdown.
+    await ctx.deps.coverage?.record('end');
+  }
   await regenerate(ctx);
   if (reason !== 'signal') {
     finalizeManifest(ctx.deps.manifest.path, ctx.deps.manifest.logPath);
@@ -546,6 +561,7 @@ export async function runShift(deps: LoopDeps, options: LoopOptions = {}): Promi
   announceStart(ctx, opened);
   let reason: LoopEndReason;
   try {
+    await recordStartCoverage(ctx, opened);
     reason = await runCycles(ctx);
   } catch (error) {
     say(ctx, `shift aborted by an unexpected error: ${describe(error)}`);

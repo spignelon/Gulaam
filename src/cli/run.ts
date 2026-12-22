@@ -4,6 +4,7 @@ import type { QuotaFetchFn } from '../integrations/quotaReader.js';
 import type { ShiftClock } from '../workflow/loop.js';
 import { parseArgs, UsageError, USAGE, type Command } from './args.js';
 import { defaultCommands, type CommandContext, type CommandHandler, type Env } from './commands.js';
+import type { ChildShutdown } from './childShutdown.js';
 import type { FatalSink } from './process.js';
 
 export interface CliDeps {
@@ -20,6 +21,8 @@ export interface CliDeps {
   err: (text: string) => void;
   /** Loads .env into `env` without overriding variables that are already set. */
   loadEnvFile: () => void;
+  /** Terminates the recorded children on SIGINT and SIGTERM (bound to a registry by the shift commands). */
+  children?: ChildShutdown;
   commands?: Partial<Record<Command, CommandHandler>>;
   reportFactory?: CommandContext['reportFactory'];
 }
@@ -41,6 +44,7 @@ function contextFrom(deps: CliDeps, args: CommandContext['args']): CommandContex
     pid: deps.pid,
     nodeVersion: deps.nodeVersion,
     ...(deps.reportFactory === undefined ? {} : { reportFactory: deps.reportFactory }),
+    ...(deps.children === undefined ? {} : { children: deps.children }),
   };
 }
 

@@ -60,6 +60,8 @@ export interface World {
   gateChanged: string[][];
   /** The checked-out branch at each gate evaluation. */
   gateBranches: string[];
+  /** Coverage readings asked for by the workflow, as `<phase>:<itemId> after scans <scans done so far>`. */
+  coverageReadings: string[];
 }
 
 export class InjectedCrash extends Error {
@@ -147,6 +149,7 @@ export function newWorld(overrides: Partial<World> = {}): World {
     branchFiles: {},
     gateChanged: [],
     gateBranches: [],
+    coverageReadings: [],
     ...overrides,
   };
 }
@@ -360,6 +363,12 @@ export function startProcess(world: World): ShiftWorkflow {
       world.scans.push(pullRequest === undefined ? 'base' : `pr-${pullRequest.key}`);
       world.events.push(pullRequest === undefined ? 'scan:base' : 'scan:pr');
       return `task-${world.scans.length}`;
+    },
+    coverage: {
+      record: async (phase, itemId) => {
+        world.coverageReadings.push(`${phase}:${itemId ?? '-'} after scans ${world.scans.join(',')}`);
+      },
+      hasReadings: () => false,
     },
     prBodyModel,
     tirionCap: () => 20,

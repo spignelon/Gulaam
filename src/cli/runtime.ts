@@ -4,16 +4,18 @@ import { fileURLToPath } from 'url';
 import type { GulaamConfig } from '../config.js';
 import { createCommandRunner, withChildRegistry, type CommandRunner } from '../integrations/commandRunner.js';
 import { createGitHubClient } from '../integrations/githubClient.js';
-import { createLocalCoverageSource, type LocalSonar } from '../integrations/localCoverage.js';
+import { createLocalCoverageSource, measureLocalCoverage, type LocalSonar } from '../integrations/localCoverage.js';
 import { createPrBodyModel } from '../integrations/models.js';
 import { createRequestAccountant, type QuotaFetchFn, type RequestAccountant } from '../integrations/quotaReader.js';
 import { createSonarClient } from '../integrations/sonarClient.js';
 import { createCallPacer } from '../integrations/tirionWorker.js';
 import { createShiftLogger, type ShiftLogger } from '../logging/shiftLogger.js';
 import { createChildRegistry, type ChildRegistry } from '../state/childRegistry.js';
+import { createCoverageJournal, type CoveragePhase, type CoverageSource } from '../state/coverageJournal.js';
 import { createEffectsJournal } from '../state/effectsJournal.js';
 import { createItemLedger } from '../state/itemLedger.js';
 import { createQuarantineMemory } from '../state/quarantineMemory.js';
+import { createCoverageRecorder, type CoverageRecorder, type CoverageSample } from '../workflow/coverageRecorder.js';
 import { createQuotaGuard, createQuotaSource, guardTirion, type QuotaGuard } from '../workflow/quota.js';
 import { createShiftWorkflow, type ShiftWorkflow } from '../workflow/shiftWorkflow.js';
 import type { ScanInvoker } from '../workflow/types.js';
@@ -23,6 +25,7 @@ export const LOG_FILE = 'night-shift.log';
 export const MANIFEST_FILE = 'shift-manifest.json';
 export const CHILDREN_FILE = 'children.json';
 export const LOCAL_BASELINE_FILE = 'local-coverage-baseline.json';
+export const COVERAGE_FILE = 'coverage.jsonl';
 
 /** The directory holding Gulaam's package.json, found by walking up from this module (works from src/ and dist/). */
 export function findGulaamRoot(startDir: string = dirname(fileURLToPath(import.meta.url))): string {
@@ -56,6 +59,8 @@ export interface Runtime {
   run: CommandRunner;
   /** Live child processes of this shift (runs/children.json); `reapOrphans` clears what a killed shift left. */
   registry: ChildRegistry;
+  /** Overall coverage readings (runs/coverage.jsonl) for the Morning Report's coverage delta. */
+  coverage: CoverageRecorder;
   logPath: string;
   manifestPath: string;
 }
@@ -66,19 +71,37 @@ function localScan(): ScanInvoker {
   };
 }
 
-/** Real mode talks to SonarQube Cloud; local mode (the demo) measures coverage with the target's own Vitest. */
-function sonarWiring(options: RuntimeOptions, run: CommandRunner): { sonar: LocalSonar; scan: ScanInvoker } {
+interface SonarWiring {
+  sonar: LocalSonar;
+  scan: ScanInvoker;
+  coverage: { source: CoverageSource; phases: readonly CoveragePhase[]; read: () => Promise<CoverageSample> };
+}
+
+/**
+ * Real mode talks to SonarQube Cloud (read at shift start and after each post-merge re-scan of the base branch); local
+ * mode (the demo) measures coverage with the target's own Vitest (read at shift start and end, there being no merge).
+ */
+function sonarWiring(options: RuntimeOptions, run: CommandRunner): SonarWiring {
   const { config, runsDir } = options;
   if (config.runMode === 'local') {
     const cachePath = join(runsDir, LOCAL_BASELINE_FILE);
-    return { sonar: createLocalCoverageSource({ run, targetRepoPath: config.targetRepoPath, cachePath }), scan: localScan() };
+    const local = { run, targetRepoPath: config.targetRepoPath };
+    return {
+      sonar: createLocalCoverageSource({ ...local, cachePath }),
+      scan: localScan(),
+      coverage: { source: 'local', phases: ['start', 'end'], read: () => measureLocalCoverage(local) },
+    };
   }
   const client = createSonarClient({
     hostUrl: config.sonarHostUrl,
     token: config.sonarToken,
     projectKey: config.sonarTargetProjectKey,
   });
-  return { sonar: client, scan: createScanInvoker(run, client, config) };
+  return {
+    sonar: client,
+    scan: createScanInvoker(run, client, config),
+    coverage: { source: 'sonar', phases: ['start', 'after-merge'], read: async () => ({ metrics: await client.getOverallCoverage() }) },
+  };
 }
 
 /** Builds every real dependency of a shift. Nothing here starts work. */
@@ -101,7 +124,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const ledger = createItemLedger({ dir: join(runsDir, 'items'), logger });
   const quarantine = createQuarantineMemory({ dir: join(runsDir, 'memory') });
   const github = createGitHubClient({ run, journal, logger, config, gulaamRoot });
-  const { sonar, scan } = sonarWiring(options, run);
+  const { sonar, scan, coverage: coverageSource } = sonarWiring(options, run);
+  const coverage = createCoverageRecorder({
+    ...coverageSource,
+    journal: createCoverageJournal({ path: join(runsDir, COVERAGE_FILE) }),
+    logger,
+  });
   const tirion = guardTirion(
     createTirionInvoker({
       accountant,
@@ -130,8 +158,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     tirion,
     mutation: createMutationInvoker(run, config),
     scan,
+    coverage,
     prBodyModel,
     tirionCap: () => quota.tirionCap(),
   });
-  return { logger, workflow, quota, run, registry, logPath, manifestPath: join(runsDir, MANIFEST_FILE) };
+  return { logger, workflow, quota, run, registry, coverage, logPath, manifestPath: join(runsDir, MANIFEST_FILE) };
 }

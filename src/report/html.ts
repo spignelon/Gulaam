@@ -2,6 +2,7 @@ import { escapeHtml as e, safeHttpUrl } from './escape.js';
 import {
   MAX_SURVIVORS_SHOWN,
   classificationsText,
+  coverageDetailLines,
   formatAt,
   formatDuration,
   hashNote,
@@ -83,6 +84,13 @@ function fact(label: string, value: string | number): string {
   return `<dt>${e(label)}</dt><dd>${e(value)}</dd>`;
 }
 
+/** The headline, then one list item per reading and metric. Every piece of text is escaped. */
+function coverageFact(stats: ReportStats): string {
+  const lines = coverageDetailLines(stats.coverage);
+  const list = lines.length === 0 ? '' : `<ul class="plain">${lines.map((line) => `<li>${e(line)}</li>`).join('')}</ul>`;
+  return `<dt>Coverage delta</dt><dd>${e(stats.coverage.headline)}${list}</dd>`;
+}
+
 function badge(row: ItemRow): string {
   return `<span class="badge ${row.outcome.toLowerCase()}">${e(outcomeLabel(row.outcome))}</span>`;
 }
@@ -114,7 +122,7 @@ function summarySection(stats: ReportStats): string {
     fact('Started', stats.startedAt === undefined ? 'unknown' : formatAt(stats.startedAt)),
     fact(stats.unfinalised ? 'Last log line' : 'Ended', end),
     fact('Mutation kill-rate', killRateLine(stats.killRate)),
-    fact('Coverage delta', stats.coverageNote),
+    coverageFact(stats),
   ].join('');
   const warn = stats.unfinalised
     ? '<p class="note warn">No end time is recorded in the manifest: the shift is still running, or the process died without finalising. Durations run to the last log line.</p>'

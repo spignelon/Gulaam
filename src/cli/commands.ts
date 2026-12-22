@@ -21,6 +21,7 @@ import {
   demoPaths,
   prepareDemoTarget,
 } from './demo.js';
+import type { ChildShutdown } from './childShutdown.js';
 import type { FatalSink } from './process.js';
 import { defaultReportFactory, writeReport, type ReportFactory } from './report.js';
 import { createRuntime, LOG_FILE, type Runtime } from './runtime.js';
@@ -40,6 +41,8 @@ export interface CommandContext {
   nodeVersion: string;
   /** Replaces the real Morning Report generator (tests inject one). */
   reportFactory?: ReportFactory;
+  /** The signal handler's way to the children: a shift binds its registry to it while it runs. */
+  children?: ChildShutdown;
 }
 
 export type CommandHandler = (ctx: CommandContext) => Promise<number>;
@@ -83,6 +86,7 @@ async function loopDeps(ctx: CommandContext, config: GulaamConfig, runtime: Runt
     quota: runtime.quota,
     signal: ctx.signal,
     regenerateReport: reportFor(ctx, runtime.logger, runsDir),
+    coverage: runtime.coverage,
     manifest: {
       path: runtime.manifestPath,
       logPath: runtime.logPath,
@@ -133,8 +137,28 @@ async function shiftCommand(ctx: CommandContext, kind: ShiftKind): Promise<numbe
   ctx.sink.attach(runtime.logger);
   // Before anything else starts a child (npm ci, preflight, Tirion): kill what a killed shift left running.
   await reapOrphans({ registry: runtime.registry, logger: runtime.logger });
+  // From here on SIGINT and SIGTERM also terminate the children this shift records; unbound again when it ends.
+  const unbind = ctx.children?.bind(runtime.registry);
+  try {
+    return await runPreparedShift({ ctx, kind, config, runtime, env, runsDir, demo: paths });
+  } finally {
+    unbind?.();
+  }
+}
+
+interface PreparedShift {
+  ctx: CommandContext;
+  kind: ShiftKind;
+  config: GulaamConfig;
+  runtime: Runtime;
+  env: Env;
+  runsDir: string;
+  demo: ReturnType<typeof demoPaths>;
+}
+
+async function runPreparedShift({ ctx, kind, config, runtime, env, runsDir, demo }: PreparedShift): Promise<number> {
   if (kind === 'demo') {
-    await prepareDemoTarget({ run: ctx.run, paths, note: (message) => runtime.logger.log('STATE', '-', message) });
+    await prepareDemoTarget({ run: ctx.run, paths: demo, note: (message) => runtime.logger.log('STATE', '-', message) });
   }
   const preflight = await runPreflight(preflightDeps(ctx, config, runtime, env));
   if (!preflight.ok) {

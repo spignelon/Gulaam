@@ -98,6 +98,64 @@ describe('getUncoveredFiles', () => {
   });
 });
 
+describe('getOverallCoverage', () => {
+  const measures = (values: Record<string, unknown>): unknown => ({
+    component: { key: KEY, measures: Object.entries(values).map(([metric, value]) => ({ metric, value })) },
+  });
+
+  it('asks for the three coverage metrics of the project and returns them as numbers', async () => {
+    const { sonar, urls, headers } = client(() => ({
+      body: measures({ coverage: '41.2', line_coverage: '44', branch_coverage: '30.5' }),
+    }));
+
+    expect(await sonar.getOverallCoverage()).toEqual({ coverage: 41.2, line_coverage: 44, branch_coverage: 30.5 });
+    expect(urls[0]?.pathname).toBe('/api/measures/component');
+    expect(urls[0]?.searchParams.get('component')).toBe(KEY);
+    expect(urls[0]?.searchParams.get('metricKeys')).toBe('coverage,line_coverage,branch_coverage');
+    expect(urls[0]?.searchParams.has('branch')).toBe(false);
+    expect(headers[0]?.Authorization).toBe(`Bearer ${TOKEN}`);
+  });
+
+  it('leaves out a metric Sonar did not report (a file set with no branches) and any other measure', async () => {
+    const { sonar } = client(() => ({ body: measures({ coverage: '100', line_coverage: '100', ncloc: '4000' }) }));
+
+    expect(await sonar.getOverallCoverage()).toEqual({ coverage: 100, line_coverage: 100 });
+  });
+
+  it('accepts numeric values and the 0 and 100 limits', async () => {
+    const { sonar } = client(() => ({ body: measures({ coverage: 0, line_coverage: 100 }) }));
+
+    expect(await sonar.getOverallCoverage()).toEqual({ coverage: 0, line_coverage: 100 });
+  });
+
+  it.each([
+    ['component is missing', {}],
+    ['component is not an object', { component: 'x' }],
+    ['measures is not an array', { component: { measures: {} } }],
+    ['a measure entry is not an object', { component: { measures: [3] } }],
+    ['a measure has no metric name', { component: { measures: [{ value: '1' }] } }],
+    ['a value is not numeric', measures({ coverage: 'high' })],
+    ['a value is negative', measures({ coverage: '-3' })],
+    ['a value is above 100', measures({ coverage: '101' })],
+    ['no coverage measure is reported yet', measures({ ncloc: '10' })],
+    ['there are no measures at all', { component: { key: KEY } }],
+  ])('rejects a malformed or empty payload when %s', async (_name, body) => {
+    const { sonar } = client(() => ({ body }));
+
+    await expect(sonar.getOverallCoverage()).rejects.toBeInstanceOf(SonarApiError);
+  });
+
+  it('maps an HTTP failure to SonarApiError without leaking the token', async () => {
+    const { sonar } = client(() => ({ status: 404 }));
+
+    await expect(sonar.getOverallCoverage()).rejects.toMatchObject({ name: 'SonarApiError', status: 404 });
+
+    const down = client(() => new Error(`connect failed for ${TOKEN}`));
+    const error = await down.sonar.getOverallCoverage().catch((e: unknown) => e);
+    expect((error as Error).message).not.toContain(TOKEN);
+  });
+});
+
 describe('transport errors', () => {
   it('maps HTTP failures to SonarApiError with the status', async () => {
     const { sonar } = client(() => ({ status: 401 }));

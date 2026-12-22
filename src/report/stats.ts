@@ -9,6 +9,7 @@ import type {
   TirionRoundTiming,
   Unreadable,
 } from './model.js';
+import { computeCoverageDelta } from './coverage.js';
 import { closestCall, buildOpener, stubbornFile } from './opener.js';
 import { buildRow, indexEvents, memoryOnlyRow, type RowContext } from './rows.js';
 
@@ -240,6 +241,7 @@ function problemsOf(state: ReportState): string[] {
     ...unreadableProblem('effects.jsonl', state.effects.unreadable),
     ...unreadableProblem('runs/items', state.items.unreadable),
     ...unreadableProblem('runs/tirion', state.tirion.unreadable),
+    ...unreadableProblem('coverage.jsonl', state.coverage.unreadable),
   ];
 }
 
@@ -282,8 +284,7 @@ export function computeStats(state: ReportState, now: Date): ReportStats {
     ...(cycles === undefined ? {} : { cycles }),
     counts,
     killRate: killRateStats(items),
-    coverageNote:
-      'Not recorded. Gulaam does not save Sonar coverage figures in its state files, so none is shown rather than guessed.',
+    coverage: computeCoverageDelta(state.coverage.readings),
     resilience: resilienceOf(state, duplicateKeys(state.effects.entries.map((entry) => entry.key))),
     tirion: tirionStats(state, rounds),
     log: logStats(state),

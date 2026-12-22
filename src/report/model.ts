@@ -1,3 +1,4 @@
+import type { CoverageReading, CoverageSource } from '../state/coverageJournal.js';
 import type { QuarantineEntry } from '../state/quarantineMemory.js';
 import type { QueueItem } from '../types.js';
 
@@ -75,6 +76,12 @@ export interface ManifestData {
   problem?: string;
 }
 
+export interface CoverageData {
+  present: boolean;
+  readings: CoverageReading[];
+  unreadable: Unreadable;
+}
+
 export interface QuarantineData {
   present: boolean;
   entries: QuarantineEntry[];
@@ -89,6 +96,7 @@ export interface ReportState {
   tirion: TirionData;
   manifest: ManifestData;
   quarantine: QuarantineData;
+  coverage: CoverageData;
 }
 
 /**
@@ -138,6 +146,38 @@ export interface TirionRoundTiming {
   durationMs: number;
 }
 
+/** One metric of the coverage delta. `change` (percentage points, last minus first) is set only when both readings have it. */
+export interface CoverageMetricDelta {
+  label: string;
+  first?: number;
+  last?: number;
+  change?: number;
+}
+
+/** Where a coverage reading was taken, for the report's "first reading / last reading" lines. */
+export interface CoverageMark {
+  at: string;
+  phase: string;
+  itemId?: string;
+  ref?: string;
+}
+
+/**
+ * The coverage delta of the shift: first reading against last reading of one source. `computed` is false with fewer
+ * than two readings; `headline` then says exactly that and `metrics` is empty. Nothing is estimated.
+ */
+export interface CoverageDelta {
+  computed: boolean;
+  /** Readings usable for the delta (those of `source`). */
+  readings: number;
+  source?: CoverageSource;
+  sourceLabel?: string;
+  headline: string;
+  first?: CoverageMark;
+  last?: CoverageMark;
+  metrics: CoverageMetricDelta[];
+}
+
 export type LogHashStatus = 'final' | 'final-mismatch' | 'provisional' | 'missing';
 
 export interface ReportStats {
@@ -159,7 +199,7 @@ export interface ReportStats {
     prsOpened: number;
   };
   killRate: { measured: number; mean?: number; min?: number; max?: number };
-  coverageNote: string;
+  coverage: CoverageDelta;
   resilience: {
     restarts?: number;
     skippedViaCheckpoint: number;

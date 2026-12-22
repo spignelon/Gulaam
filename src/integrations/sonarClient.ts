@@ -1,4 +1,5 @@
 import { SonarApiError, SonarTaskError, SonarTimeoutError } from './errors.js';
+import { COVERAGE_METRICS, type CoverageMetrics } from '../state/coverageJournal.js';
 import { isExcluded, isTestFile } from './glob.js';
 
 export type FetchFn = (input: URL, init?: { headers?: Record<string, string> }) => Promise<Response>;
@@ -63,6 +64,8 @@ export interface SonarClientOptions {
 
 export interface SonarClient {
   getUncoveredFiles(excludeGlobs?: readonly string[]): Promise<UncoveredFile[]>;
+  /** The project's overall coverage on its main branch: coverage, line_coverage and branch_coverage, as percentages. */
+  getOverallCoverage(): Promise<CoverageMetrics>;
   getOpenIssues(path?: string, scope?: SonarScope): Promise<SonarIssue[]>;
   getNewIssues(scope: SonarScope, changedFiles?: readonly string[]): Promise<SonarIssue[]>;
   countNewIssues(scope: SonarScope, changedFiles?: readonly string[]): Promise<number>;
@@ -76,6 +79,7 @@ export const DEFAULT_POLL_TIMEOUT_MS = 10 * 60 * 1000;
 export const DEFAULT_POLL_INTERVAL_MS = 5000;
 const PAGE_SIZE = 500;
 const MAX_PAGES = 200;
+const MAX_PERCENT = 100;
 const GATE_STATUSES: readonly string[] = ['OK', 'WARN', 'ERROR', 'NONE'];
 const TASK_STATUSES: readonly string[] = ['PENDING', 'IN_PROGRESS', 'SUCCESS', 'FAILED', 'CANCELED'];
 const MEASURE_METRICS = 'uncovered_lines,uncovered_conditions,lines_to_cover,complexity';
@@ -145,6 +149,26 @@ function parseMeasures(component: Json, endpoint: string): Record<string, number
     measures[metric] = nonNegativeNumber(entry.value, `measure ${metric}`, endpoint);
   }
   return measures;
+}
+
+/** The coverage measures of `/api/measures/component`. A metric Sonar did not report (no branches, say) is left out. */
+function parseOverallCoverage(body: Json, endpoint: string): CoverageMetrics {
+  const measures = parseMeasures(recordField(body, 'component', endpoint), endpoint);
+  const metrics: CoverageMetrics = {};
+  for (const key of COVERAGE_METRICS) {
+    const value = measures[key];
+    if (value === undefined) {
+      continue;
+    }
+    if (value > MAX_PERCENT) {
+      throw new SonarApiError(endpoint, `measure ${key} must be a percentage between 0 and 100`);
+    }
+    metrics[key] = value;
+  }
+  if (Object.keys(metrics).length === 0) {
+    throw new SonarApiError(endpoint, `no ${COVERAGE_METRICS.join(', ')} measure reported yet`);
+  }
+  return metrics;
 }
 
 function parseUncoveredFile(entry: unknown, endpoint: string): UncoveredFile {
@@ -334,6 +358,12 @@ export function createSonarClient(options: SonarClientOptions): SonarClient {
       .sort((a, b) => b.score - a.score || a.path.localeCompare(b.path));
   }
 
+  async function getOverallCoverage(): Promise<CoverageMetrics> {
+    const endpoint = '/api/measures/component';
+    const body = await getJson(endpoint, { component: projectKey, metricKeys: COVERAGE_METRICS.join(',') });
+    return parseOverallCoverage(body, endpoint);
+  }
+
   function searchIssues(params: Record<string, string>): Promise<SonarIssue[]> {
     const endpoint = '/api/issues/search';
     return getAllPages(endpoint, { resolved: 'false', ...params }, (body) =>
@@ -400,6 +430,7 @@ export function createSonarClient(options: SonarClientOptions): SonarClient {
 
   return {
     getUncoveredFiles,
+    getOverallCoverage,
     getOpenIssues,
     getNewIssues,
     countNewIssues,
