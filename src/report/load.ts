@@ -155,7 +155,7 @@ function jsonFilesIn(dir: string, into: Unreadable): string[] {
   try {
     return readdirSync(dir)
       .filter((name) => name.endsWith('.json'))
-      .sort();
+      .sort((a, b) => a.localeCompare(b));
   } catch (error) {
     noteUnreadable(into, `${dir}: ${reasonOf(error)}`);
     return [];
