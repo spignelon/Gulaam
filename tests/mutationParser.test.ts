@@ -234,6 +234,17 @@ describe('formatSurvivorsForPrompt', () => {
     ]);
   });
 
+  it('numbers survivors 1..N in order, one line each, in a pinned format', () => {
+    const summary = parseOk(fixture('mixed.json'), FILE, 4);
+    const lines = formatSurvivorsForPrompt(summary).split('\n').slice(1);
+    expect(lines).toEqual([
+      '1. line 1 [ConditionalExpression] NOT COVERED by any test: `a > b` became `true`',
+      '2. line 3 [ConditionalExpression] SURVIVED: `a > b` became `false`',
+      '3. line 7 [ConditionalExpression] SURVIVED: `a > b` became `true`',
+      '4. line 9 [ConditionalExpression] NOT COVERED by any test: `a > b` became `false`',
+    ]);
+  });
+
   it('is empty when nothing survived', () => {
     expect(formatSurvivorsForPrompt(parseOk(fixture('all-killed.json')))).toBe('');
   });
