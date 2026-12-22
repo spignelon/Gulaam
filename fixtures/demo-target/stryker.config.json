@@ -1,0 +1,9 @@
+{
+  "testRunner": "vitest",
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "coverageAnalysis": "perTest",
+  "reporters": ["json"],
+  "jsonReporter": {
+    "fileName": "reports/mutation/mutation.json"
+  }
+}
