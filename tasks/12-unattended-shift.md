@@ -1,6 +1,6 @@
 # 12 — Real 6.5 h unattended shift (human)
 
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 10, 09
 - **Who:** the user starts it; afterwards nobody touches the agents until it ends.
 - **Run from a dedicated checkout.** Clone Gulaam to a separate directory (for example `../gulaam-shift`) at a pinned commit on `main`, `npm ci`, and run the shift **there**. Never `git pull`, switch branches or edit anything in that directory during the run. This is what lets README/docs work (T11) and other merges continue in the main checkout while the shift stays untouched. The manifest records the pinned SHA. Afterwards copy/commit `runs/` from the shift checkout into the main repo via a PR.

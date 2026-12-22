@@ -140,3 +140,18 @@ How Tirion built Gulaam: one section per task, with each Tirion round (session, 
   - A new test reaps real processes.
 - After #18 merged, conflicts in the report and runtime files were resolved by Tirion session `sess_380f07b65b1c7679`, keeping both features.
 - 832/832 tests, `tsc` clean. Sonar: gate OK, 0 new issues.
+
+## Scanner working directory ([#21](https://github.com/spignelon/Gulaam/pull/21))
+
+- **Found by** the first real-mode start: the scanner left `.scannerwork/` in the target, so preflight refused the next start (the refused lines are still in the shift log).
+- **Tirion session `sess_8d773566d21bed3e`.** The scanner now works in `runs/scannerwork`, and preflight treats a leftover untracked `.scannerwork/` as clean (logged, never deleted).
+- 838/838 tests. Sonar: gate OK, 0 new issues.
+
+## Evidence ([#22](https://github.com/spignelon/Gulaam/pull/22), [#23](https://github.com/spignelon/Gulaam/pull/23))
+
+- #22: `scripts/pull-the-plug.sh` passed (kill -9 during mutation; resumed from the Omega checkpoint; no finished step repeated; every effect key once; no orphans), and the first real `start:once` merged fork PR #1 through the Sonar gate.
+- #23: the real overnight shift, 2026-12-22 20:04:19 → 2026-12-23 02:34:19 +05:30 (6 h 30 m, 13 cycles, 0 restarts), copied unedited:
+  - 11 fork PRs merged after a gate OK with 0 new issues;
+  - 1 refused (fork #7, `src/sdk/events.ts`: the scanner exited with code 1; its error text was not captured);
+  - 1 quarantined (`src/sdk/assets.ts`: Tirion `exit_1:incomplete`);
+  - fork coverage 94.8% → 97.5% on SonarQube Cloud.
