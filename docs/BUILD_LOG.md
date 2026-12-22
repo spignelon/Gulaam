@@ -108,3 +108,35 @@ How Tirion built Gulaam: one section per task, with each Tirion round (session, 
 - **Not done yet:**
   - `scripts/pull-the-plug.sh` has not been run end to end;
   - `.env.example` does not list the three new Sonar settings (blocked by Tirion's `.env*` guard).
+
+## Chore — `.env.example` Sonar settings ([#17](https://github.com/spignelon/Gulaam/pull/17))
+
+- Maintainer edit; Tirion's guard blocks edits to `.env*` files.
+- Documents the three Sonar test-classification settings from #15.
+- Sets the example `TARGET_EXCLUDE_GLOBS` to `src/low/generated/**`, with no duplicate key.
+
+## Omega depth ([#18](https://github.com/spignelon/Gulaam/pull/18))
+
+- **Found by** the mock-judge review:
+  - role agents had `tools: []`;
+  - `omega-sdk` was unused;
+  - the resume mechanism was undocumented;
+  - the `/testing` budget import was unexplained.
+- **Tirion session `sess_55191f66a09c8674`, r1 (52 steps).**
+- **Changes:**
+  - Roles own their tool definitions, with `deniedTools` so no model can call them.
+  - `createOmega`, `agent` and `tool` come from omega-sdk.
+  - SDK tracing writes to `runs/omega/traces.jsonl` and feeds a report section.
+  - Resume is contained in `omegaResume.ts`, with a guard test on the exported key.
+  - The budget import is documented.
+- 738/738 tests. Sonar: gate OK, 0 new issues.
+
+## Report and reliability ([#19](https://github.com/spignelon/Gulaam/pull/19))
+
+- **Tirion session `sess_26c099c207fa49b6`, r1 (53 steps).**
+- **Changes:**
+  - Coverage readings go to `runs/coverage.jsonl`: Sonar in real mode, Vitest in local mode. The report shows the delta.
+  - SIGINT and SIGTERM terminate the recorded child process groups.
+  - A new test reaps real processes.
+- After #18 merged, conflicts in the report and runtime files were resolved by Tirion session `sess_380f07b65b1c7679`, keeping both features.
+- 832/832 tests, `tsc` clean. Sonar: gate OK, 0 new issues.
