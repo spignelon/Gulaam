@@ -1,0 +1,17 @@
+{
+  "id": "src-low-dispatcher",
+  "file": "src/low/dispatcher.ts",
+  "targetRepoPath": "/Users/pushpendersingh/Documents/Hackathon/gulaam-target",
+  "uncoveredLines": 0,
+  "complexity": 19,
+  "sonarIssueKeys": [],
+  "stage": "MERGED",
+  "attempts": 1,
+  "createdAt": "2026-12-22T20:05:57.810Z",
+  "updatedAt": "2026-12-22T20:12:16.522Z",
+  "branch": "gulaam/harden-src-low-dispatcher",
+  "tirionSessionId": "sess_eb11665511bead1f",
+  "mutationScore": 98.08,
+  "prNumber": 11,
+  "prUrl": "https://github.com/PushpenderIndia/gulaam-target/pull/11"
+}

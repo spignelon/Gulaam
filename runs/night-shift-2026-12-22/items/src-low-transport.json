@@ -1,0 +1,17 @@
+{
+  "id": "src-low-transport",
+  "file": "src/low/transport.ts",
+  "targetRepoPath": "/Users/pushpendersingh/Documents/Hackathon/gulaam-target",
+  "uncoveredLines": 8,
+  "complexity": 112,
+  "sonarIssueKeys": [],
+  "stage": "MERGED",
+  "attempts": 1,
+  "createdAt": "2026-12-22T15:35:57.566Z",
+  "updatedAt": "2026-12-22T15:45:57.342Z",
+  "branch": "gulaam/harden-src-low-transport",
+  "tirionSessionId": "sess_83a7638b2cd1be7d",
+  "mutationScore": 90.07,
+  "prNumber": 4,
+  "prUrl": "https://github.com/PushpenderIndia/gulaam-target/pull/4"
+}

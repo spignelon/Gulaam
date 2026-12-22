@@ -1,0 +1,17 @@
+{
+  "id": "src-sdk-jobs",
+  "file": "src/sdk/jobs.ts",
+  "targetRepoPath": "/Users/pushpendersingh/Documents/Hackathon/gulaam-target",
+  "uncoveredLines": 0,
+  "complexity": 88,
+  "sonarIssueKeys": [],
+  "stage": "MERGED",
+  "attempts": 1,
+  "createdAt": "2026-12-22T16:35:57.534Z",
+  "updatedAt": "2026-12-22T16:42:22.500Z",
+  "branch": "gulaam/harden-src-sdk-jobs",
+  "tirionSessionId": "sess_943674a99efa0664",
+  "mutationScore": 88.34,
+  "prNumber": 5,
+  "prUrl": "https://github.com/PushpenderIndia/gulaam-target/pull/5"
+}

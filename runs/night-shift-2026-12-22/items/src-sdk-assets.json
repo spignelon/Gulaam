@@ -1,0 +1,13 @@
+{
+  "id": "src-sdk-assets",
+  "file": "src/sdk/assets.ts",
+  "targetRepoPath": "/Users/pushpendersingh/Documents/Hackathon/gulaam-target",
+  "uncoveredLines": 4,
+  "complexity": 93,
+  "sonarIssueKeys": [],
+  "stage": "QUARANTINED",
+  "attempts": 1,
+  "createdAt": "2026-12-22T16:05:57.529Z",
+  "updatedAt": "2026-12-22T16:09:01.133Z",
+  "branch": "gulaam/harden-src-sdk-assets"
+}

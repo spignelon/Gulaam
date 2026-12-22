@@ -1,0 +1,17 @@
+{
+  "id": "src-sdk-exceptions",
+  "file": "src/sdk/exceptions.ts",
+  "targetRepoPath": "/Users/pushpendersingh/Documents/Hackathon/gulaam-target",
+  "uncoveredLines": 2,
+  "complexity": 49,
+  "sonarIssueKeys": [],
+  "stage": "MERGED",
+  "attempts": 1,
+  "createdAt": "2026-12-22T19:35:57.647Z",
+  "updatedAt": "2026-12-22T19:42:03.544Z",
+  "branch": "gulaam/harden-src-sdk-exceptions",
+  "tirionSessionId": "sess_55b98ad2f1d299e9",
+  "mutationScore": 87.84,
+  "prNumber": 10,
+  "prUrl": "https://github.com/PushpenderIndia/gulaam-target/pull/10"
+}

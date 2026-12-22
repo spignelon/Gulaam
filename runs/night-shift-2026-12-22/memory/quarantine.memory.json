@@ -1,0 +1,60 @@
+{
+  "version": 2,
+  "records": [
+    {
+      "scope": "global",
+      "kind": "episodic",
+      "content": "quarantined src/sdk/assets.ts at stage TESTS_WRITTEN: 0 surviving mutants, gate n/a",
+      "tags": [
+        "gulaam-quarantine"
+      ],
+      "importance": 1,
+      "metadata": {
+        "file": "src/sdk/assets.ts",
+        "reason": {
+          "stage": "TESTS_WRITTEN",
+          "survivingMutants": [],
+          "gateStatus": "n/a",
+          "attempts": 1,
+          "at": "2026-12-22T16:09:01.010Z"
+        }
+      },
+      "id": "mem_1e2c947a-01a7-47a3-be66-40eeead6e078",
+      "createdAt": "2026-12-22T16:09:01.011Z",
+      "updatedAt": "2026-12-22T16:09:01.011Z"
+    }
+  ],
+  "blocks": [],
+  "links": [],
+  "operationsInMutationOrder": true,
+  "operations": [
+    {
+      "id": "memop_c0af4a80-b939-4e21-88cd-abe8506b1535",
+      "kind": "record.put",
+      "createdAt": "2026-12-22T16:09:01.121Z",
+      "memoryId": "mem_1e2c947a-01a7-47a3-be66-40eeead6e078",
+      "after": {
+        "id": "mem_1e2c947a-01a7-47a3-be66-40eeead6e078",
+        "kind": "episodic",
+        "scope": "global",
+        "content": "quarantined src/sdk/assets.ts at stage TESTS_WRITTEN: 0 surviving mutants, gate n/a",
+        "tags": [
+          "gulaam-quarantine"
+        ],
+        "importance": 1,
+        "createdAt": "2026-12-22T16:09:01.011Z",
+        "updatedAt": "2026-12-22T16:09:01.011Z",
+        "metadata": {
+          "file": "src/sdk/assets.ts",
+          "reason": {
+            "stage": "TESTS_WRITTEN",
+            "survivingMutants": [],
+            "gateStatus": "n/a",
+            "attempts": 1,
+            "at": "2026-12-22T16:09:01.010Z"
+          }
+        }
+      }
+    }
+  ]
+}
