@@ -108,7 +108,7 @@ export interface BudgetDecision {
 }
 
 export interface QuotaGuard {
-  /** Reads the quota live and decides whether one more item may start (CLAUDE.md section 4.1). */
+  /** Reads the quota live and decides whether one more item may start (AGENTS.md section 4.1). */
   check(): Promise<BudgetDecision>;
   /** The live `--max-model-requests` for the next Tirion call. */
   tirionCap(): Promise<number>;

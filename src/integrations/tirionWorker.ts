@@ -92,7 +92,7 @@ export interface TirionDeps {
 const defaultSleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 const defaultSpawn: TirionSpawner = (command, args, options) => spawn(command, [...args], options);
 
-/** The exact argument array from CLAUDE.md section 4.2. Never joined into a shell string. */
+/** The exact argument array from AGENTS.md section 4.2. Never joined into a shell string. */
 export function buildTirionArgs(opts: TirionOptions): string[] {
   const args = [
     '--cd',
@@ -439,7 +439,7 @@ function decide(attempt: Attempt, attempts: number): TirionRunOutcome {
 }
 
 /**
- * Runs headless Tirion once per CLAUDE.md section 4.2: exit 75 is retried after the configured delays then deferred,
+ * Runs headless Tirion once per AGENTS.md section 4.2: exit 75 is retried after the configured delays then deferred,
  * 1/143/other exits are failed attempts, 2/3 throw, and a hung child is SIGKILLed at timeout + grace.
  */
 export async function runTirion(opts: TirionOptions, deps: TirionDeps = {}): Promise<TirionRunOutcome> {

@@ -138,7 +138,7 @@ export interface WorkflowDeps {
   scan: ScanInvoker;
   /** The provider behind the PR-body agent step (createPrBodyModel, or a scripted model in tests). */
   prBodyModel: ModelProvider;
-  /** Per-call Tirion request cap, resolved live by the caller (CLAUDE.md section 4.1). */
+  /** Per-call Tirion request cap, resolved live by the caller (AGENTS.md section 4.1). */
   tirionCap: () => number | Promise<number>;
   houseStyle?: string;
   gatePoll?: PollOptions;
