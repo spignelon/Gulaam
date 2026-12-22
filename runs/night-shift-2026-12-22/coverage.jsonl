@@ -1,0 +1,11 @@
+{"ts":"2026-12-22T20:04:20+05:30","source":"sonar","phase":"start","metrics":{"coverage":94.8,"line_coverage":95.8,"branch_coverage":93.6}}
+{"ts":"2026-12-22T20:17:36+05:30","source":"sonar","phase":"after-merge","metrics":{"coverage":96,"line_coverage":96.6,"branch_coverage":95.3},"itemId":"src-sdk-realtime"}
+{"ts":"2026-12-22T21:05:57+05:30","source":"sonar","phase":"after-merge","metrics":{"coverage":96.4,"line_coverage":96.8,"branch_coverage":96},"itemId":"src-sdk-modelrequests"}
+{"ts":"2026-12-22T21:17:09+05:30","source":"sonar","phase":"after-merge","metrics":{"coverage":96.7,"line_coverage":97.1,"branch_coverage":96.3},"itemId":"src-low-transport"}
+{"ts":"2026-12-22T22:13:40+05:30","source":"sonar","phase":"after-merge","metrics":{"coverage":97,"line_coverage":97.1,"branch_coverage":96.8},"itemId":"src-sdk-jobs"}
+{"ts":"2026-12-22T22:45:41+05:30","source":"sonar","phase":"after-merge","metrics":{"coverage":97.1,"line_coverage":97.2,"branch_coverage":97},"itemId":"src-sdk-client"}
+{"ts":"2026-12-23T00:21:23+05:30","source":"sonar","phase":"after-merge","metrics":{"coverage":97.2,"line_coverage":97.2,"branch_coverage":97.2},"itemId":"src-low-errors"}
+{"ts":"2026-12-23T00:43:06+05:30","source":"sonar","phase":"after-merge","metrics":{"coverage":97.3,"line_coverage":97.3,"branch_coverage":97.3},"itemId":"src-sdk-modelroutes"}
+{"ts":"2026-12-23T01:13:15+05:30","source":"sonar","phase":"after-merge","metrics":{"coverage":97.3,"line_coverage":97.4,"branch_coverage":97.3},"itemId":"src-sdk-exceptions"}
+{"ts":"2026-12-23T01:43:26+05:30","source":"sonar","phase":"after-merge","metrics":{"coverage":97.4,"line_coverage":97.4,"branch_coverage":97.5},"itemId":"src-low-dispatcher"}
+{"ts":"2026-12-23T02:13:46+05:30","source":"sonar","phase":"after-merge","metrics":{"coverage":97.5,"line_coverage":97.4,"branch_coverage":97.5},"itemId":"src-sdk-credentials"}

@@ -1,0 +1,17 @@
+{
+  "id": "src-sdk-realtime",
+  "file": "src/sdk/realtime.ts",
+  "targetRepoPath": "/Users/pushpendersingh/Documents/Hackathon/gulaam-target",
+  "uncoveredLines": 19,
+  "complexity": 188,
+  "sonarIssueKeys": [],
+  "stage": "MERGED",
+  "attempts": 1,
+  "createdAt": "2026-12-22T14:34:20.647Z",
+  "updatedAt": "2026-12-22T14:46:24.611Z",
+  "branch": "gulaam/harden-src-sdk-realtime",
+  "tirionSessionId": "sess_c8a6ef83f203774e",
+  "mutationScore": 78.46,
+  "prNumber": 2,
+  "prUrl": "https://github.com/PushpenderIndia/gulaam-target/pull/2"
+}

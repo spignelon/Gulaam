@@ -1,0 +1,6 @@
+organization=spignelon
+projectKey=spignelon_gulaam-target
+serverUrl=https://sonarcloud.io
+dashboardUrl=https://sonarcloud.io/dashboard?id=spignelon_gulaam-target
+ceTaskId=AaKfftkCDimosCo7djym
+ceTaskUrl=https://sonarcloud.io/api/ce/task?id=AaKfftkCDimosCo7djym

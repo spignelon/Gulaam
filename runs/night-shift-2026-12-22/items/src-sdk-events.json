@@ -1,0 +1,17 @@
+{
+  "id": "src-sdk-events",
+  "file": "src/sdk/events.ts",
+  "targetRepoPath": "/Users/pushpendersingh/Documents/Hackathon/gulaam-target",
+  "uncoveredLines": 1,
+  "complexity": 26,
+  "sonarIssueKeys": [],
+  "stage": "REFUSED",
+  "attempts": 1,
+  "createdAt": "2026-12-22T17:35:57.885Z",
+  "updatedAt": "2026-12-22T18:12:18.887Z",
+  "branch": "gulaam/harden-src-sdk-events",
+  "tirionSessionId": "sess_4f1443c7ae200473",
+  "mutationScore": 98.59,
+  "prNumber": 7,
+  "prUrl": "https://github.com/PushpenderIndia/gulaam-target/pull/7"
+}

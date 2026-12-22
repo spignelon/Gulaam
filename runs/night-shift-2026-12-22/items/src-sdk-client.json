@@ -1,0 +1,19 @@
+{
+  "id": "src-sdk-client",
+  "file": "src/sdk/client.ts",
+  "targetRepoPath": "/Users/pushpendersingh/Documents/Hackathon/gulaam-target",
+  "uncoveredLines": 3,
+  "complexity": 58,
+  "sonarIssueKeys": [
+    "AaKdpAGVeAohM_m4uwYT"
+  ],
+  "stage": "MERGED",
+  "attempts": 1,
+  "createdAt": "2026-12-22T17:05:57.847Z",
+  "updatedAt": "2026-12-22T17:14:19.765Z",
+  "branch": "gulaam/harden-src-sdk-client",
+  "tirionSessionId": "sess_fb3b3b6d59a19487",
+  "mutationScore": 85.49,
+  "prNumber": 6,
+  "prUrl": "https://github.com/PushpenderIndia/gulaam-target/pull/6"
+}

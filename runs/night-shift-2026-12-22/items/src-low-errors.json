@@ -1,0 +1,17 @@
+{
+  "id": "src-low-errors",
+  "file": "src/low/errors.ts",
+  "targetRepoPath": "/Users/pushpendersingh/Documents/Hackathon/gulaam-target",
+  "uncoveredLines": 0,
+  "complexity": 52,
+  "sonarIssueKeys": [],
+  "stage": "MERGED",
+  "attempts": 1,
+  "createdAt": "2026-12-22T18:35:58.005Z",
+  "updatedAt": "2026-12-22T18:50:02.283Z",
+  "branch": "gulaam/harden-src-low-errors",
+  "tirionSessionId": "sess_4c842c0dba348f5e",
+  "mutationScore": 87.86,
+  "prNumber": 8,
+  "prUrl": "https://github.com/PushpenderIndia/gulaam-target/pull/8"
+}

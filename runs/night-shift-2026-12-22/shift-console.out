@@ -1,0 +1,377 @@
+
+> gulaam@0.1.0 start
+> node --import tsx src/index.ts start
+
+2026-12-22T19:58:19+05:30 [PREFLIGHT] item=- PASS node: v22.22.2 (need >= 22.18)
+2026-12-22T19:58:19+05:30 [PREFLIGHT] item=- PASS git: git version 2.54.0 (Apple Git-157)
+2026-12-22T19:58:19+05:30 [PREFLIGHT] item=- PASS tirion: tirion 0.6.0.998+810b44006d6a
+2026-12-22T19:58:19+05:30 [PREFLIGHT] item=- PASS tirion auth: profile "claude" is listed and shows no problem
+2026-12-22T19:58:19+05:30 [PREFLIGHT] item=- PASS @future-agi/omega-core: installed (1.9.0)
+2026-12-22T19:58:19+05:30 [PREFLIGHT] item=- PASS @future-agi/omega-sdk: installed (1.9.0)
+2026-12-22T19:58:19+05:30 [PREFLIGHT] item=- PASS @future-agi/omega-memory: installed (1.9.0)
+2026-12-22T19:58:19+05:30 [PREFLIGHT] item=- PASS omega home: /Users/pushpendersingh/.omega is writable (Omega seals its run store with a key there)
+2026-12-22T19:58:19+05:30 [PREFLIGHT] item=- PASS gh auth: github.com | ✓ Logged in to github.com account PushpenderIndia (keyring) | - Active account: true | - Git operations protocol: https | - Token: gho_************...
+2026-12-22T19:58:19+05:30 [PREFLIGHT] item=- PASS sonar: token accepted
+2026-12-22T19:58:19+05:30 [PREFLIGHT] item=- PASS target remote: origin is reachable
+2026-12-22T19:58:19+05:30 [PREFLIGHT] item=- FAIL target tree: uncommitted changes outside a gulaam/harden-* branch (on main); commit or stash them first
+2026-12-22T19:58:19+05:30 [PREFLIGHT] item=- PASS base branch: main exists locally
+2026-12-22T19:58:19+05:30 [PREFLIGHT] item=- PASS fork guard: PushpenderIndia/gulaam-target is the target and is not Comfy-Org/comfy-typescript-sdk
+2026-12-22T19:58:19+05:30 [PREFLIGHT] item=- PASS budget: QUOTA_SOURCE=unlimited: no pre-check; only real provider errors will stop work
+2026-12-22T19:58:19+05:30 [PREFLIGHT] item=- RESULT do not start: 1 check failed
+
+> gulaam@0.1.0 start
+> node --import tsx src/index.ts start
+
+2026-12-22T20:04:08+05:30 [PREFLIGHT] item=- ignored untracked .scannerwork/ (left by an older Sonar scan; not deleted)
+2026-12-22T20:04:19+05:30 [PREFLIGHT] item=- PASS node: v22.22.2 (need >= 22.18)
+2026-12-22T20:04:19+05:30 [PREFLIGHT] item=- PASS git: git version 2.54.0 (Apple Git-157)
+2026-12-22T20:04:19+05:30 [PREFLIGHT] item=- PASS tirion: tirion 0.6.0.998+810b44006d6a
+2026-12-22T20:04:19+05:30 [PREFLIGHT] item=- PASS tirion auth: profile "claude" is listed and shows no problem
+2026-12-22T20:04:19+05:30 [PREFLIGHT] item=- PASS @future-agi/omega-core: installed (1.9.0)
+2026-12-22T20:04:19+05:30 [PREFLIGHT] item=- PASS @future-agi/omega-sdk: installed (1.9.0)
+2026-12-22T20:04:19+05:30 [PREFLIGHT] item=- PASS @future-agi/omega-memory: installed (1.9.0)
+2026-12-22T20:04:19+05:30 [PREFLIGHT] item=- PASS omega home: /Users/pushpendersingh/.omega is writable (Omega seals its run store with a key there)
+2026-12-22T20:04:19+05:30 [PREFLIGHT] item=- PASS gh auth: github.com | ✓ Logged in to github.com account PushpenderIndia (keyring) | - Active account: true | - Git operations protocol: https | - Token: gho_************...
+2026-12-22T20:04:19+05:30 [PREFLIGHT] item=- PASS sonar: token accepted
+2026-12-22T20:04:19+05:30 [PREFLIGHT] item=- PASS target remote: origin is reachable
+2026-12-22T20:04:19+05:30 [PREFLIGHT] item=- PASS target tree: clean, ignored untracked .scannerwork/ (left by an older Sonar scan; not deleted)
+2026-12-22T20:04:19+05:30 [PREFLIGHT] item=- PASS base branch: main exists locally
+2026-12-22T20:04:19+05:30 [PREFLIGHT] item=- PASS fork guard: PushpenderIndia/gulaam-target is the target and is not Comfy-Org/comfy-typescript-sdk
+2026-12-22T20:04:19+05:30 [PREFLIGHT] item=- PASS budget: QUOTA_SOURCE=unlimited: no pre-check; only real provider errors will stop work
+2026-12-22T20:04:19+05:30 [PREFLIGHT] item=- RESULT ok to start (0 warnings)
+2026-12-22T20:04:19+05:30 [STATE] item=- shift started at 2026-12-22T20:04:19+05:30; cycle every 30 min, heartbeat every 5 min, ends at 2026-12-23T02:34:19+05:30
+2026-12-22T20:04:20+05:30 [STATE] item=- coverage reading (sonar, start): coverage=94.8% line_coverage=95.8% branch_coverage=93.6%
+2026-12-22T20:04:20+05:30 [STATE] item=- cycle 1 started; the next one is due at 2026-12-22T20:34:20+05:30
+2026-12-22T20:04:20+05:30 [SCOUT] item=src-sdk-realtime selected src/sdk/realtime.ts: score 9964, 1 files skipped as quarantined or finished
+2026-12-22T20:04:20+05:30 [STATE] item=src-sdk-realtime starting in cycle 1
+2026-12-22T20:04:21+05:30 [SCOUT] item=src-sdk-realtime → [TESTFORGE] src/sdk/realtime.ts: 19 uncovered lines, complexity 188, 0 open Sonar issues
+2026-12-22T20:04:21+05:30 [QUEUED] item=src-sdk-realtime discarded uncommitted leftovers from an earlier run
+2026-12-22T20:04:21+05:30 [BRANCH_READY] item=src-sdk-realtime created branch gulaam/harden-src-sdk-realtime
+2026-12-22T20:08:27+05:30 [QUOTA] item=- after the Tirion call: remaining=unlimited used=12 limit=unlimited
+2026-12-22T20:08:27+05:30 [TESTFORGE] item=src-sdk-realtime tirion round 1 success session=sess_c8a6ef83f203774e requests=12
+2026-12-22T20:08:27+05:30 [TESTS_WRITTEN] item=src-sdk-realtime committed 60d359ef7632
+2026-12-22T20:08:27+05:30 [TESTFORGE] item=src-sdk-realtime → [MUTATIONJUDGE] tests round 1 committed 60d359ef7632; run the mutation check
+2026-12-22T20:14:30+05:30 [MUTATIONJUDGE] item=src-sdk-realtime → [GATEKEEPER] kill-rate 78.46% (kill-rate 78.46% against minimum 70% (killed 590, survived 158, timeout 4, no coverage 2)); open the draft PR
+2026-12-22T20:14:39+05:30 [PR_SYNCED] item=src-sdk-realtime pushed gulaam/harden-src-sdk-realtime
+2026-12-22T20:14:58+05:30 [PR_SYNCED] item=src-sdk-realtime opened draft PR #2 https://github.com/PushpenderIndia/gulaam-target/pull/2
+2026-12-22T20:14:58+05:30 [GATEKEEPER] item=src-sdk-realtime draft PR #2 open; starting the SonarQube Cloud analysis
+2026-12-22T20:16:03+05:30 [GATEKEEPER] item=src-sdk-realtime Sonar analysis task AaKeN1aQsuQXSieiMX6J finished for PR #2
+2026-12-22T20:16:03+05:30 [SONAR_VERIFIED] item=src-sdk-realtime Sonar gate OK with 0 new issues; merging PR #2
+2026-12-22T20:16:24+05:30 [MERGED] item=src-sdk-realtime merged PR #2 into main of PushpenderIndia/gulaam-target
+2026-12-22T20:17:36+05:30 [MERGED] item=src-sdk-realtime re-scanned main (task AaKeOLycclhR873FSicY)
+2026-12-22T20:17:36+05:30 [STATE] item=src-sdk-realtime coverage reading (sonar, after-merge): coverage=96% line_coverage=96.6% branch_coverage=95.3%
+2026-12-22T20:17:36+05:30 [STATE] item=src-sdk-realtime workflow finished outcome=MERGED
+2026-12-22T20:17:36+05:30 [HEARTBEAT] item=- cycle=1 next=20:34 budget=12/unlimited
+2026-12-22T20:17:36+05:30 [STATE] item=- morning report written: /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.md and /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.html
+2026-12-22T20:22:36+05:30 [HEARTBEAT] item=- cycle=1 next=20:34 budget=12/unlimited
+2026-12-22T20:27:36+05:30 [HEARTBEAT] item=- cycle=1 next=20:34 budget=12/unlimited
+2026-12-22T20:32:36+05:30 [HEARTBEAT] item=- cycle=1 next=20:34 budget=12/unlimited
+2026-12-22T20:34:20+05:30 [STATE] item=- cycle 2 started; the next one is due at 2026-12-22T21:04:20+05:30
+2026-12-22T20:34:20+05:30 [SCOUT] item=src-sdk-modelrequests selected src/sdk/modelRequests.ts: score 9390, 2 files skipped as quarantined or finished
+2026-12-22T20:34:20+05:30 [STATE] item=src-sdk-modelrequests starting in cycle 2
+2026-12-22T20:34:21+05:30 [SCOUT] item=src-sdk-modelrequests → [TESTFORGE] src/sdk/modelRequests.ts: 5 uncovered lines, complexity 313, 0 open Sonar issues
+2026-12-22T20:34:21+05:30 [BRANCH_READY] item=src-sdk-modelrequests created branch gulaam/harden-src-sdk-modelrequests
+2026-12-22T20:39:57+05:30 [QUOTA] item=- after the Tirion call: remaining=unlimited used=29 limit=unlimited
+2026-12-22T20:39:57+05:30 [TESTFORGE] item=src-sdk-modelrequests tirion round 1 success session=sess_518db7fc4d133e02 requests=17
+2026-12-22T20:39:57+05:30 [TESTS_WRITTEN] item=src-sdk-modelrequests committed 3d36b63aa2ba
+2026-12-22T20:39:57+05:30 [TESTFORGE] item=src-sdk-modelrequests → [MUTATIONJUDGE] tests round 1 committed 3d36b63aa2ba; run the mutation check
+2026-12-22T21:03:17+05:30 [MUTATIONJUDGE] item=src-sdk-modelrequests → [GATEKEEPER] kill-rate 79.17% (kill-rate 79.17% against minimum 70% (killed 935, survived 231, timeout 15, no coverage 5)); open the draft PR
+2026-12-22T21:03:26+05:30 [PR_SYNCED] item=src-sdk-modelrequests pushed gulaam/harden-src-sdk-modelrequests
+2026-12-22T21:03:30+05:30 [PR_SYNCED] item=src-sdk-modelrequests opened draft PR #3 https://github.com/PushpenderIndia/gulaam-target/pull/3
+2026-12-22T21:03:30+05:30 [GATEKEEPER] item=src-sdk-modelrequests draft PR #3 open; starting the SonarQube Cloud analysis
+2026-12-22T21:04:40+05:30 [GATEKEEPER] item=src-sdk-modelrequests Sonar analysis task AaKeY9nT6ICUxEU1u1mg finished for PR #3
+2026-12-22T21:04:41+05:30 [SONAR_VERIFIED] item=src-sdk-modelrequests Sonar gate OK with 0 new issues; merging PR #3
+2026-12-22T21:04:47+05:30 [MERGED] item=src-sdk-modelrequests merged PR #3 into main of PushpenderIndia/gulaam-target
+2026-12-22T21:05:56+05:30 [MERGED] item=src-sdk-modelrequests re-scanned main (task AaKeZQdaTz0itevC_oT0)
+2026-12-22T21:05:57+05:30 [STATE] item=src-sdk-modelrequests coverage reading (sonar, after-merge): coverage=96.4% line_coverage=96.8% branch_coverage=96%
+2026-12-22T21:05:57+05:30 [STATE] item=src-sdk-modelrequests workflow finished outcome=MERGED
+2026-12-22T21:05:57+05:30 [HEARTBEAT] item=- cycle=2 next=21:04 budget=29/unlimited
+2026-12-22T21:05:57+05:30 [STATE] item=- morning report written: /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.md and /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.html
+2026-12-22T21:05:57+05:30 [STATE] item=- cycle 3 started; the next one is due at 2026-12-22T21:35:57+05:30
+2026-12-22T21:05:57+05:30 [SCOUT] item=src-low-transport selected src/low/transport.ts: score 1680, 3 files skipped as quarantined or finished
+2026-12-22T21:05:57+05:30 [STATE] item=src-low-transport starting in cycle 3
+2026-12-22T21:05:57+05:30 [SCOUT] item=src-low-transport → [TESTFORGE] src/low/transport.ts: 8 uncovered lines, complexity 112, 0 open Sonar issues
+2026-12-22T21:05:57+05:30 [BRANCH_READY] item=src-low-transport created branch gulaam/harden-src-low-transport
+2026-12-22T21:08:30+05:30 [QUOTA] item=- after the Tirion call: remaining=unlimited used=42 limit=unlimited
+2026-12-22T21:08:30+05:30 [TESTFORGE] item=src-low-transport tirion round 1 success session=sess_83a7638b2cd1be7d requests=13
+2026-12-22T21:08:30+05:30 [TESTS_WRITTEN] item=src-low-transport committed 53ef3e87ca5b
+2026-12-22T21:08:30+05:30 [TESTFORGE] item=src-low-transport → [MUTATIONJUDGE] tests round 1 committed 53ef3e87ca5b; run the mutation check
+2026-12-22T21:14:34+05:30 [MUTATIONJUDGE] item=src-low-transport → [GATEKEEPER] kill-rate 90.07% (kill-rate 90.07% against minimum 70% (killed 390, survived 43, timeout 0, no coverage 0)); open the draft PR
+2026-12-22T21:14:43+05:30 [PR_SYNCED] item=src-low-transport pushed gulaam/harden-src-low-transport
+2026-12-22T21:14:48+05:30 [PR_SYNCED] item=src-low-transport opened draft PR #4 https://github.com/PushpenderIndia/gulaam-target/pull/4
+2026-12-22T21:14:48+05:30 [GATEKEEPER] item=src-low-transport draft PR #4 open; starting the SonarQube Cloud analysis
+2026-12-22T21:15:50+05:30 [GATEKEEPER] item=src-low-transport Sonar analysis task AaKebhSPDimosCo7dJJS finished for PR #4
+2026-12-22T21:15:51+05:30 [SONAR_VERIFIED] item=src-low-transport Sonar gate OK with 0 new issues; merging PR #4
+2026-12-22T21:15:57+05:30 [MERGED] item=src-low-transport merged PR #4 into main of PushpenderIndia/gulaam-target
+2026-12-22T21:17:09+05:30 [MERGED] item=src-low-transport re-scanned main (task AaKeb0PfQA-hIL4-uxEM)
+2026-12-22T21:17:09+05:30 [STATE] item=src-low-transport coverage reading (sonar, after-merge): coverage=96.7% line_coverage=97.1% branch_coverage=96.3%
+2026-12-22T21:17:09+05:30 [STATE] item=src-low-transport workflow finished outcome=MERGED
+2026-12-22T21:17:09+05:30 [HEARTBEAT] item=- cycle=3 next=21:35 budget=42/unlimited
+2026-12-22T21:17:09+05:30 [STATE] item=- morning report written: /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.md and /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.html
+2026-12-22T21:22:09+05:30 [HEARTBEAT] item=- cycle=3 next=21:35 budget=42/unlimited
+2026-12-22T21:27:09+05:30 [HEARTBEAT] item=- cycle=3 next=21:35 budget=42/unlimited
+2026-12-22T21:32:09+05:30 [HEARTBEAT] item=- cycle=3 next=21:35 budget=42/unlimited
+2026-12-22T21:35:57+05:30 [STATE] item=- cycle 4 started; the next one is due at 2026-12-22T22:05:57+05:30
+2026-12-22T21:35:57+05:30 [SCOUT] item=src-sdk-assets selected src/sdk/assets.ts: score 1209, 4 files skipped as quarantined or finished
+2026-12-22T21:35:57+05:30 [STATE] item=src-sdk-assets starting in cycle 4
+2026-12-22T21:35:57+05:30 [SCOUT] item=src-sdk-assets → [TESTFORGE] src/sdk/assets.ts: 4 uncovered lines, complexity 93, 0 open Sonar issues
+2026-12-22T21:35:57+05:30 [BRANCH_READY] item=src-sdk-assets created branch gulaam/harden-src-sdk-assets
+2026-12-22T21:39:00+05:30 [QUOTA] item=- after the Tirion call: remaining=unlimited used=57 limit=unlimited
+2026-12-22T21:39:00+05:30 [TESTFORGE] item=src-sdk-assets tirion round 1 failed session=sess_5da47fe4952a22c8 requests=15
+2026-12-22T21:39:00+05:30 [QUEUED] item=src-sdk-assets discarded uncommitted leftovers from an earlier run
+2026-12-22T21:39:01+05:30 [QUARANTINED] item=src-sdk-assets reverted target changes: local branch gulaam/harden-src-sdk-assets deleted
+2026-12-22T21:39:01+05:30 [QUARANTINED] item=src-sdk-assets src/sdk/assets.ts quarantined and will not be retried: tirion-failed: exit_1:incomplete
+2026-12-22T21:39:01+05:30 [GATEKEEPER] item=- PR body: using the template (no-facts: the request carries no facts block)
+2026-12-22T21:39:01+05:30 [STATE] item=src-sdk-assets workflow finished outcome=QUARANTINED (tirion-failed: exit_1:incomplete)
+2026-12-22T21:39:01+05:30 [HEARTBEAT] item=- cycle=4 next=22:05 budget=57/unlimited
+2026-12-22T21:39:01+05:30 [STATE] item=- morning report written: /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.md and /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.html
+2026-12-22T21:44:01+05:30 [HEARTBEAT] item=- cycle=4 next=22:05 budget=57/unlimited
+2026-12-22T21:49:01+05:30 [HEARTBEAT] item=- cycle=4 next=22:05 budget=57/unlimited
+2026-12-22T21:54:01+05:30 [HEARTBEAT] item=- cycle=4 next=22:05 budget=57/unlimited
+2026-12-22T21:59:01+05:30 [HEARTBEAT] item=- cycle=4 next=22:05 budget=57/unlimited
+2026-12-22T22:04:01+05:30 [HEARTBEAT] item=- cycle=4 next=22:05 budget=57/unlimited
+2026-12-22T22:05:57+05:30 [STATE] item=- cycle 5 started; the next one is due at 2026-12-22T22:35:57+05:30
+2026-12-22T22:05:57+05:30 [SCOUT] item=src-sdk-jobs selected src/sdk/jobs.ts: score 792, 5 files skipped as quarantined or finished
+2026-12-22T22:05:57+05:30 [STATE] item=src-sdk-jobs starting in cycle 5
+2026-12-22T22:05:57+05:30 [SCOUT] item=src-sdk-jobs → [TESTFORGE] src/sdk/jobs.ts: 0 uncovered lines, complexity 88, 0 open Sonar issues
+2026-12-22T22:05:57+05:30 [BRANCH_READY] item=src-sdk-jobs created branch gulaam/harden-src-sdk-jobs
+2026-12-22T22:08:03+05:30 [QUOTA] item=- after the Tirion call: remaining=unlimited used=69 limit=unlimited
+2026-12-22T22:08:03+05:30 [TESTFORGE] item=src-sdk-jobs tirion round 1 success session=sess_943674a99efa0664 requests=12
+2026-12-22T22:08:04+05:30 [TESTS_WRITTEN] item=src-sdk-jobs committed 81a0dbb939cb
+2026-12-22T22:08:04+05:30 [TESTFORGE] item=src-sdk-jobs → [MUTATIONJUDGE] tests round 1 committed 81a0dbb939cb; run the mutation check
+2026-12-22T22:10:45+05:30 [MUTATIONJUDGE] item=src-sdk-jobs → [GATEKEEPER] kill-rate 88.34% (kill-rate 88.34% against minimum 70% (killed 197, survived 17, timeout 9, no coverage 0)); open the draft PR
+2026-12-22T22:11:03+05:30 [PR_SYNCED] item=src-sdk-jobs pushed gulaam/harden-src-sdk-jobs
+2026-12-22T22:11:06+05:30 [PR_SYNCED] item=src-sdk-jobs opened draft PR #5 https://github.com/PushpenderIndia/gulaam-target/pull/5
+2026-12-22T22:11:06+05:30 [GATEKEEPER] item=src-sdk-jobs draft PR #5 open; starting the SonarQube Cloud analysis
+2026-12-22T22:12:15+05:30 [GATEKEEPER] item=src-sdk-jobs Sonar analysis task AaKeobzrTz0itevC_utb finished for PR #5
+2026-12-22T22:12:16+05:30 [SONAR_VERIFIED] item=src-sdk-jobs Sonar gate OK with 0 new issues; merging PR #5
+2026-12-22T22:12:22+05:30 [MERGED] item=src-sdk-jobs merged PR #5 into main of PushpenderIndia/gulaam-target
+2026-12-22T22:13:40+05:30 [MERGED] item=src-sdk-jobs re-scanned main (task AaKeowokO1-NbHkAtQOf)
+2026-12-22T22:13:40+05:30 [STATE] item=src-sdk-jobs coverage reading (sonar, after-merge): coverage=97% line_coverage=97.1% branch_coverage=96.8%
+2026-12-22T22:13:40+05:30 [STATE] item=src-sdk-jobs workflow finished outcome=MERGED
+2026-12-22T22:13:40+05:30 [HEARTBEAT] item=- cycle=5 next=22:35 budget=69/unlimited
+2026-12-22T22:13:40+05:30 [STATE] item=- morning report written: /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.md and /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.html
+2026-12-22T22:18:40+05:30 [HEARTBEAT] item=- cycle=5 next=22:35 budget=69/unlimited
+2026-12-22T22:23:40+05:30 [HEARTBEAT] item=- cycle=5 next=22:35 budget=69/unlimited
+2026-12-22T22:28:40+05:30 [HEARTBEAT] item=- cycle=5 next=22:35 budget=69/unlimited
+2026-12-22T22:33:40+05:30 [HEARTBEAT] item=- cycle=5 next=22:35 budget=69/unlimited
+2026-12-22T22:35:57+05:30 [STATE] item=- cycle 6 started; the next one is due at 2026-12-22T23:05:57+05:30
+2026-12-22T22:35:57+05:30 [SCOUT] item=src-sdk-client selected src/sdk/client.ts: score 464, 6 files skipped as quarantined or finished
+2026-12-22T22:35:57+05:30 [STATE] item=src-sdk-client starting in cycle 6
+2026-12-22T22:35:59+05:30 [SCOUT] item=src-sdk-client → [TESTFORGE] src/sdk/client.ts: 3 uncovered lines, complexity 58, 1 open Sonar issues
+2026-12-22T22:35:59+05:30 [BRANCH_READY] item=src-sdk-client created branch gulaam/harden-src-sdk-client
+2026-12-22T22:39:11+05:30 [QUOTA] item=- after the Tirion call: remaining=unlimited used=79 limit=unlimited
+2026-12-22T22:39:11+05:30 [TESTFORGE] item=src-sdk-client tirion round 1 success session=sess_fb3b3b6d59a19487 requests=10
+2026-12-22T22:39:11+05:30 [TESTS_WRITTEN] item=src-sdk-client committed 776dcace53ae
+2026-12-22T22:39:11+05:30 [TESTFORGE] item=src-sdk-client → [MUTATIONJUDGE] tests round 1 committed 776dcace53ae; run the mutation check
+2026-12-22T22:42:47+05:30 [MUTATIONJUDGE] item=src-sdk-client → [GATEKEEPER] kill-rate 85.49% (kill-rate 85.49% against minimum 70% (killed 165, survived 20, timeout 8, no coverage 1)); open the draft PR
+2026-12-22T22:42:56+05:30 [PR_SYNCED] item=src-sdk-client pushed gulaam/harden-src-sdk-client
+2026-12-22T22:43:00+05:30 [PR_SYNCED] item=src-sdk-client opened draft PR #6 https://github.com/PushpenderIndia/gulaam-target/pull/6
+2026-12-22T22:43:00+05:30 [GATEKEEPER] item=src-sdk-client draft PR #6 open; starting the SonarQube Cloud analysis
+2026-12-22T22:44:12+05:30 [GATEKEEPER] item=src-sdk-client Sonar analysis task AaKevvsuTz0itevC_x4o finished for PR #6
+2026-12-22T22:44:13+05:30 [SONAR_VERIFIED] item=src-sdk-client Sonar gate OK with 0 new issues; merging PR #6
+2026-12-22T22:44:19+05:30 [MERGED] item=src-sdk-client merged PR #6 into main of PushpenderIndia/gulaam-target
+2026-12-22T22:45:40+05:30 [MERGED] item=src-sdk-client re-scanned main (task AaKewFh5veTWIJjqFIKy)
+2026-12-22T22:45:41+05:30 [STATE] item=src-sdk-client coverage reading (sonar, after-merge): coverage=97.1% line_coverage=97.2% branch_coverage=97%
+2026-12-22T22:45:41+05:30 [STATE] item=src-sdk-client workflow finished outcome=MERGED
+2026-12-22T22:45:41+05:30 [HEARTBEAT] item=- cycle=6 next=23:05 budget=79/unlimited
+2026-12-22T22:45:41+05:30 [STATE] item=- morning report written: /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.md and /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.html
+2026-12-22T22:50:41+05:30 [HEARTBEAT] item=- cycle=6 next=23:05 budget=79/unlimited
+2026-12-22T22:55:41+05:30 [HEARTBEAT] item=- cycle=6 next=23:05 budget=79/unlimited
+2026-12-22T23:00:41+05:30 [HEARTBEAT] item=- cycle=6 next=23:05 budget=79/unlimited
+2026-12-22T23:05:41+05:30 [HEARTBEAT] item=- cycle=6 next=23:05 budget=79/unlimited
+2026-12-22T23:05:57+05:30 [STATE] item=- cycle 7 started; the next one is due at 2026-12-22T23:35:57+05:30
+2026-12-22T23:05:57+05:30 [SCOUT] item=src-sdk-events selected src/sdk/events.ts: score 208, 7 files skipped as quarantined or finished
+2026-12-22T23:05:57+05:30 [STATE] item=src-sdk-events starting in cycle 7
+2026-12-22T23:05:58+05:30 [SCOUT] item=src-sdk-events → [TESTFORGE] src/sdk/events.ts: 1 uncovered lines, complexity 26, 0 open Sonar issues
+2026-12-22T23:05:58+05:30 [BRANCH_READY] item=src-sdk-events created branch gulaam/harden-src-sdk-events
+2026-12-22T23:06:46+05:30 [QUOTA] item=- after the Tirion call: remaining=unlimited used=83 limit=unlimited
+2026-12-22T23:06:46+05:30 [TESTFORGE] item=src-sdk-events tirion round 1 success session=sess_4f1443c7ae200473 requests=4
+2026-12-22T23:06:46+05:30 [TESTS_WRITTEN] item=src-sdk-events committed 5fa758ead08d
+2026-12-22T23:06:46+05:30 [TESTFORGE] item=src-sdk-events → [MUTATIONJUDGE] tests round 1 committed 5fa758ead08d; run the mutation check
+2026-12-22T23:07:31+05:30 [MUTATIONJUDGE] item=src-sdk-events → [TESTFORGE] tests-failed: vitest exited with code 1: …am-target
+
+ ❯ src/sdk/jobs.test.ts (61 tests | 2 failed) 3216ms
+     × events() clamps an absurd SSE 429 Retry-After to MAX_RECONNECT_PAUSE_MS, instead of pausing for it verbatim 269ms
+     × events() stops promptly when its AbortSignal aborts during the reconnect pause 61ms
+
+ Test Files  1 failed | 38 passed | 1 skipped (40)
+      Tests  2 failed | 1550 passed | 5 skipped (1557)
+   Start at  23:06:47
+   Duration  44.04s (transform 5.04s, setup 0ms, import 21.76s, tests 115.26s, environment 5ms); 0 surviving mutants sent back for the one Tirion retry
+2026-12-22T23:08:50+05:30 [QUOTA] item=- after the Tirion call: remaining=unlimited used=91 limit=unlimited
+2026-12-22T23:08:50+05:30 [TESTFORGE] item=src-sdk-events tirion round 2 success session=sess_bc48007468bf420b requests=8
+2026-12-22T23:08:50+05:30 [TESTS_WRITTEN] item=src-sdk-events committed dc37a752cba0
+2026-12-22T23:08:50+05:30 [TESTFORGE] item=src-sdk-events → [MUTATIONJUDGE] tests round 2 committed dc37a752cba0; run the mutation check
+2026-12-22T23:11:36+05:30 [MUTATIONJUDGE] item=src-sdk-events stryker-failed: stryker exited with code 1: …ith "perTest" coverage analysis). This may take a while.
+[91m23:11:36 (35926) ERROR DryRunExecutor[39m One or more tests failed in the initial test run:
+	Comfy base URL normalisation strips a very long run of trailing slashes without altering the path before it
+		Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+[91m23:11:36 (35926) ERROR Stryker[39m There were failed tests in the initial test run.; no surviving mutants to send back, so no Tirion retry; DEFERRED (tests stay committed on the local branch, nothing pushed, not quarantined)
+2026-12-22T23:11:37+05:30 [GATEKEEPER] item=- PR body: using the template (no-facts: the request carries no facts block)
+2026-12-22T23:11:39+05:30 [STATE] item=src-sdk-events workflow finished outcome=DEFERRED (mutation check could not run (stryker-failed): stryker exited with code 1: …ith "perTest" coverage analysis). This may take a while.
+[91m23:11:36 (35926) ERROR DryRunExecutor[39m One or more tests failed in the initial test run:
+	Comfy base URL normalisation strips a very long run of trailing slashes without altering the path before it
+		Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+[91m23:11:36 (35926) ERROR Stryker[39m There were failed tests in the initial test run.)
+2026-12-22T23:11:40+05:30 [STATE] item=src-sdk-events deferred: mutation check could not run (stryker-failed): stryker exited with code 1: …ith "perTest" coverage analysis). This may take a while.
+[91m23:11:36 (35926) ERROR DryRunExecutor[39m One or more tests failed in the initial test run:
+	Comfy base URL normalisation strips a very long run of trailing slashes without altering the path before it
+		Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+[91m23:11:36 (35926) ERROR Stryker[39m There were failed tests in the initial test run.; moving on to the next item
+2026-12-22T23:11:40+05:30 [HEARTBEAT] item=- cycle=7 next=23:35 budget=91/unlimited
+2026-12-22T23:11:40+05:30 [STATE] item=- morning report written: /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.md and /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.html
+2026-12-22T23:16:40+05:30 [HEARTBEAT] item=- cycle=7 next=23:35 budget=91/unlimited
+2026-12-22T23:21:40+05:30 [HEARTBEAT] item=- cycle=7 next=23:35 budget=91/unlimited
+2026-12-22T23:26:40+05:30 [HEARTBEAT] item=- cycle=7 next=23:35 budget=91/unlimited
+2026-12-22T23:31:40+05:30 [HEARTBEAT] item=- cycle=7 next=23:35 budget=91/unlimited
+2026-12-22T23:35:57+05:30 [STATE] item=- cycle 8 started; the next one is due at 2026-12-23T00:05:57+05:30
+2026-12-22T23:35:57+05:30 [SCOUT] item=src-sdk-events selected src/sdk/events.ts: score 208, 7 files skipped as quarantined or finished; resuming unfinished item (stage TESTS_WRITTEN)
+2026-12-22T23:35:57+05:30 [STATE] item=src-sdk-events starting in cycle 8
+2026-12-22T23:35:58+05:30 [SCOUT] item=src-sdk-events → [TESTFORGE] src/sdk/events.ts: 1 uncovered lines, complexity 26, 0 open Sonar issues
+2026-12-22T23:35:58+05:30 [BRANCH_READY] item=src-sdk-events checked out existing branch gulaam/harden-src-sdk-events
+2026-12-22T23:35:58+05:30 [TESTFORGE] item=src-sdk-events effect_already_applied key=src-sdk-events:tirion:r1; tirion not called again
+2026-12-22T23:35:58+05:30 [TESTFORGE] item=src-sdk-events tirion round 1 success session=sess_4f1443c7ae200473 requests=4
+2026-12-22T23:35:58+05:30 [TESTS_WRITTEN] item=src-sdk-events effect_already_applied key=src-sdk-events:commit:tests-r1
+2026-12-22T23:35:58+05:30 [TESTFORGE] item=src-sdk-events → [MUTATIONJUDGE] tests round 1 already committed or unchanged; run the mutation check
+2026-12-22T23:39:42+05:30 [MUTATIONJUDGE] item=src-sdk-events → [GATEKEEPER] kill-rate 98.59% (kill-rate 98.59% against minimum 70% (killed 70, survived 1, timeout 0, no coverage 0)); open the draft PR
+2026-12-22T23:39:52+05:30 [PR_SYNCED] item=src-sdk-events pushed gulaam/harden-src-sdk-events
+2026-12-22T23:39:56+05:30 [PR_SYNCED] item=src-sdk-events opened draft PR #7 https://github.com/PushpenderIndia/gulaam-target/pull/7
+2026-12-22T23:39:56+05:30 [GATEKEEPER] item=src-sdk-events draft PR #7 open; starting the SonarQube Cloud analysis
+2026-12-22T23:42:17+05:30 [REFUSED] item=src-sdk-events labelled PR #7 needs-human
+2026-12-22T23:42:18+05:30 [REFUSED] item=src-sdk-events not merged: Sonar analysis did not complete: SonarScanner: scanner exited with code 1: 
+2026-12-22T23:42:19+05:30 [STATE] item=src-sdk-events workflow finished outcome=REFUSED (Sonar analysis did not complete: SonarScanner: scanner exited with code 1: )
+2026-12-22T23:42:19+05:30 [HEARTBEAT] item=- cycle=8 next=00:05 budget=91/unlimited
+2026-12-22T23:42:19+05:30 [STATE] item=- morning report written: /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.md and /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.html
+2026-12-22T23:47:19+05:30 [HEARTBEAT] item=- cycle=8 next=00:05 budget=91/unlimited
+2026-12-22T23:52:19+05:30 [HEARTBEAT] item=- cycle=8 next=00:05 budget=91/unlimited
+2026-12-22T23:57:19+05:30 [HEARTBEAT] item=- cycle=8 next=00:05 budget=91/unlimited
+2026-12-23T00:02:19+05:30 [HEARTBEAT] item=- cycle=8 next=00:05 budget=91/unlimited
+2026-12-23T00:05:57+05:30 [STATE] item=- cycle 9 started; the next one is due at 2026-12-23T00:35:57+05:30
+2026-12-23T00:05:57+05:30 [SCOUT] item=src-low-errors selected src/low/errors.ts: score 156, 8 files skipped as quarantined or finished
+2026-12-23T00:05:57+05:30 [STATE] item=src-low-errors starting in cycle 9
+2026-12-23T00:05:58+05:30 [SCOUT] item=src-low-errors → [TESTFORGE] src/low/errors.ts: 0 uncovered lines, complexity 52, 0 open Sonar issues
+2026-12-23T00:05:58+05:30 [BRANCH_READY] item=src-low-errors created branch gulaam/harden-src-low-errors
+2026-12-23T00:07:27+05:30 [QUOTA] item=- after the Tirion call: remaining=unlimited used=100 limit=unlimited
+2026-12-23T00:07:27+05:30 [TESTFORGE] item=src-low-errors tirion round 1 success session=sess_4c842c0dba348f5e requests=9
+2026-12-23T00:07:27+05:30 [TESTS_WRITTEN] item=src-low-errors committed 8c8a196453a4
+2026-12-23T00:07:27+05:30 [TESTFORGE] item=src-low-errors → [MUTATIONJUDGE] tests round 1 committed 8c8a196453a4; run the mutation check
+2026-12-23T00:17:26+05:30 [MUTATIONJUDGE] item=src-low-errors → [GATEKEEPER] kill-rate 87.86% (kill-rate 87.86% against minimum 70% (killed 152, survived 21, timeout 0, no coverage 0)); open the draft PR
+2026-12-23T00:17:40+05:30 [PR_SYNCED] item=src-low-errors pushed gulaam/harden-src-low-errors
+2026-12-23T00:17:44+05:30 [PR_SYNCED] item=src-low-errors opened draft PR #8 https://github.com/PushpenderIndia/gulaam-target/pull/8
+2026-12-23T00:17:44+05:30 [GATEKEEPER] item=src-low-errors draft PR #8 open; starting the SonarQube Cloud analysis
+2026-12-23T00:19:54+05:30 [GATEKEEPER] item=src-low-errors Sonar analysis task AaKfFprCDimosCo7dZZv finished for PR #8
+2026-12-23T00:19:55+05:30 [SONAR_VERIFIED] item=src-low-errors Sonar gate OK with 0 new issues; merging PR #8
+2026-12-23T00:20:02+05:30 [MERGED] item=src-low-errors merged PR #8 into main of PushpenderIndia/gulaam-target
+2026-12-23T00:21:23+05:30 [MERGED] item=src-low-errors re-scanned main (task AaKfF_WhyUZ3_iBvNEcj)
+2026-12-23T00:21:23+05:30 [STATE] item=src-low-errors coverage reading (sonar, after-merge): coverage=97.2% line_coverage=97.2% branch_coverage=97.2%
+2026-12-23T00:21:23+05:30 [STATE] item=src-low-errors workflow finished outcome=MERGED
+2026-12-23T00:21:23+05:30 [HEARTBEAT] item=- cycle=9 next=00:35 budget=100/unlimited
+2026-12-23T00:21:23+05:30 [STATE] item=- morning report written: /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.md and /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.html
+2026-12-23T00:26:23+05:30 [HEARTBEAT] item=- cycle=9 next=00:35 budget=100/unlimited
+2026-12-23T00:31:23+05:30 [HEARTBEAT] item=- cycle=9 next=00:35 budget=100/unlimited
+2026-12-23T00:35:57+05:30 [STATE] item=- cycle 10 started; the next one is due at 2026-12-23T01:05:57+05:30
+2026-12-23T00:35:57+05:30 [SCOUT] item=src-sdk-modelroutes selected src/sdk/modelRoutes.ts: score 112, 9 files skipped as quarantined or finished
+2026-12-23T00:35:57+05:30 [STATE] item=src-sdk-modelroutes starting in cycle 10
+2026-12-23T00:35:58+05:30 [SCOUT] item=src-sdk-modelroutes → [TESTFORGE] src/sdk/modelRoutes.ts: 2 uncovered lines, complexity 28, 0 open Sonar issues
+2026-12-23T00:35:58+05:30 [BRANCH_READY] item=src-sdk-modelroutes created branch gulaam/harden-src-sdk-modelroutes
+2026-12-23T00:36:55+05:30 [QUOTA] item=- after the Tirion call: remaining=unlimited used=108 limit=unlimited
+2026-12-23T00:36:55+05:30 [TESTFORGE] item=src-sdk-modelroutes tirion round 1 success session=sess_5e6164da1ac0d2d7 requests=8
+2026-12-23T00:36:55+05:30 [TESTS_WRITTEN] item=src-sdk-modelroutes committed 769bed38b7fc
+2026-12-23T00:36:55+05:30 [TESTFORGE] item=src-sdk-modelroutes → [MUTATIONJUDGE] tests round 1 committed 769bed38b7fc; run the mutation check
+2026-12-23T00:40:07+05:30 [MUTATIONJUDGE] item=src-sdk-modelroutes → [GATEKEEPER] kill-rate 95.35% (kill-rate 95.35% against minimum 70% (killed 123, survived 6, timeout 0, no coverage 0)); open the draft PR
+2026-12-23T00:40:19+05:30 [PR_SYNCED] item=src-sdk-modelroutes pushed gulaam/harden-src-sdk-modelroutes
+2026-12-23T00:40:24+05:30 [PR_SYNCED] item=src-sdk-modelroutes opened draft PR #9 https://github.com/PushpenderIndia/gulaam-target/pull/9
+2026-12-23T00:40:24+05:30 [GATEKEEPER] item=src-sdk-modelroutes draft PR #9 open; starting the SonarQube Cloud analysis
+2026-12-23T00:41:48+05:30 [GATEKEEPER] item=src-sdk-modelroutes Sonar analysis task AaKfKqaW6ICUxEU1vJ-- finished for PR #9
+2026-12-23T00:41:49+05:30 [SONAR_VERIFIED] item=src-sdk-modelroutes Sonar gate OK with 0 new issues; merging PR #9
+2026-12-23T00:41:55+05:30 [MERGED] item=src-sdk-modelroutes merged PR #9 into main of PushpenderIndia/gulaam-target
+2026-12-23T00:43:06+05:30 [MERGED] item=src-sdk-modelroutes re-scanned main (task AaKfK9O0gyUDA18iTgBu)
+2026-12-23T00:43:06+05:30 [STATE] item=src-sdk-modelroutes coverage reading (sonar, after-merge): coverage=97.3% line_coverage=97.3% branch_coverage=97.3%
+2026-12-23T00:43:06+05:30 [STATE] item=src-sdk-modelroutes workflow finished outcome=MERGED
+2026-12-23T00:43:06+05:30 [HEARTBEAT] item=- cycle=10 next=01:05 budget=108/unlimited
+2026-12-23T00:43:06+05:30 [STATE] item=- morning report written: /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.md and /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.html
+2026-12-23T00:48:06+05:30 [HEARTBEAT] item=- cycle=10 next=01:05 budget=108/unlimited
+2026-12-23T00:53:06+05:30 [HEARTBEAT] item=- cycle=10 next=01:05 budget=108/unlimited
+2026-12-23T00:58:06+05:30 [HEARTBEAT] item=- cycle=10 next=01:05 budget=108/unlimited
+2026-12-23T01:03:06+05:30 [HEARTBEAT] item=- cycle=10 next=01:05 budget=108/unlimited
+2026-12-23T01:05:57+05:30 [STATE] item=- cycle 11 started; the next one is due at 2026-12-23T01:35:57+05:30
+2026-12-23T01:05:57+05:30 [SCOUT] item=src-sdk-exceptions selected src/sdk/exceptions.ts: score 98, 10 files skipped as quarantined or finished
+2026-12-23T01:05:57+05:30 [STATE] item=src-sdk-exceptions starting in cycle 11
+2026-12-23T01:05:57+05:30 [SCOUT] item=src-sdk-exceptions → [TESTFORGE] src/sdk/exceptions.ts: 2 uncovered lines, complexity 49, 0 open Sonar issues
+2026-12-23T01:05:58+05:30 [BRANCH_READY] item=src-sdk-exceptions created branch gulaam/harden-src-sdk-exceptions
+2026-12-23T01:06:30+05:30 [QUOTA] item=- after the Tirion call: remaining=unlimited used=113 limit=unlimited
+2026-12-23T01:06:30+05:30 [TESTFORGE] item=src-sdk-exceptions tirion round 1 success session=sess_55b98ad2f1d299e9 requests=5
+2026-12-23T01:06:30+05:30 [TESTS_WRITTEN] item=src-sdk-exceptions committed 78e1fbad40c1
+2026-12-23T01:06:30+05:30 [TESTFORGE] item=src-sdk-exceptions → [MUTATIONJUDGE] tests round 1 committed 78e1fbad40c1; run the mutation check
+2026-12-23T01:10:29+05:30 [MUTATIONJUDGE] item=src-sdk-exceptions → [GATEKEEPER] kill-rate 87.84% (kill-rate 87.84% against minimum 70% (killed 130, survived 18, timeout 0, no coverage 0)); open the draft PR
+2026-12-23T01:10:37+05:30 [PR_SYNCED] item=src-sdk-exceptions pushed gulaam/harden-src-sdk-exceptions
+2026-12-23T01:10:43+05:30 [PR_SYNCED] item=src-sdk-exceptions opened draft PR #10 https://github.com/PushpenderIndia/gulaam-target/pull/10
+2026-12-23T01:10:43+05:30 [GATEKEEPER] item=src-sdk-exceptions draft PR #10 open; starting the SonarQube Cloud analysis
+2026-12-23T01:11:55+05:30 [GATEKEEPER] item=src-sdk-exceptions Sonar analysis task AaKfRjgPveTWIJjqFU_D finished for PR #10
+2026-12-23T01:11:55+05:30 [SONAR_VERIFIED] item=src-sdk-exceptions Sonar gate OK with 0 new issues; merging PR #10
+2026-12-23T01:12:03+05:30 [MERGED] item=src-sdk-exceptions merged PR #10 into main of PushpenderIndia/gulaam-target
+2026-12-23T01:13:14+05:30 [MERGED] item=src-sdk-exceptions re-scanned main (task AaKfR29iTz0itevC_-Im)
+2026-12-23T01:13:15+05:30 [STATE] item=src-sdk-exceptions coverage reading (sonar, after-merge): coverage=97.3% line_coverage=97.4% branch_coverage=97.3%
+2026-12-23T01:13:15+05:30 [STATE] item=src-sdk-exceptions workflow finished outcome=MERGED
+2026-12-23T01:13:15+05:30 [HEARTBEAT] item=- cycle=11 next=01:35 budget=113/unlimited
+2026-12-23T01:13:15+05:30 [STATE] item=- morning report written: /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.md and /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.html
+2026-12-23T01:18:15+05:30 [HEARTBEAT] item=- cycle=11 next=01:35 budget=113/unlimited
+2026-12-23T01:23:15+05:30 [HEARTBEAT] item=- cycle=11 next=01:35 budget=113/unlimited
+2026-12-23T01:28:15+05:30 [HEARTBEAT] item=- cycle=11 next=01:35 budget=113/unlimited
+2026-12-23T01:33:15+05:30 [HEARTBEAT] item=- cycle=11 next=01:35 budget=113/unlimited
+2026-12-23T01:35:57+05:30 [STATE] item=- cycle 12 started; the next one is due at 2026-12-23T02:05:57+05:30
+2026-12-23T01:35:57+05:30 [SCOUT] item=src-low-dispatcher selected src/low/dispatcher.ts: score 76, 11 files skipped as quarantined or finished
+2026-12-23T01:35:57+05:30 [STATE] item=src-low-dispatcher starting in cycle 12
+2026-12-23T01:35:58+05:30 [SCOUT] item=src-low-dispatcher → [TESTFORGE] src/low/dispatcher.ts: 0 uncovered lines, complexity 19, 0 open Sonar issues
+2026-12-23T01:35:58+05:30 [BRANCH_READY] item=src-low-dispatcher created branch gulaam/harden-src-low-dispatcher
+2026-12-23T01:36:50+05:30 [QUOTA] item=- after the Tirion call: remaining=unlimited used=120 limit=unlimited
+2026-12-23T01:36:50+05:30 [TESTFORGE] item=src-low-dispatcher tirion round 1 success session=sess_eb11665511bead1f requests=7
+2026-12-23T01:36:50+05:30 [TESTS_WRITTEN] item=src-low-dispatcher committed 34be990071d0
+2026-12-23T01:36:50+05:30 [TESTFORGE] item=src-low-dispatcher → [MUTATIONJUDGE] tests round 1 committed 34be990071d0; run the mutation check
+2026-12-23T01:40:50+05:30 [MUTATIONJUDGE] item=src-low-dispatcher → [GATEKEEPER] kill-rate 98.08% (kill-rate 98.08% against minimum 70% (killed 51, survived 1, timeout 0, no coverage 0)); open the draft PR
+2026-12-23T01:41:02+05:30 [PR_SYNCED] item=src-low-dispatcher pushed gulaam/harden-src-low-dispatcher
+2026-12-23T01:41:06+05:30 [PR_SYNCED] item=src-low-dispatcher opened draft PR #11 https://github.com/PushpenderIndia/gulaam-target/pull/11
+2026-12-23T01:41:06+05:30 [GATEKEEPER] item=src-low-dispatcher draft PR #11 open; starting the SonarQube Cloud analysis
+2026-12-23T01:42:09+05:30 [GATEKEEPER] item=src-low-dispatcher Sonar analysis task AaKfYea1Tz0itevCAASU finished for PR #11
+2026-12-23T01:42:10+05:30 [SONAR_VERIFIED] item=src-low-dispatcher Sonar gate OK with 0 new issues; merging PR #11
+2026-12-23T01:42:16+05:30 [MERGED] item=src-low-dispatcher merged PR #11 into main of PushpenderIndia/gulaam-target
+2026-12-23T01:43:25+05:30 [MERGED] item=src-low-dispatcher re-scanned main (task AaKfYxQfTz0itevCAAZE)
+2026-12-23T01:43:26+05:30 [STATE] item=src-low-dispatcher coverage reading (sonar, after-merge): coverage=97.4% line_coverage=97.4% branch_coverage=97.5%
+2026-12-23T01:43:26+05:30 [STATE] item=src-low-dispatcher workflow finished outcome=MERGED
+2026-12-23T01:43:26+05:30 [HEARTBEAT] item=- cycle=12 next=02:05 budget=120/unlimited
+2026-12-23T01:43:26+05:30 [STATE] item=- morning report written: /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.md and /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.html
+2026-12-23T01:48:26+05:30 [HEARTBEAT] item=- cycle=12 next=02:05 budget=120/unlimited
+2026-12-23T01:53:26+05:30 [HEARTBEAT] item=- cycle=12 next=02:05 budget=120/unlimited
+2026-12-23T01:58:26+05:30 [HEARTBEAT] item=- cycle=12 next=02:05 budget=120/unlimited
+2026-12-23T02:03:26+05:30 [HEARTBEAT] item=- cycle=12 next=02:05 budget=120/unlimited
+2026-12-23T02:05:57+05:30 [STATE] item=- cycle 13 started; the next one is due at 2026-12-23T02:35:57+05:30
+2026-12-23T02:05:57+05:30 [SCOUT] item=src-sdk-credentials selected src/sdk/credentials.ts: score 48, 12 files skipped as quarantined or finished
+2026-12-23T02:05:57+05:30 [STATE] item=src-sdk-credentials starting in cycle 13
+2026-12-23T02:05:57+05:30 [SCOUT] item=src-sdk-credentials → [TESTFORGE] src/sdk/credentials.ts: 1 uncovered lines, complexity 24, 0 open Sonar issues
+2026-12-23T02:05:58+05:30 [BRANCH_READY] item=src-sdk-credentials created branch gulaam/harden-src-sdk-credentials
+2026-12-23T02:06:41+05:30 [QUOTA] item=- after the Tirion call: remaining=unlimited used=126 limit=unlimited
+2026-12-23T02:06:41+05:30 [TESTFORGE] item=src-sdk-credentials tirion round 1 success session=sess_965f7297c1ffb75c requests=6
+2026-12-23T02:06:41+05:30 [TESTS_WRITTEN] item=src-sdk-credentials committed 1ad869060885
+2026-12-23T02:06:41+05:30 [TESTFORGE] item=src-sdk-credentials → [MUTATIONJUDGE] tests round 1 committed 1ad869060885; run the mutation check
+2026-12-23T02:10:59+05:30 [MUTATIONJUDGE] item=src-sdk-credentials → [GATEKEEPER] kill-rate 97.12% (kill-rate 97.12% against minimum 70% (killed 101, survived 3, timeout 0, no coverage 0)); open the draft PR
+2026-12-23T02:11:21+05:30 [PR_SYNCED] item=src-sdk-credentials pushed gulaam/harden-src-sdk-credentials
+2026-12-23T02:11:25+05:30 [PR_SYNCED] item=src-sdk-credentials opened draft PR #12 https://github.com/PushpenderIndia/gulaam-target/pull/12
+2026-12-23T02:11:25+05:30 [GATEKEEPER] item=src-sdk-credentials draft PR #12 open; starting the SonarQube Cloud analysis
+2026-12-23T02:12:30+05:30 [GATEKEEPER] item=src-sdk-credentials Sonar analysis task AaKffa0SgyUDA18iToqt finished for PR #12
+2026-12-23T02:12:31+05:30 [SONAR_VERIFIED] item=src-sdk-credentials Sonar gate OK with 0 new issues; merging PR #12
+2026-12-23T02:12:37+05:30 [MERGED] item=src-sdk-credentials merged PR #12 into main of PushpenderIndia/gulaam-target
+2026-12-23T02:13:46+05:30 [MERGED] item=src-sdk-credentials re-scanned main (task AaKfftkCDimosCo7djym)
+2026-12-23T02:13:46+05:30 [STATE] item=src-sdk-credentials coverage reading (sonar, after-merge): coverage=97.5% line_coverage=97.4% branch_coverage=97.5%
+2026-12-23T02:13:46+05:30 [STATE] item=src-sdk-credentials workflow finished outcome=MERGED
+2026-12-23T02:13:46+05:30 [HEARTBEAT] item=- cycle=13 next=02:35 budget=126/unlimited
+2026-12-23T02:13:46+05:30 [STATE] item=- morning report written: /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.md and /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.html
+2026-12-23T02:18:46+05:30 [HEARTBEAT] item=- cycle=13 next=02:35 budget=126/unlimited
+2026-12-23T02:23:46+05:30 [HEARTBEAT] item=- cycle=13 next=02:35 budget=126/unlimited
+2026-12-23T02:28:46+05:30 [HEARTBEAT] item=- cycle=13 next=02:35 budget=126/unlimited
+2026-12-23T02:33:46+05:30 [HEARTBEAT] item=- cycle=13 next=02:35 budget=126/unlimited
+2026-12-23T02:34:19+05:30 [STATE] item=- shift stopped: reason=shift-ended cycles=13 items started=13 completed=12 skipped=0 failed=0 deferred=1 scout-errors=0
+2026-12-23T02:34:19+05:30 [STATE] item=- morning report written: /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.md and /Users/pushpendersingh/Documents/Hackathon/gulaam-shift/runs/morning-report.html
