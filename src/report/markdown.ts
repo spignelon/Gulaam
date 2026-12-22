@@ -7,10 +7,13 @@ import {
   hashNote,
   killRateLine,
   LOCAL_MODE_NOTE,
+  formatSpanDuration,
+  NO_TRACES_TEXT,
   nothingQuarantinedLine,
   nothingRefusedLine,
   outcomeLabel,
   restartsText,
+  traceGroupText,
 } from './format.js';
 import type { ItemRow, ReportStats } from './model.js';
 
@@ -162,6 +165,22 @@ function tirionSection(stats: ReportStats): string[] {
   ];
 }
 
+function tracesSection(stats: ReportStats): string[] {
+  const t = stats.omegaTraces;
+  if (t.total === 0) {
+    return ['## Omega traces', '', NO_TRACES_TEXT, ''];
+  }
+  return [
+    '## Omega traces',
+    '',
+    `- Spans: ${t.total}`,
+    `- Total duration: ${formatSpanDuration(t.totalMs)}`,
+    `- Median duration: ${formatSpanDuration(t.medianMs ?? 0)}`,
+    ...t.groups.map((group) => `  - ${mdText(traceGroupText(group))}`),
+    '',
+  ];
+}
+
 function logSection(stats: ReportStats): string[] {
   const sha = stats.log.sha256 ?? 'unavailable';
   const lines = ['## Log integrity', '', `- Log lines: ${stats.log.lines}`, `- SHA-256: ${mdText(sha)}`, `- ${hashNote(stats.log.status)}`];
@@ -191,6 +210,7 @@ export function renderMarkdown(stats: ReportStats): string {
     problemsSection(stats),
     resilienceSection(stats),
     tirionSection(stats),
+    tracesSection(stats),
     logSection(stats),
     dataSection(stats),
     [`Generated ${mdText(stats.generatedAt)} from saved state in runs/ alone: no model calls, nothing edited or backfilled.`, ''],

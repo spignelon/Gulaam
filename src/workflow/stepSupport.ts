@@ -1,4 +1,5 @@
-import { tool, type JsonObject, type ToolAnnotations, type ToolDefinition } from '@future-agi/omega-core';
+import type { JsonObject, ToolAnnotations, ToolDefinition } from '@future-agi/omega-core';
+import { tool } from '@future-agi/omega-sdk';
 import { isStopped, parseItemContext, toJson } from './context.js';
 import type { ItemContext, RoleName, WorkflowDeps } from './types.js';
 

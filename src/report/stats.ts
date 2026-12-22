@@ -11,6 +11,7 @@ import type {
 } from './model.js';
 import { closestCall, buildOpener, stubbornFile } from './opener.js';
 import { buildRow, indexEvents, memoryOnlyRow, type RowContext } from './rows.js';
+import { traceStats } from './traceStats.js';
 
 const MAX_TIMELINE = 40;
 const TIRION_KEY_MARKER = ':tirion:r';
@@ -240,6 +241,7 @@ function problemsOf(state: ReportState): string[] {
     ...unreadableProblem('effects.jsonl', state.effects.unreadable),
     ...unreadableProblem('runs/items', state.items.unreadable),
     ...unreadableProblem('runs/tirion', state.tirion.unreadable),
+    ...unreadableProblem('runs/omega/traces.jsonl', state.traces.unreadable),
   ];
 }
 
@@ -286,6 +288,7 @@ export function computeStats(state: ReportState, now: Date): ReportStats {
       'Not recorded. Gulaam does not save Sonar coverage figures in its state files, so none is shown rather than guessed.',
     resilience: resilienceOf(state, duplicateKeys(state.effects.entries.map((entry) => entry.key))),
     tirion: tirionStats(state, rounds),
+    omegaTraces: traceStats(state.traces),
     log: logStats(state),
     build: {
       ...(state.manifest.gitSha === undefined ? {} : { gitSha: state.manifest.gitSha }),

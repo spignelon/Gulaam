@@ -1,4 +1,4 @@
-import type { ItemOutcomeLabel, LogHashStatus, ReportStats } from './model.js';
+import type { ItemOutcomeLabel, LogHashStatus, ReportStats, TraceGroup } from './model.js';
 
 export const MAX_SURVIVORS_SHOWN = 10;
 
@@ -28,6 +28,22 @@ export function formatDuration(ms: number | undefined): string {
   }
   return minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
 }
+
+/** A span's duration: milliseconds under a second, one decimal of seconds under a minute, else as formatDuration. */
+export function formatSpanDuration(ms: number): string {
+  if (ms < 1000) {
+    return `${Math.round(ms)} ms`;
+  }
+  return ms < 60_000 ? `${(ms / 1000).toFixed(1)} s` : formatDuration(ms);
+}
+
+/** One group of spans as text: `tool stryker.run: 3 spans, total 4m 2s, median 1m 20s`. */
+export function traceGroupText(group: TraceGroup): string {
+  const spans = `${group.count} span${group.count === 1 ? '' : 's'}`;
+  return `${group.kind} ${group.name}: ${spans}, total ${formatSpanDuration(group.totalMs)}, median ${formatSpanDuration(group.medianMs)}`;
+}
+
+export const NO_TRACES_TEXT = 'none recorded';
 
 export function formatAt(at: string): string {
   return at.replace('T', ' ');

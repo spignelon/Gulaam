@@ -7,10 +7,13 @@ import {
   hashNote,
   killRateLine,
   LOCAL_MODE_NOTE,
+  formatSpanDuration,
+  NO_TRACES_TEXT,
   nothingQuarantinedLine,
   nothingRefusedLine,
   outcomeLabel,
   restartsText,
+  traceGroupText,
 } from './format.js';
 import type { ItemRow, LogHashStatus, ReportStats, TimelineKind } from './model.js';
 
@@ -243,6 +246,20 @@ function tirionSection(stats: ReportStats): string {
   return `<section id="tirion"><h2>Tirion and model efficiency</h2><dl class="facts">${facts}</dl>${list}</section>`;
 }
 
+function tracesSection(stats: ReportStats): string {
+  const t = stats.omegaTraces;
+  if (t.total === 0) {
+    return `<section id="traces"><h2>Omega traces</h2><p>${e(NO_TRACES_TEXT)}</p></section>`;
+  }
+  const facts = [
+    fact('Spans', t.total),
+    fact('Total duration', formatSpanDuration(t.totalMs)),
+    fact('Median duration', formatSpanDuration(t.medianMs ?? 0)),
+  ].join('');
+  const rows = t.groups.map((group) => `<li>${e(traceGroupText(group))}</li>`).join('');
+  return `<section id="traces"><h2>Omega traces</h2><dl class="facts">${facts}</dl><ul class="plain">${rows}</ul></section>`;
+}
+
 function logSection(stats: ReportStats): string {
   const now = stats.log.status === 'final-mismatch' && stats.log.computedSha256 !== undefined ? fact('SHA-256 of log now', stats.log.computedSha256) : '';
   const b = stats.build;
@@ -273,6 +290,7 @@ export function renderHtml(stats: ReportStats): string {
     problemsSection(stats),
     resilienceSection(stats),
     tirionSection(stats),
+    tracesSection(stats),
     logSection(stats),
     dataSection(stats),
   ].join('\n');

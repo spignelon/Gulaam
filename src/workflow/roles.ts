@@ -1,12 +1,23 @@
-import { agent, type OmegaAgent } from '@future-agi/omega-core';
+import type { ToolDefinition } from '@future-agi/omega-core';
+import { agent, type OmegaAgent } from '@future-agi/omega-sdk';
 import { PR_BODY_PROVIDER_ID } from '../integrations/models.js';
 import type { RoleName } from './types.js';
 
+/** The tool definitions each role owns: the same objects the workflow's toolSteps execute. */
+export type RoleTools = Record<RoleName, readonly ToolDefinition[]>;
+
 /**
  * The four named roles as declared Omega agents, in the planner / solver / verifier style of cookbook 46. Each
- * owns a prefix of workflow steps (scout_*, testforge_*, judge_*, gatekeeper_*). None is offered a tool: the
- * deterministic steps are workflow toolSteps, so no model can ever call git, Stryker, the Sonar scanner or the
- * merge. Only Gatekeeper's agent ever runs a step, and that one step is the short PR-body write.
+ * owns the tool definitions of its workflow steps (scout_*, testforge_*, judge_*, gatekeeper_*), so Omega's own
+ * registry shows who owns what (`agent.spec.tools`).
+ *
+ * Ownership is not model access. agent({ tools }) is the list a MODEL may call when that agent runs (framework.d.ts,
+ * DefineAgentOptions.tools), and the Gatekeeper's agent does run a model: the PR-body agentStep. Listing the merge or
+ * the push there would offer them to that model call. So every role also sets `deniedTools` to everything it owns:
+ * "names this agent is not offered and cannot call ... a denied name wins over the tools list" (DefineAgentOptions /
+ * AgentSpec.deniedTools). The tools stay registered and owned, run only as workflow toolSteps (deterministic, journalled,
+ * checkpointed), and no model can ever call git, Stryker, the Sonar scanner or the merge. The only role step a model
+ * runs is the short PR-body write, and it sees no tools at all.
  */
 export const ROLE_AGENT_IDS: Record<RoleName, string> = {
   SCOUT: 'scout',
@@ -38,15 +49,17 @@ const NAMES: Record<RoleName, string> = {
   GATEKEEPER: 'Gatekeeper',
 };
 
-export function createRoleAgents(): Record<RoleName, OmegaAgent> {
+export function createRoleAgents(owned: RoleTools): Record<RoleName, OmegaAgent> {
   const roles = {} as Record<RoleName, OmegaAgent>;
   for (const role of Object.keys(ROLE_AGENT_IDS) as RoleName[]) {
+    const tools = owned[role];
     roles[role] = agent({
       id: ROLE_AGENT_IDS[role],
       name: NAMES[role],
       instructions: INSTRUCTIONS[role],
       model: PR_BODY_PROVIDER_ID,
-      tools: [],
+      tools: [...tools],
+      deniedTools: tools.map((tool) => tool.name),
     });
   }
   return roles;
