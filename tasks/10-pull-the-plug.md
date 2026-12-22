@@ -1,6 +1,6 @@
 # 10 — Pull-the-plug verification
 
-- **Status:** in-progress
+- **Status:** done
 - **Depends on:** 08, 00
 - **Branch:** `task/10-pull-the-plug`
 - **Plan reference:** plan.md §1, §7; AGENTS.md §1 rule 4, §4.3
