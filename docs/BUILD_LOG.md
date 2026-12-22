@@ -56,3 +56,10 @@
 - r1: 13 requests, 6 m 34 s; 30 files; 183/183 tests, src/integrations 99.1 % lines. Tirion disclosed one python3 shell edit of sonarClient.ts (content re-verified).
 - Review sent back: (1) `commit` was not journalled (CLAUDE.md §4.3); (2) clean-tree recovery ran `reset --hard`/`clean -fd` with no check of which repo it touched → r2 (19 requests) added journalled commits and `RecoveryRefusedError` guards (toplevel = target path, origin = fork, not Gulaam's own checkout). 194/194 tests, typecheck pass.
 - Sonar on PR #4: Quality Gate passed but **2 new issues** (S5852-style regex backtracking in `slugify`, gitOps.ts:49 and :51) → r3 (3 requests) replaced the anchored-quantifier trims with an index scan, added a 10k-dash test. 197/197 tests. Fixed in a follow-up commit on the same PR.
+
+## T05 — Tirion worker
+
+- Tirion session `sess_dc04f8b213e00ad2`, `claude-sonnet-5-5`. Supervisor supplied the verified `tirion --help` flags, observed exit codes and real result-file samples; noted that `usage.turn.provider_request_attempts` is per call while `usage.session` is cumulative across resumes.
+- r1: 7 requests, 3 m 11 s, success. 249/249 tests; tirionWorker 99.4 %, quotaReader 100 %, prompts 100 % lines. Tirion disclosed a shell heredoc append to errors.ts (pure append, reviewed).
+- Supervisor real smoke test (scratch script, not repo code): `runTirion` against the real tirion 0.6.0.998 binary with profile `claude` → `success`, 2 requests, 5.0 s, session `sess_78fa97db4dd8cbfe`, file written. All flags match CLAUDE.md §4.2; no change needed.
+- Sonar on PR #5: 1 new issue (regex backtracking, quotaReader.ts:73 trailing-slash strip) → r2 (3 requests) linear `stripTrailingSlashes` + long-input test. 250/250 tests. Fixed on the same PR.

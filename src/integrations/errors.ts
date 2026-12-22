@@ -94,3 +94,38 @@ export class MergeRefusedError extends Error {
     this.name = 'MergeRefusedError';
   }
 }
+
+/** The Tirion result file was missing or did not match the expected shape. */
+export class TirionResultError extends Error {
+  readonly resultFile: string;
+
+  constructor(resultFile: string, message: string, options?: ErrorOptions) {
+    super(`Tirion result ${resultFile}: ${message}`, options);
+    this.name = 'TirionResultError';
+    this.resultFile = resultFile;
+  }
+}
+
+/** Tirion rejected our invocation (exit 2/3) or could not be started. This is a bug in Gulaam, so it is loud. */
+export class TirionInvocationError extends Error {
+  readonly exitCode: number | undefined;
+  readonly stderr: string;
+
+  constructor(message: string, exitCode: number | undefined, stderr: string, options?: ErrorOptions) {
+    super(`Tirion invocation: ${message}`, options);
+    this.name = 'TirionInvocationError';
+    this.exitCode = exitCode;
+    this.stderr = stderr;
+  }
+}
+
+/** The live quota endpoint failed or returned an unexpected payload. Never carries the API key. */
+export class QuotaReadError extends Error {
+  readonly status: number | undefined;
+
+  constructor(message: string, status?: number) {
+    super(`Quota read: ${message}`);
+    this.name = 'QuotaReadError';
+    this.status = status;
+  }
+}
