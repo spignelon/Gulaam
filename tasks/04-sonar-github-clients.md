@@ -1,6 +1,6 @@
 # 04 — Sonar & GitHub clients
 
-- **Status:** todo
+- **Status:** in-progress
 - **Depends on:** 02, 03
 - **Branch:** `task/04-sonar-github-clients`
 - **Plan reference:** plan.md §5 (Scout, Gatekeeper); CLAUDE.md §4.3, §4.4, §4.5

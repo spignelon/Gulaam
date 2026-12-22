@@ -33,8 +33,8 @@ Never commit `.env`, tokens or `node_modules/`. Never install from the `@omega/*
 | 00 | [Tooling, model & target repo](00-tooling-and-target-repo.md) | — | **human** (Part A) + Claude Code (Part B: fork `comfy-typescript-sdk`) | Dec 22 AM | todo |
 | 01 | [Scaffold + CI + Sonar gate](01-scaffold-ci-sonar.md) | — | agent + **human** | Dec 22 AM | done |
 | 02 | [Types, config, logger, manifest](02-core-types-config-logger.md) | 01 | agent | Dec 22 midday | done |
-| 03 | [State: ledger, effects journal, quarantine](03-state-layer.md) | 02 | agent | Dec 22 midday | in-progress |
-| 04 | [Sonar & GitHub clients](04-sonar-github-clients.md) | 02, 03 | agent | Dec 22 afternoon | todo |
+| 03 | [State: ledger, effects journal, quarantine](03-state-layer.md) | 02 | agent | Dec 22 midday | done |
+| 04 | [Sonar & GitHub clients](04-sonar-github-clients.md) | 02, 03 | agent | Dec 22 afternoon | in-progress |
 | 05 | [Tirion worker](05-tirion-worker.md) | 02 | agent | Dec 22 afternoon | todo |
 | 06 | [Mutation runner](06-mutation-runner.md) | 02 | agent | Dec 22 afternoon | todo |
 | 07 | [Omega shift workflow](07-shift-workflow.md) | 03–06 | agent | Dec 22 late afternoon | todo |
@@ -56,3 +56,4 @@ If a task slips past its target, **cut scope** (see `plan.md` §8), don't push t
 |------|----|--------|-------|
 | 01 | [#1](https://github.com/spignelon/Gulaam/pull/1) | 2026-12-22 | Tirion, 4 rounds (1 review fix: TS5097); CI + SonarCloud gate green on PR and main; .env.example + npm install by supervisor |
 | 02 | [#2](https://github.com/spignelon/Gulaam/pull/2) | 2026-12-22 | Tirion, 3 rounds (reviewer found unlimited-spend-on-NaN and swallowed corrupt manifest); Sonar 0 new issues, 95.2 % new coverage |
+| 03 | [#3](https://github.com/spignelon/Gulaam/pull/3) | 2026-12-22 | Tirion, 2 rounds (reviewer: honest STATE log stage); Sonar 0 new issues, 96.2 % new coverage |
