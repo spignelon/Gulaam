@@ -1,6 +1,6 @@
 # 01 — Scaffold + CI + SonarQube gate
 
-- **Status:** in-progress
+- **Status:** done
 - **Depends on:** —
 - **Branch:** `task/01-scaffold-ci-sonar`
 - **Plan reference:** plan.md §1, §6; CLAUDE.md §2, §3, §4.5
@@ -9,9 +9,9 @@
 A valid Node/TS ESM project with CI and SonarQube Cloud analysis, green from its **first** commit, so the gate is never red on `main`.
 
 ## Repo and Sonar setup (done by autopilot Bootstrap when authorized: `MAKE_REPO_PUBLIC`, `SET_SECRETS`; otherwise the user does it, or `BLOCKED.md`)
-- [ ] Make `Gulaam` **public** (free SonarQube Cloud and hackathon requirement)
-- [ ] Create the SonarQube Cloud project (via API as a manual project, or import it in the UI) and make sure Automatic Analysis is off, because CI runs the scan
-- [ ] `gh secret set SONAR_TOKEN`
+- [x] Make `Gulaam` **public** (free SonarQube Cloud and hackathon requirement)
+- [x] Create the SonarQube Cloud project (via API as a manual project, or import it in the UI) and make sure Automatic Analysis is off, because CI runs the scan
+- [x] `gh secret set SONAR_TOKEN`
 
 ## Agent deliverables
 - `package.json` (replace the `npm init` stub): ESM, `engines.node >= 22.18`, scripts per CLAUDE.md §3 (stub the not-yet-built ones to a clear "not implemented" exit 1, except typecheck/build/test)
@@ -22,11 +22,11 @@ A valid Node/TS ESM project with CI and SonarQube Cloud analysis, green from its
 - Do **not** edit the Quality Gate or add exclusions to get green. Only legitimate ones (e.g. `fixtures/**` from coverage) with a comment saying why
 
 ## Acceptance criteria
-- [ ] `npm ci && npm run typecheck && npm run build && npm test` pass locally
-- [ ] CI is green on the PR **and** on `main` after merge
-- [ ] SonarQube Cloud shows gate `OK` on `main` with coverage reported (not 0%)
-- [ ] `grep -r "@omega/" package.json package-lock.json` is empty; `.env` is ignored
-- [ ] The PR history includes at least one real Sonar finding that was fixed in a follow-up commit if Sonar raised any (do not invent findings)
+- [x] `npm ci && npm run typecheck && npm run build && npm test` pass locally
+- [x] CI is green on the PR **and** on `main` after merge
+- [x] SonarQube Cloud shows gate `OK` on `main` with coverage reported (not 0%)
+- [x] `grep -r "@omega/" package.json package-lock.json` is empty; `.env` is ignored
+- [x] The PR history includes at least one real Sonar finding that was fixed in a follow-up commit if Sonar raised any (do not invent findings)
 
 ## Out of scope
 Feature code.
