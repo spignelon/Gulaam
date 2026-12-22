@@ -1,0 +1,188 @@
+import type { QuarantineEntry } from '../state/quarantineMemory.js';
+import type { QueueItem } from '../types.js';
+
+/** One parsed line of runs/night-shift.log: `<ISO> [STAGE] item=<id> <message>`. */
+export interface LogEvent {
+  index: number;
+  at: string;
+  atMs: number;
+  stage: string;
+  itemId: string;
+  message: string;
+}
+
+/** What a file looked like on disk: how many lines it had and a few unreadable ones, shown rather than hidden. */
+export interface Unreadable {
+  count: number;
+  samples: string[];
+}
+
+export interface LogData {
+  present: boolean;
+  lineCount: number;
+  events: LogEvent[];
+  unreadable: Unreadable;
+  skippedCheckpointLines: number;
+  /** SHA-256 of the log bytes as they are right now, computed read-only. */
+  computedSha256: string | undefined;
+}
+
+export interface EffectRecordLine {
+  key: string;
+  at: string;
+  meta: Record<string, unknown>;
+}
+
+export interface EffectsData {
+  present: boolean;
+  entries: EffectRecordLine[];
+  unreadable: Unreadable;
+  recoveryMarkers: number;
+}
+
+export interface ItemsData {
+  present: boolean;
+  items: QueueItem[];
+  unreadable: Unreadable;
+}
+
+export interface TirionRecord {
+  itemId: string;
+  attempt: number;
+  sessionId: string;
+  exitCode: number;
+  classification: string;
+  requests: number;
+  inputTokens: number;
+  outputTokens: number;
+}
+
+export interface TirionData {
+  present: boolean;
+  records: TirionRecord[];
+  unreadable: Unreadable;
+}
+
+export interface ManifestData {
+  present: boolean;
+  start?: string;
+  end?: string | null;
+  pid?: number;
+  nodeVersion?: string;
+  gitSha?: string;
+  restartCount?: number;
+  logSha256?: string | null;
+  problem?: string;
+}
+
+export interface QuarantineData {
+  present: boolean;
+  entries: QuarantineEntry[];
+  problem?: string;
+}
+
+/** Everything read from runs/, before any interpretation. Missing files give empty sections, never an exception. */
+export interface ReportState {
+  log: LogData;
+  effects: EffectsData;
+  items: ItemsData;
+  tirion: TirionData;
+  manifest: ManifestData;
+  quarantine: QuarantineData;
+}
+
+export type ItemOutcomeLabel = 'MERGED' | 'REFUSED' | 'QUARANTINED' | 'UNFINISHED';
+
+export interface SurvivorRow {
+  line: number;
+  mutator: string;
+  original: string;
+  mutated: string;
+}
+
+export interface ItemRow {
+  id: string;
+  file: string;
+  title: string;
+  outcome: ItemOutcomeLabel;
+  stage: string;
+  branch?: string;
+  prNumber?: number;
+  prUrl?: string;
+  mutationScore?: number;
+  attempts: number;
+  tirionRounds: number;
+  sonar: string;
+  reason?: string;
+  survivors: SurvivorRow[];
+}
+
+export type TimelineKind = 'start' | 'pick' | 'merged' | 'refused' | 'quarantined' | 'resume' | 'end';
+
+export interface TimelineEntry {
+  at: string;
+  kind: TimelineKind;
+  text: string;
+}
+
+export interface TirionRoundTiming {
+  itemId: string;
+  attempt: number;
+  durationMs: number;
+}
+
+export type LogHashStatus = 'final' | 'final-mismatch' | 'provisional' | 'missing';
+
+export interface ReportStats {
+  generatedAt: string;
+  startedAt?: string;
+  endedAt?: string;
+  /** True when the manifest has no end time: still running, or the process died before finalising. */
+  unfinalised: boolean;
+  durationMs?: number;
+  cycles?: number;
+  counts: { total: number; merged: number; refused: number; quarantined: number; unfinished: number; prsOpened: number };
+  killRate: { measured: number; mean?: number; min?: number; max?: number };
+  coverageNote: string;
+  resilience: {
+    restarts?: number;
+    skippedViaCheckpoint: number;
+    resumedFromCheckpoint: number;
+    duplicateEffects: number;
+    duplicateKeys: string[];
+    effectsRecorded: number;
+    recoveryMarkers: number;
+  };
+  tirion: {
+    invocations: number;
+    retries: number;
+    notSuccessful: number;
+    requests: number;
+    inputTokens: number;
+    outputTokens: number;
+    classifications: Record<string, number>;
+    timings: TirionRoundTiming[];
+    approxTotalMs: number;
+  };
+  log: { present: boolean; lines: number; sha256?: string; computedSha256?: string; status: LogHashStatus };
+  build: { gitSha?: string; nodeVersion?: string; pid?: number };
+  items: ItemRow[];
+  opener: string;
+  closestCall: string;
+  stubbornFile: string;
+  timeline: TimelineEntry[];
+  timelineOmitted: number;
+  problems: string[];
+}
+
+export interface GenerateOptions {
+  runsDir: string;
+  /** A fixed instant or a clock; defaults to the real time. */
+  now?: Date | (() => Date);
+}
+
+export interface GenerateResult {
+  mdPath: string;
+  htmlPath: string;
+  stats: ReportStats;
+}
