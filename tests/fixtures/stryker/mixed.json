@@ -1,0 +1,1228 @@
+{
+  "schemaVersion": "1.0",
+  "thresholds": {
+    "high": 80,
+    "low": 60
+  },
+  "projectRoot": "/tmp/target",
+  "files": {
+    "src/sdk/events.ts": {
+      "language": "typescript",
+      "source": "export const check1 = (a: number, b: number): boolean => a > b;\nexport const check2 = (a: number, b: number): boolean => a > b;\nexport const check3 = (a: number, b: number): boolean => a > b;\nexport const check4 = (a: number, b: number): boolean => a > b;\nexport const check5 = (a: number, b: number): boolean => a > b;\nexport const check6 = (a: number, b: number): boolean => a > b;\nexport const check7 = (a: number, b: number): boolean => a > b;\nexport const check8 = (a: number, b: number): boolean => a > b;\nexport const check9 = (a: number, b: number): boolean => a > b;\nexport const check10 = (a: number, b: number): boolean => a > b;\nexport const check11 = (a: number, b: number): boolean => a > b;\nexport const check12 = (a: number, b: number): boolean => a > b;\nexport const check13 = (a: number, b: number): boolean => a > b;\nexport const check14 = (a: number, b: number): boolean => a > b;\nexport const check15 = (a: number, b: number): boolean => a > b;\nexport const check16 = (a: number, b: number): boolean => a > b;\nexport const check17 = (a: number, b: number): boolean => a > b;\nexport const check18 = (a: number, b: number): boolean => a > b;\nexport const check19 = (a: number, b: number): boolean => a > b;\nexport const check20 = (a: number, b: number): boolean => a > b;\nexport const check21 = (a: number, b: number): boolean => a > b;\nexport const check22 = (a: number, b: number): boolean => a > b;\nexport const check23 = (a: number, b: number): boolean => a > b;\nexport const check24 = (a: number, b: number): boolean => a > b;\nexport const check25 = (a: number, b: number): boolean => a > b;\nexport const check26 = (a: number, b: number): boolean => a > b;\nexport const check27 = (a: number, b: number): boolean => a > b;\nexport const check28 = (a: number, b: number): boolean => a > b;\nexport const check29 = (a: number, b: number): boolean => a > b;\nexport const check30 = (a: number, b: number): boolean => a > b;\nexport const check31 = (a: number, b: number): boolean => a > b;\nexport const check32 = (a: number, b: number): boolean => a > b;\nexport const check33 = (a: number, b: number): boolean => a > b;\nexport const check34 = (a: number, b: number): boolean => a > b;\nexport const check35 = (a: number, b: number): boolean => a > b;\nexport const check36 = (a: number, b: number): boolean => a > b;\n",
+      "mutants": [
+        {
+          "id": "0",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "NoCoverage",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 1,
+              "column": 58
+            },
+            "end": {
+              "line": 1,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "1",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 1,
+              "column": 58
+            },
+            "end": {
+              "line": 1,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "2",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 2,
+              "column": 58
+            },
+            "end": {
+              "line": 2,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "3",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 2,
+              "column": 58
+            },
+            "end": {
+              "line": 2,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "4",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 3,
+              "column": 58
+            },
+            "end": {
+              "line": 3,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "5",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Survived",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 3,
+              "column": 58
+            },
+            "end": {
+              "line": 3,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "6",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 4,
+              "column": 58
+            },
+            "end": {
+              "line": 4,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "7",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 4,
+              "column": 58
+            },
+            "end": {
+              "line": 4,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "8",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 5,
+              "column": 58
+            },
+            "end": {
+              "line": 5,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "9",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 5,
+              "column": 58
+            },
+            "end": {
+              "line": 5,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "10",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 6,
+              "column": 58
+            },
+            "end": {
+              "line": 6,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "11",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 6,
+              "column": 58
+            },
+            "end": {
+              "line": 6,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "12",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Survived",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 7,
+              "column": 58
+            },
+            "end": {
+              "line": 7,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "13",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 7,
+              "column": 58
+            },
+            "end": {
+              "line": 7,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "14",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 8,
+              "column": 58
+            },
+            "end": {
+              "line": 8,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "15",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 8,
+              "column": 58
+            },
+            "end": {
+              "line": 8,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "16",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 9,
+              "column": 58
+            },
+            "end": {
+              "line": 9,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "17",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "NoCoverage",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 9,
+              "column": 58
+            },
+            "end": {
+              "line": 9,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "18",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 10,
+              "column": 58
+            },
+            "end": {
+              "line": 10,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "19",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 10,
+              "column": 58
+            },
+            "end": {
+              "line": 10,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "20",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 11,
+              "column": 58
+            },
+            "end": {
+              "line": 11,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "21",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 11,
+              "column": 58
+            },
+            "end": {
+              "line": 11,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "22",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Survived",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 12,
+              "column": 58
+            },
+            "end": {
+              "line": 12,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "23",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 12,
+              "column": 58
+            },
+            "end": {
+              "line": 12,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "24",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 13,
+              "column": 58
+            },
+            "end": {
+              "line": 13,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "25",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 13,
+              "column": 58
+            },
+            "end": {
+              "line": 13,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "26",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 14,
+              "column": 58
+            },
+            "end": {
+              "line": 14,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "27",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 14,
+              "column": 58
+            },
+            "end": {
+              "line": 14,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "28",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 15,
+              "column": 58
+            },
+            "end": {
+              "line": 15,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "29",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 15,
+              "column": 58
+            },
+            "end": {
+              "line": 15,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "30",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 16,
+              "column": 58
+            },
+            "end": {
+              "line": 16,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "31",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Survived",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 16,
+              "column": 58
+            },
+            "end": {
+              "line": 16,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "32",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 17,
+              "column": 58
+            },
+            "end": {
+              "line": 17,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "33",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "NoCoverage",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 17,
+              "column": 58
+            },
+            "end": {
+              "line": 17,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "34",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 18,
+              "column": 58
+            },
+            "end": {
+              "line": 18,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "35",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 18,
+              "column": 58
+            },
+            "end": {
+              "line": 18,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "36",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 19,
+              "column": 58
+            },
+            "end": {
+              "line": 19,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "37",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 19,
+              "column": 58
+            },
+            "end": {
+              "line": 19,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "38",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 20,
+              "column": 58
+            },
+            "end": {
+              "line": 20,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "39",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 20,
+              "column": 58
+            },
+            "end": {
+              "line": 20,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "40",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Survived",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 21,
+              "column": 58
+            },
+            "end": {
+              "line": 21,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "41",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 21,
+              "column": 58
+            },
+            "end": {
+              "line": 21,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "42",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 22,
+              "column": 58
+            },
+            "end": {
+              "line": 22,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "43",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 22,
+              "column": 58
+            },
+            "end": {
+              "line": 22,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "44",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "NoCoverage",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 23,
+              "column": 58
+            },
+            "end": {
+              "line": 23,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "45",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 23,
+              "column": 58
+            },
+            "end": {
+              "line": 23,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "46",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 24,
+              "column": 58
+            },
+            "end": {
+              "line": 24,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "47",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 24,
+              "column": 58
+            },
+            "end": {
+              "line": 24,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "48",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 25,
+              "column": 58
+            },
+            "end": {
+              "line": 25,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "49",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 25,
+              "column": 58
+            },
+            "end": {
+              "line": 25,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "50",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 26,
+              "column": 58
+            },
+            "end": {
+              "line": 26,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "51",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "NoCoverage",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 26,
+              "column": 58
+            },
+            "end": {
+              "line": 26,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "52",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 27,
+              "column": 58
+            },
+            "end": {
+              "line": 27,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "53",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 27,
+              "column": 58
+            },
+            "end": {
+              "line": 27,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "54",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 28,
+              "column": 58
+            },
+            "end": {
+              "line": 28,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "55",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 28,
+              "column": 58
+            },
+            "end": {
+              "line": 28,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "56",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 29,
+              "column": 58
+            },
+            "end": {
+              "line": 29,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "57",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 29,
+              "column": 58
+            },
+            "end": {
+              "line": 29,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "58",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "NoCoverage",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 30,
+              "column": 58
+            },
+            "end": {
+              "line": 30,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "59",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 30,
+              "column": 58
+            },
+            "end": {
+              "line": 30,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "60",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 31,
+              "column": 58
+            },
+            "end": {
+              "line": 31,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "61",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 31,
+              "column": 58
+            },
+            "end": {
+              "line": 31,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "62",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 32,
+              "column": 58
+            },
+            "end": {
+              "line": 32,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "63",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Survived",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 32,
+              "column": 58
+            },
+            "end": {
+              "line": 32,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "64",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 33,
+              "column": 58
+            },
+            "end": {
+              "line": 33,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "65",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 33,
+              "column": 58
+            },
+            "end": {
+              "line": 33,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "66",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "NoCoverage",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 34,
+              "column": 58
+            },
+            "end": {
+              "line": 34,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "67",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 34,
+              "column": 58
+            },
+            "end": {
+              "line": 34,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "68",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 35,
+              "column": 58
+            },
+            "end": {
+              "line": 35,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "69",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "false",
+          "status": "Killed",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 35,
+              "column": 58
+            },
+            "end": {
+              "line": 35,
+              "column": 63
+            }
+          }
+        },
+        {
+          "id": "70",
+          "mutatorName": "ConditionalExpression",
+          "replacement": "true",
+          "status": "Survived",
+          "static": false,
+          "location": {
+            "start": {
+              "line": 36,
+              "column": 58
+            },
+            "end": {
+              "line": 36,
+              "column": 63
+            }
+          }
+        }
+      ]
+    }
+  },
+  "testFiles": {},
+  "framework": {
+    "name": "Stryker"
+  },
+  "config": {}
+}
