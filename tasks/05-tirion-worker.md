@@ -1,6 +1,6 @@
 # 05 — Tirion worker
 
-- **Status:** in-progress
+- **Status:** done
 - **Depends on:** 02
 - **Branch:** `task/05-tirion-worker`
 - **Plan reference:** plan.md §4; CLAUDE.md §4.1, §4.2
@@ -18,7 +18,7 @@ A supervised wrapper around headless Tirion that cannot hang, overspend, or lie 
 - Tests with a fake `tirion` executable on a temp `PATH`: success, 75-then-success, 75 exhausted, timeout, malformed JSON, `permission_fail`
 
 ## Acceptance criteria
-- [ ] Run `tirion --help` and a real headless smoke test first; if any flag differs, fix code **and CLAUDE.md** in this PR
-- [ ] A hung child is killed and reported as a failed attempt
-- [ ] Request usage is accumulated and exposed to the budget guard
-- [ ] Coverage >= 80%; typecheck/tests pass; Sonar gate green
+- [x] Run `tirion --help` and a real headless smoke test first; if any flag differs, fix code **and CLAUDE.md** in this PR
+- [x] A hung child is killed and reported as a failed attempt
+- [x] Request usage is accumulated and exposed to the budget guard
+- [x] Coverage >= 80%; typecheck/tests pass; Sonar gate green
