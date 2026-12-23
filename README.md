@@ -7,6 +7,15 @@
 
 Gulaam is an overnight agent crew built on Omega. It reads SonarQube Cloud coverage gaps and issues on a TypeScript repo, has headless Tirion write tests, proves them with Stryker mutation testing, and merges into the fork's `main` only after SonarQube Cloud says yes. It then writes an honest Morning Report.
 
+## Judge in 2 minutes
+
+- Overnight log: [runs/night-shift-2026-12-22/night-shift.log](runs/night-shift-2026-12-22/night-shift.log) (6 h 30 m, one process, 0 restarts)
+- Morning Report: [runs/night-shift-2026-12-22/morning-report.md](runs/night-shift-2026-12-22/morning-report.md) (and the [.html](runs/night-shift-2026-12-22/morning-report.html) next to it), [read with the correction below](#the-real-night-results-and-corrections)
+- Pull-the-plug proof: [script-output.txt](runs/pull-the-plug-2026-12-22/script-output.txt) and [night-shift.log](runs/pull-the-plug-2026-12-22/night-shift.log) in the same folder (demo target, local mode); rerun with `bash scripts/pull-the-plug.sh`
+- SonarQube Cloud: [Gulaam](https://sonarcloud.io/summary/new_code?id=spignelon_Gulaam) and [gulaam-target](https://sonarcloud.io/summary/new_code?id=spignelon_gulaam-target)
+- PRs the agents opened: [PushpenderIndia/gulaam-target pull requests](https://github.com/PushpenderIndia/gulaam-target/pulls?q=is%3Apr)
+- Sonar findings fixed by Tirion on our own PRs: [#4](https://github.com/spignelon/Gulaam/pull/4), [#5](https://github.com/spignelon/Gulaam/pull/5), [#6](https://github.com/spignelon/Gulaam/pull/6), [#8](https://github.com/spignelon/Gulaam/pull/8), [#15](https://github.com/spignelon/Gulaam/pull/15)
+
 ## What it does overnight
 
 ```mermaid
@@ -18,7 +27,7 @@ flowchart LR
 ```
 
 1. **Scout** (deterministic): asks SonarQube Cloud for uncovered files, ranks them by `(uncovered lines + uncovered conditions) x complexity`, skips generated code (`TARGET_EXCLUDE_GLOBS`), test files, quarantined files and finished items, and pulls each file's open Sonar issues.
-2. **TestForge**: makes a `gulaam/harden-<slug>` branch and runs headless `tirion` as a supervised child process to write tests and fix the listed issues. It commits the result.
+2. **TestForge**: makes a `gulaam/harden-<slug>` branch and runs headless `tirion` as a supervised child process to write or extend tests only. It is told about the file's open Sonar issues but must never edit source files, so it does not fix them. It commits the result.
 3. **MutationJudge** (deterministic): runs Vitest, then file-scoped Stryker. The kill-rate is `killed / (killed + survived + timeout)` and must be at least `MIN_MUTATION_SCORE` (default 70). If not, the concrete surviving mutants go back to Tirion for **one** retry. If it still fails, the changes are reverted and the file is quarantined in `@future-agi/omega-memory`, so it is never retried.
 4. **Gatekeeper**: pushes the branch, opens a draft PR, runs the SonarQube scan itself (`@sonar/scan` through `npx`) on the PR branch, and waits for the analysis. The scanner's working files go under `runs/scannerwork`, never into the target. It merges into the fork's `main` only on Quality Gate `OK` **and** zero new issues. Otherwise the item is `REFUSED`: the PR stays a draft, labelled `needs-human`, with a comment saying why. After a merge it re-scans `main`.
 
@@ -28,13 +37,13 @@ Each item ends as one of:
 |---|---|
 | `MERGED` | Mutation-verified, Sonar gate OK, zero new issues, merged into the fork |
 | `REFUSED` | Sonar gate failed, new issues, or no verdict; draft PR left for a human |
-| `QUARANTINED` | Tests could not be made trustworthy; reverted, never retried |
+| `QUARANTINED` | Tests failed the mutation bar, or Tirion could not finish; reverted, never retried |
 | `DEFERRED` | Provider connection stayed down, or Stryker timed out twice; tests stay on the local branch, nothing pushed |
 | `LOCAL_ONLY` | `RUN_MODE=local`: verified tests kept on a local branch, no push, PR, scan or merge |
 
 ## Why it is different
 
-- **Mutation-proven tests, not coverage padding.** A test that never fails when the code is broken does not pass MutationJudge.
+- **Mutation-proven tests, not coverage padding.** A test that never fails when the code is broken does not pass MutationJudge. The kill-rate is measured for the whole test suite after the new tests are added, not for the new tests alone.
 - **Nothing merges without SonarQube.** The merge call itself throws unless the gate is OK with zero new issues.
 - **Crash-safe and idempotent.** One Omega checkpoint thread per item, a durable Omega tool journal, and an append-only effects journal (`runs/effects.jsonl`) so commits, pushes, PRs, labels and merges each happen once.
 - **Honest Morning Report.** Refusals, quarantines, surviving mutants, restarts and deferrals are listed plainly. Logs and manifests are append-only or written by the harness, never edited.
@@ -99,7 +108,32 @@ On restart, Gulaam first kills any Tirion, Stryker, Vitest or scanner process gr
 - `runs/shift-manifest.json`: start and end, pid, Node version, Gulaam git SHA, redacted config, restart count, and the SHA-256 of the finished log.
 - `runs/morning-report.html` (one self-contained file) and `runs/morning-report.md`: what merged, what was refused or quarantined and why, crash-resilience figures, and Tirion usage.
 
-The 6.5-hour shift log and report are added to this repo after the shift.
+The log and report of the 6.5-hour shift are in [runs/night-shift-2026-12-22/](runs/night-shift-2026-12-22/).
+
+## The real night: results and corrections
+
+Shift 2026-12-22 20:04 to 2026-12-23 02:34 IST:
+
+| Measure | Result |
+|---|---|
+| Files worked | 12 |
+| PRs opened | 11 |
+| Merged | 10 (fork #2-#6, #8-#12) |
+| Refused | 1 (#7, `src/sdk/events.ts`) |
+| Quarantined | 1 (`src/sdk/assets.ts`) |
+| Tirion calls | 13 |
+| Mean kill-rate | 89.67% over 11 scored files |
+| SonarQube coverage | 94.8% -> 97.5% |
+
+**Correction (2026-12-23):** the generated Morning Report says 13 files, 12 PRs opened, 11 merged, 14 Tirion calls and a mean of 89.09%. It also counted `src/sdk/models.ts` (fork PR #1), which was carried over in saved state from the single-item run that merged at 19:55, before the shift started. The original report and logs are left unedited.
+
+### What went wrong
+
+- The one refusal was a SonarScanner crash (exit code 1; its error text was not captured), not a Quality Gate rejection. Gulaam refuses when there is no verdict.
+- The one quarantine was a Tirion run that ended `incomplete`; those tests were never mutation-tested. No file fell below the 70% bar, so the retry with surviving mutants was not exercised that night. The only retry followed two failing tests in the Vitest run.
+- Gulaam merged a load-sensitive test (fork PR #6, a very long run of trailing slashes). 27 minutes later it timed out at 5 s in Stryker's initial test run and deferred `src/sdk/events.ts` to the next cycle, which resumed from the checkpoint without calling Tirion again for that work.
+- Fork PR #6's model-written description says a targeted issue was resolved. It was not: `typescript:S8786` in `src/sdk/client.ts` is still open.
+- The shift's PRs change tests only, so Stryker is the real quality check and the Sonar gate is the merge lock.
 
 ## How it was built
 
@@ -111,7 +145,7 @@ Gulaam was built by Tirion: every PR records its Tirion session, and SonarQube C
 - **Tirion's models:**
   - Development rounds for T01 and early T02: `nvidia/nemotron-3.5-super-vl:free` through OpenRouter's free tier.
   - From 2026-12-22 ~11:00 IST: `claude-sonnet-5-5` through Tirion's `claude_code` provider, on the author's personal Claude plan.
-  - The overnight shift: a paid model key the author personally owns.
+  - The overnight shift: `claude-sonnet-5-5` through Tirion's `claude_code` provider, on the author's personal Claude plan. An earlier version of this README wrongly said a paid model key.
 - **Claude Code** was the supervisor:
   - It wrote `plan.md`, `AGENTS.md` and the task specs in `tasks/`.
   - It wrote each Tirion brief and reviewed every diff.
