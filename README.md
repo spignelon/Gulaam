@@ -210,7 +210,7 @@ Details: [docs/NIGHT_RESULTS.md](docs/NIGHT_RESULTS.md).
 - **By hand:** `.env.example` and `fixtures/demo-target/package-lock.json`, because Tirion has no network access and will not write `.env*` files.
 - **Quality and platform:** SonarQube Cloud (`@sonar/scan`), Stryker, Vitest, GitHub CLI and Actions, OpenRouter.
 - **Agent framework:** Omega (`@future-agi/omega-core`, `-sdk`, `-memory`).
-- **Demo video:** Sarvam TTS, ffmpeg, tmux.
+- **Demo video:** ElevenLabs voiceover, ffmpeg, tmux.
 
 **Provenance:** this is personal work; no employer code, data, account or secret was used. `main`'s history was rewritten once on 2026-12-22 to remove commit trailers and supervisor notes, with no source changes. [Full account](docs/PROVENANCE.md).
 
