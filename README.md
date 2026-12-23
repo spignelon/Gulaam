@@ -63,6 +63,8 @@ flowchart LR
   G -- "anything else" --> R[REFUSED: draft PR, needs-human]
 ```
 
+![Gulaam's four agents: Scout finds weak tests, TestForge writes better ones, MutationJudge checks they catch bugs, Gatekeeper merges only when SonarQube passes](docs/images/agent-crew.png)
+
 | Agent | What it does | Hands off |
 |---|---|---|
 | **Scout** | Reads SonarQube Cloud coverage gaps and open issues, ranks files by risk, skips generated and quarantined files | The riskiest file |
