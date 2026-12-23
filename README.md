@@ -2,6 +2,9 @@
 
 **Coverage tells you what ran. Gulaam tells you what's proven.**
 
+**G.U.L.A.A.M.**: **G**enerative **U**nit-test **L**ogic for **A**utomated **A**ssurance & **M**utation  
+*Beyond test generation. Towards test intelligence.*
+
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=spignelon_Gulaam&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=spignelon_Gulaam)
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=spignelon_Gulaam&metric=coverage)](https://sonarcloud.io/summary/new_code?id=spignelon_Gulaam)
 
@@ -10,6 +13,8 @@ Four [Omega](https://github.com/future-agi) agents that write the missing tests 
 Built by **Team Malaai** for the [Night Shift hackathon](https://www.wemakedevs.org/hackathons/nightshift), with **Tirion**, **Omega** and **SonarQube Cloud**.
 
 ![Gulaam: the night shift for your test suite](docs/images/title.jpg)
+
+**[▶ Watch the demo video (3 minutes)](https://youtu.be/X7YQN7WjncM)**
 
 **Contents:** [Problem](#the-problem) · [Solution](#the-solution) · [Results](#one-real-night) · [Screenshots](#see-it-work) · [Morning Report](#the-morning-report) · [Checklist](#hackathon-checklist) · [Run it](#run-it) · [Limits](#limits) · [Tools](#tools-used)
 
