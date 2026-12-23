@@ -114,11 +114,106 @@ export function ensurePrFooter(text: string, facts: Pick<PrFacts, 'tirionSession
   return `${trimmed}\n\n${renderPrFooter(facts)}`;
 }
 
+const SENTENCE_BREAKS: ReadonlySet<string> = new Set(['.', '!', '?', ';', '\n', '\r']);
+const GATE_SUBJECTS: ReadonlySet<string> = new Set(['gate', 'gates', 'sonar', 'sonarqube', 'sonarcloud']);
+const VERDICT_WORDS: ReadonlySet<string> = new Set([
+  'pass', 'passes', 'passed', 'passing', 'approved', 'approves', 'green', 'ok', 'okay', 'succeeded', 'succeeds',
+  'success', 'successful', 'successfully', 'cleared', 'clear', 'clean', 'met', 'satisfied', 'accepted', 'verified',
+  'validated', 'confirmed', 'zero', 'no', 'none', 'without', 'failed', 'fails', 'fail',
+]);
+const ISSUE_WORDS: ReadonlySet<string> = new Set([
+  'issue', 'issues', 'finding', 'findings', 'smell', 'smells', 'bug', 'bugs', 'vulnerability', 'vulnerabilities',
+  'violation', 'violations', 'hotspot', 'hotspots',
+]);
+const RESOLUTION_WORDS: ReadonlySet<string> = new Set([
+  'resolved', 'resolves', 'resolve', 'resolving', 'fixed', 'fixes', 'fix', 'fixing', 'closed', 'closes',
+  'addressed', 'addresses', 'eliminated', 'eliminates', 'removed', 'removes', 'cleared', 'clears',
+]);
+const NEW_ISSUE_REACH = 3;
+
+/** Lower-cased words of a text: runs of letters and digits, found with one index scan (no regex). */
+function wordsOf(text: string): string[] {
+  const words: string[] = [];
+  let current = '';
+  for (const char of text.toLowerCase()) {
+    const isWordChar = (char >= 'a' && char <= 'z') || (char >= '0' && char <= '9');
+    if (isWordChar) {
+      current += char;
+    } else if (current !== '') {
+      words.push(current);
+      current = '';
+    }
+  }
+  if (current !== '') {
+    words.push(current);
+  }
+  return words;
+}
+
+function sentencesOf(text: string): string[] {
+  const sentences: string[] = [];
+  let current = '';
+  for (const char of text) {
+    if (SENTENCE_BREAKS.has(char)) {
+      sentences.push(current);
+      current = '';
+    } else {
+      current += char;
+    }
+  }
+  sentences.push(current);
+  return sentences;
+}
+
+function hasAny(words: readonly string[], set: ReadonlySet<string>): boolean {
+  return words.some((word) => set.has(word));
+}
+
+/** "new issues", "new SonarQube issues", "new findings": the word `new` with an issue word right behind it. */
+function mentionsNewIssues(words: readonly string[]): boolean {
+  return words.some(
+    (word, index) => word === 'new' && words.slice(index + 1, index + 1 + NEW_ISSUE_REACH).some((next) => ISSUE_WORDS.has(next)),
+  );
+}
+
+function claimInSentence(sentence: string): string | undefined {
+  const words = wordsOf(sentence);
+  if (hasAny(words, GATE_SUBJECTS) && hasAny(words, VERDICT_WORDS)) {
+    return 'it states a SonarQube gate or analysis result';
+  }
+  if (mentionsNewIssues(words)) {
+    return 'it states how many new issues there are';
+  }
+  if (hasAny(words, ISSUE_WORDS) && hasAny(words, RESOLUTION_WORDS)) {
+    return 'it says an issue was resolved or fixed';
+  }
+  return undefined;
+}
+
+/**
+ * The PR body is written before the PR exists, so no Sonar verdict is known and no source issue was fixed. Returns why
+ * a model-written body must not be used (it states a gate or analysis result, a count of new issues, or a resolved or
+ * fixed issue), or undefined. Deliberately strict: conditional wording ("merges only when the gate is OK") is rejected
+ * too, because a false reject only costs the template while a false claim ends up in the PR. Index scans only.
+ */
+export function findUnsupportedClaim(text: string): string | undefined {
+  for (const sentence of sentencesOf(text)) {
+    const reason = claimInSentence(sentence);
+    if (reason !== undefined) {
+      return `${reason}: "${sentence.trim().slice(0, 120)}"`;
+    }
+  }
+  return undefined;
+}
+
 /** The one user message of the PR-body agent step: instructions plus the facts as a JSON block. */
 export function buildPrBodyPrompt(facts: PrFacts): string {
   return [
     'Write a short pull request description in Markdown (under 150 words) from the facts below.',
     'Use only these facts. Do not invent numbers, test names or results. Do not add a Tirion-session line.',
+    'The pull request does not exist yet, so there is no SonarQube verdict: say nothing about the quality gate, about',
+    'SonarQube or its analysis, about new issues, or about whether anything passes, passed or will pass.',
+    'No source issue has been fixed: the tests only cover gaps. Never say an issue was resolved, fixed or addressed.',
     '',
     FACTS_OPEN,
     JSON.stringify(facts),

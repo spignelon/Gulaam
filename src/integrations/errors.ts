@@ -119,6 +119,24 @@ export class TirionInvocationError extends Error {
   }
 }
 
+/** Text every ShiftInterruptedError message starts with; a failed Omega step carries only the message, so this is how it is recognised. */
+export const INTERRUPTED_MARKER = 'interrupted by a stop request';
+
+/**
+ * A stop (first SIGINT or SIGTERM) ended a child before it finished. This is an interruption, never a result: nothing
+ * may journal it, quarantine for it, refuse for it or spend a retry on it. The next start resumes at the same step.
+ */
+export class ShiftInterruptedError extends Error {
+  constructor(what: string) {
+    super(`${INTERRUPTED_MARKER}: ${what}`);
+    this.name = 'ShiftInterruptedError';
+  }
+}
+
+export function isInterruptedMessage(text: string): boolean {
+  return text.includes(INTERRUPTED_MARKER);
+}
+
 /** The live quota endpoint failed or returned an unexpected payload. Never carries the API key. */
 export class QuotaReadError extends Error {
   readonly status: number | undefined;

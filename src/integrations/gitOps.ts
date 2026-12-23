@@ -35,7 +35,11 @@ export interface GitOps {
   /** Stages everything and commits. Returns the new sha, or undefined when there was nothing to commit. */
   commitAll(message: string): Promise<string | undefined>;
   headSha(): Promise<string>;
+  /** The sha of the local branch (`refs/heads/<branch>`). Throws when it does not exist. */
+  branchSha(branch: string): Promise<string>;
   remoteBranchExists(branch: string): Promise<boolean>;
+  /** The sha `origin` has for the branch, or undefined when the remote has no such branch. */
+  remoteBranchSha(branch: string): Promise<string | undefined>;
   push(branch: string): Promise<void>;
   changedFiles(base: string): Promise<string[]>;
   originUrl(): Promise<string>;
@@ -161,6 +165,23 @@ export function createGitOps(run: CommandRunner, cwd: string, guard: RecoveryGua
     return (await git(['ls-remote', '--heads', 'origin', branch])).trim() !== '';
   }
 
+  async function branchSha(branch: string): Promise<string> {
+    return (await git(['rev-parse', '--verify', `refs/heads/${branch}`])).trim();
+  }
+
+  async function remoteBranchSha(branch: string): Promise<string | undefined> {
+    const wanted = `refs/heads/${branch}`;
+    const lines = (await git(['ls-remote', '--heads', 'origin', wanted])).split('\n');
+    for (const line of lines) {
+      const [sha, ref] = line.trim().split('\t');
+      if (ref === wanted && sha !== undefined && sha !== '') {
+        return sha;
+      }
+    }
+    return undefined;
+  }
+
+  /** A normal push: a remote branch that has moved on makes git refuse, and that refusal is thrown. Never forced. */
   async function push(branch: string): Promise<void> {
     await git(['push', 'origin', branch]);
   }
@@ -182,7 +203,9 @@ export function createGitOps(run: CommandRunner, cwd: string, guard: RecoveryGua
     checkoutBranch,
     commitAll,
     headSha,
+    branchSha,
     remoteBranchExists,
+    remoteBranchSha,
     push,
     changedFiles,
     originUrl,

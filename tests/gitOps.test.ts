@@ -220,4 +220,23 @@ describe('remote', () => {
     expect(await ops.remoteBranchExists('gulaam/harden-x')).toBe(true);
     expect(await ops.originUrl()).toBe(remote);
   });
+
+  it('reports the sha of a local branch and of the remote branch, and undefined for a missing remote branch', async () => {
+    await ops.checkoutBranch('gulaam/harden-x', 'main');
+    expect(await ops.remoteBranchSha('gulaam/harden-x')).toBeUndefined();
+    await ops.push('gulaam/harden-x');
+    const local = await ops.branchSha('gulaam/harden-x');
+    expect(local).toBe(sh(repo, 'rev-parse', 'HEAD').trim());
+    expect(await ops.remoteBranchSha('gulaam/harden-x')).toBe(local);
+  });
+
+  it('matches the remote ref exactly, not a longer ref ending in the same name', async () => {
+    await ops.checkoutBranch('other/gulaam/harden-x', 'main');
+    await ops.push('other/gulaam/harden-x');
+    expect(await ops.remoteBranchSha('gulaam/harden-x')).toBeUndefined();
+  });
+
+  it('throws for a local branch that does not exist', async () => {
+    await expect(ops.branchSha('nope')).rejects.toBeInstanceOf(GitCommandError);
+  });
 });

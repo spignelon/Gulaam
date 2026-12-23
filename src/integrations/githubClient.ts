@@ -28,6 +28,8 @@ export interface PrInfo {
   number: number;
   url: string;
   state: string;
+  /** The head commit the PR points at, when `gh` reported it. */
+  headRefOid?: string;
 }
 
 /** The only gate result a merge accepts. */
@@ -48,10 +50,18 @@ export interface GitHubClient {
   commit(itemId: string, message: string, stageLabel: string): Promise<string | undefined>;
   /** Pushes once per item and branch. Returns true when a push happened. */
   push(itemId: string, branch: string): Promise<boolean>;
+  /**
+   * The PR of this branch: an OPEN one, or a MERGED one whose head is the local head of the branch (the crash window
+   * after a merge). An older merged or closed PR of the same branch name is never this item's PR.
+   */
   findPr(branch: string): Promise<PrInfo | undefined>;
   createDraftPr(itemId: string, branch: string, title: string, body: string): Promise<PrInfo | undefined>;
   comment(itemId: string, prNumber: number, body: string): Promise<boolean>;
-  markReadyAndMerge(itemId: string, prNumber: number, gate: MergeGate): Promise<boolean>;
+  /**
+   * Merges only the commit that was verified: the PR's head must equal the local head of `branch` (the checked-out
+   * HEAD when omitted), and the merge passes it as `--match-head-commit`.
+   */
+  markReadyAndMerge(itemId: string, prNumber: number, gate: MergeGate, branch?: string): Promise<boolean>;
   labelNeedsHuman(itemId: string, prNumber: number): Promise<boolean>;
 }
 
@@ -80,7 +90,11 @@ function parsePrEntry(entry: unknown, args: string[]): PrInfo {
   ) {
     throw new GitHubCommandError(args, 0, '', 'pull request entry has an unexpected shape');
   }
-  return { number: entry.number, url: entry.url, state: entry.state.toUpperCase() };
+  const info: PrInfo = { number: entry.number, url: entry.url, state: entry.state.toUpperCase() };
+  if (typeof entry.headRefOid === 'string' && entry.headRefOid !== '') {
+    info.headRefOid = entry.headRefOid;
+  }
+  return info;
 }
 
 function parsePrList(stdout: string, args: string[]): PrInfo[] {
@@ -91,21 +105,36 @@ function parsePrList(stdout: string, args: string[]): PrInfo[] {
   return parsed.map((entry) => parsePrEntry(entry, args));
 }
 
-/** Prefers an open PR, otherwise the first one listed. */
-function pickPr(prs: PrInfo[]): PrInfo | undefined {
-  return prs.find((pr) => pr.state === 'OPEN') ?? prs[0];
+/** An open PR, else a merged one whose head is `localSha`. Closed PRs and older merged ones are nobody's here. */
+function pickPr(prs: PrInfo[], localSha: string | undefined): PrInfo | undefined {
+  return (
+    prs.find((pr) => pr.state === 'OPEN') ??
+    prs.find((pr) => pr.state === 'MERGED' && localSha !== undefined && pr.headRefOid === localSha)
+  );
 }
 
-function parsePrView(stdout: string, args: string[]): { state: string; isDraft: boolean } {
+interface PrView {
+  state: string;
+  isDraft: boolean;
+  headRefOid: string;
+}
+
+function parsePrView(stdout: string, args: string[]): PrView {
   const parsed = parseJson(args, stdout);
-  if (!isRecord(parsed) || typeof parsed.state !== 'string' || typeof parsed.isDraft !== 'boolean') {
+  if (
+    !isRecord(parsed) ||
+    typeof parsed.state !== 'string' ||
+    typeof parsed.isDraft !== 'boolean' ||
+    typeof parsed.headRefOid !== 'string' ||
+    parsed.headRefOid === ''
+  ) {
     throw new GitHubCommandError(args, 0, '', 'pr view output has an unexpected shape');
   }
   const state = parsed.state.toUpperCase();
   if (!GH_STATES.includes(state)) {
     throw new GitHubCommandError(args, 0, '', `unknown pull request state "${state}"`);
   }
-  return { state, isDraft: parsed.isDraft };
+  return { state, isDraft: parsed.isDraft, headRefOid: parsed.headRefOid };
 }
 
 function withBodyFile<T>(body: string, use: (path: string) => Promise<T>): Promise<T> {
@@ -146,9 +175,16 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
     return result.stdout;
   }
 
+  async function localBranchSha(branch: string): Promise<string | undefined> {
+    return (await git.branchExists(branch)) ? git.branchSha(branch) : undefined;
+  }
+
   async function findPr(branch: string): Promise<PrInfo | undefined> {
-    const args = ['pr', 'list', '--repo', repo, '--head', branch, '--state', 'all', '--json', 'number,url,state'];
-    return pickPr(parsePrList(await gh(args), args));
+    const args = [
+      'pr', 'list', '--repo', repo, '--head', branch, '--state', 'all', '--json', 'number,url,state,headRefOid',
+    ];
+    const prs = parsePrList(await gh(args), args);
+    return pickPr(prs, await localBranchSha(branch));
   }
 
   async function recoverCleanTree(itemId: string): Promise<boolean> {
@@ -182,10 +218,19 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
     return result.applied ? result.value : undefined;
   }
 
+  /**
+   * Skips only when the remote branch is exactly the local head. A remote branch at any other commit (an old run, a
+   * different history) gets a normal push; git refuses it unless it is a fast-forward, which stops the item (never forced).
+   */
   async function pushOnce(itemId: string, branch: string): Promise<boolean> {
-    if (await git.remoteBranchExists(branch)) {
-      log('PR_SYNCED', itemId, `effect_already_applied remote branch ${branch} exists; push skipped`);
+    const local = await git.branchSha(branch);
+    const remote = await git.remoteBranchSha(branch);
+    if (remote === local) {
+      log('PR_SYNCED', itemId, `effect_already_applied remote branch ${branch} is already at ${local.slice(0, 12)}; push skipped`);
       return false;
+    }
+    if (remote !== undefined) {
+      log('PR_SYNCED', itemId, `remote branch ${branch} is at ${remote.slice(0, 12)}, local head is ${local.slice(0, 12)}; pushing normally`);
     }
     await git.push(branch);
     log('PR_SYNCED', itemId, `pushed ${branch}`);
@@ -254,28 +299,42 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
     return result.applied;
   }
 
-  async function readyAndMerge(itemId: string, prNumber: number): Promise<void> {
-    const viewArgs = ['pr', 'view', String(prNumber), '--repo', repo, '--json', 'state,isDraft'];
+  /** Refuses unless the PR is open at the verified local head, or already merged at exactly that head. */
+  function assertMergeable(view: PrView, prNumber: number, localSha: string): void {
+    if (view.state !== 'OPEN' && view.state !== 'MERGED') {
+      throw new MergeRefusedError(`PR #${prNumber} is ${view.state}, not open`);
+    }
+    if (view.headRefOid !== localSha) {
+      throw new MergeRefusedError(
+        `PR #${prNumber} (${view.state}) is at ${view.headRefOid.slice(0, 12)}, not the verified local head ${localSha.slice(0, 12)}`,
+      );
+    }
+  }
+
+  async function readyAndMerge(itemId: string, prNumber: number, branch: string | undefined): Promise<void> {
+    const localSha = branch === undefined ? await git.headSha() : await git.branchSha(branch);
+    const viewArgs = ['pr', 'view', String(prNumber), '--repo', repo, '--json', 'state,isDraft,headRefOid'];
     const view = parsePrView(await gh(viewArgs), viewArgs);
+    assertMergeable(view, prNumber, localSha);
     if (view.state === 'MERGED') {
-      log('MERGED', itemId, `effect_already_applied PR #${prNumber} is already merged`);
+      log('MERGED', itemId, `effect_already_applied PR #${prNumber} is already merged at ${localSha.slice(0, 12)}`);
       return;
     }
     if (view.isDraft) {
       await gh(['pr', 'ready', String(prNumber), '--repo', repo]);
     }
-    await gh(['pr', 'merge', String(prNumber), '--repo', repo, '--merge']);
-    log('MERGED', itemId, `merged PR #${prNumber} into ${base} of ${repo}`);
+    await gh(['pr', 'merge', String(prNumber), '--repo', repo, '--merge', '--match-head-commit', localSha]);
+    log('MERGED', itemId, `merged PR #${prNumber} (${localSha.slice(0, 12)}) into ${base} of ${repo}`);
   }
 
-  async function markReadyAndMerge(itemId: string, prNumber: number, gate: MergeGate): Promise<boolean> {
+  async function markReadyAndMerge(itemId: string, prNumber: number, gate: MergeGate, branch?: string): Promise<boolean> {
     if (!isMergeableGate(gate)) {
       throw new MergeRefusedError(`gate status=${gate.status} newIssues=${gate.newIssues} for PR #${prNumber}`);
     }
     if (skipLocal('MERGED', itemId, `merge of PR #${prNumber}`)) {
       return false;
     }
-    const result = await journal.runOnce(effectKeys.merge(itemId, prNumber), () => readyAndMerge(itemId, prNumber), {
+    const result = await journal.runOnce(effectKeys.merge(itemId, prNumber), () => readyAndMerge(itemId, prNumber, branch), {
       prNumber,
     });
     return result.applied;

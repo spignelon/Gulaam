@@ -3,7 +3,7 @@ import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { TirionInvocationError, TirionResultError } from '../src/integrations/errors.js';
+import { ShiftInterruptedError, TirionInvocationError, TirionResultError } from '../src/integrations/errors.js';
 import { createRequestAccountant } from '../src/integrations/quotaReader.js';
 import {
   buildTirionArgs,
@@ -191,6 +191,86 @@ describe('runTirion', () => {
   it('reports exit 143 as a failed attempt', async () => {
     const outcome = await runTirion(options(), deps('timeout'));
     expect(outcome).toMatchObject({ status: 'failed', reason: 'exit_143:cancelled', exitCode: 143 });
+  });
+
+  describe('a stop request', () => {
+    function abortingSpawner(controller: AbortController, mode: string, counter?: string): { spawn: TirionSpawner; spawns: () => number } {
+      const inner = fakeSpawner({ FAKE_MODE: mode, ...(counter === undefined ? {} : { FAKE_COUNTER: counter }) });
+      let spawns = 0;
+      return {
+        spawn: (command, args, spawnOptions) => {
+          spawns += 1;
+          const child = inner(command, args, spawnOptions);
+          // The shutdown signals the child right after the stop is requested.
+          controller.abort();
+          return child;
+        },
+        spawns: () => spawns,
+      };
+    }
+
+    it('makes a child that ends unsuccessfully an interruption, not a failed outcome', async () => {
+      const controller = new AbortController();
+      const { spawn: spawner } = abortingSpawner(controller, 'timeout');
+      const run = runTirion(options(), { spawn: spawner, sleep: async () => undefined, signal: controller.signal });
+      await expect(run).rejects.toBeInstanceOf(ShiftInterruptedError);
+    });
+
+    it('also treats a signal-killed child as an interruption', async () => {
+      const controller = new AbortController();
+      const inner = fakeSpawner({ FAKE_MODE: 'hang' });
+      const spawner: TirionSpawner = (command, args, spawnOptions) => {
+        const child = inner(command, args, spawnOptions);
+        controller.abort();
+        child.kill('SIGTERM');
+        return child;
+      };
+      await expect(runTirion(options(), { spawn: spawner, signal: controller.signal })).rejects.toThrow('signal SIGTERM');
+    });
+
+    it('keeps the result of a child that finished successfully', async () => {
+      const controller = new AbortController();
+      const { spawn: spawner } = abortingSpawner(controller, 'success');
+      const outcome = await runTirion(options(), { spawn: spawner, signal: controller.signal });
+      expect(outcome).toMatchObject({ status: 'success', attempts: 1 });
+    });
+
+    it('starts no further call: no retry after exit 75, and the backoff sleep receives the signal', async () => {
+      const controller = new AbortController();
+      const counter = join(dir, 'counter-stop-backoff');
+      const sleeps: Array<AbortSignal | undefined> = [];
+      const spawner = fakeSpawner({ FAKE_MODE: 'lost', FAKE_COUNTER: counter });
+      const outcome = runTirion(options(), {
+        spawn: spawner,
+        signal: controller.signal,
+        sleep: async (_ms, signal) => {
+          sleeps.push(signal);
+          controller.abort();
+        },
+      });
+      await expect(outcome).rejects.toBeInstanceOf(ShiftInterruptedError);
+      expect(sleeps).toEqual([controller.signal]);
+      // Only the first call ever ran: the stop during the backoff prevented the second.
+      expect(readFileSync(counter, 'utf8')).toBe('1');
+    });
+
+    it('starts no call at all when the stop was requested before it', async () => {
+      const controller = new AbortController();
+      controller.abort();
+      const { spawn: spawner, spawns } = abortingSpawner(controller, 'success');
+      await expect(runTirion(options(), { spawn: spawner, signal: controller.signal })).rejects.toBeInstanceOf(ShiftInterruptedError);
+      expect(spawns()).toBe(0);
+    });
+
+    it('wakes the default backoff sleep as soon as the stop is requested', async () => {
+      const controller = new AbortController();
+      const spawner = fakeSpawner({ FAKE_MODE: 'lost' });
+      const started = Date.now();
+      setTimeout(() => controller.abort(), 150);
+      const outcome = runTirion(options(), { spawn: spawner, signal: controller.signal, retryDelaysMs: [60_000] });
+      await expect(outcome).rejects.toBeInstanceOf(ShiftInterruptedError);
+      expect(Date.now() - started).toBeLessThan(10_000);
+    });
   });
 
   it('kills a hung child at timeout plus grace and reports killed_wallclock', async () => {

@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess, type SpawnOptions } from 'child_process';
 import { basename } from 'path';
 import { trackChild, type ChildRegistry } from '../state/childRegistry.js';
+import { ShiftInterruptedError } from './errors.js';
 import { terminateChild, type ProcessKill, type TimerFn } from './processGroup.js';
 
 export interface CommandResult {
@@ -107,6 +108,24 @@ export function createCommandRunner(deps: CommandRunnerDeps = {}): CommandRunner
         finish({ code: code ?? EXIT_SPAWN_FAILED, stdout, stderr });
       });
     });
+}
+
+/**
+ * Once a stop was requested, a child that ends unsuccessfully (the shutdown terminated it, or it failed in the same
+ * moment) is an interruption: this throws ShiftInterruptedError so no step can read it as a result. A child that
+ * finished successfully keeps its result. Without a signal the runner is returned unchanged.
+ */
+export function interruptOnStop(run: CommandRunner, signal: AbortSignal | undefined): CommandRunner {
+  if (signal === undefined) {
+    return run;
+  }
+  return async (cmd, args, opts) => {
+    const result = await run(cmd, args, opts);
+    if (signal.aborted && result.code !== 0) {
+      throw new ShiftInterruptedError(`${basename(cmd)} ended with code ${result.code}`);
+    }
+    return result;
+  };
 }
 
 /** Wraps a runner so every child it starts is recorded in `registry` (the runtime does this for its own runs dir). */

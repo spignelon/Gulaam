@@ -25,10 +25,27 @@ export function demoPaths(gulaamRoot: string): DemoPaths {
   return { runsDir, targetDir: join(runsDir, 'target'), fixtureDir: join(gulaamRoot, 'fixtures', 'demo-target') };
 }
 
+function isUnset(value: string | undefined): boolean {
+  return value === undefined || value.trim() === '';
+}
+
+/**
+ * True when the demo has no quota setting to go by: neither the environment nor .env (already loaded into `env`) sets
+ * QUOTA_SOURCE, and there is no OPENROUTER_API_KEY to read a live quota with. A first-time user then runs unlimited
+ * instead of failing the budget preflight. An explicit QUOTA_SOURCE always wins.
+ */
+export function demoUsesUnlimitedQuota(env: Record<string, string | undefined>): boolean {
+  return isUnset(env.QUOTA_SOURCE) && isUnset(env.OPENROUTER_API_KEY);
+}
+
+export const DEMO_UNLIMITED_QUOTA_NOTE =
+  'demo: neither QUOTA_SOURCE nor OPENROUTER_API_KEY is set, so QUOTA_SOURCE=unlimited (no quota pre-check; only real provider errors stop work)';
+
 /** The environment the demo runs with: local mode, the throwaway target, one item per cycle. */
 export function demoEnv(env: Record<string, string | undefined>, paths: DemoPaths): Record<string, string | undefined> {
   return {
     ...env,
+    ...(demoUsesUnlimitedQuota(env) ? { QUOTA_SOURCE: 'unlimited' } : {}),
     RUN_MODE: 'local',
     TARGET_REPO_PATH: paths.targetDir,
     TARGET_GITHUB_REPO: DEMO_GITHUB_REPO,

@@ -2,7 +2,7 @@ import { existsSync } from 'fs';
 import { dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import type { GulaamConfig } from '../config.js';
-import { createCommandRunner, withChildRegistry, type CommandRunner } from '../integrations/commandRunner.js';
+import { createCommandRunner, interruptOnStop, withChildRegistry, type CommandRunner } from '../integrations/commandRunner.js';
 import { createGitHubClient } from '../integrations/githubClient.js';
 import { createLocalCoverageSource, measureLocalCoverage, type LocalSonar } from '../integrations/localCoverage.js';
 import { createPrBodyModel } from '../integrations/models.js';
@@ -53,6 +53,11 @@ export interface RuntimeOptions {
   run?: CommandRunner;
   fetchFn?: QuotaFetchFn;
   accountant?: RequestAccountant;
+  /**
+   * Aborted by the first SIGINT or SIGTERM. With it, the shift's steps (git, gh, Vitest, Stryker, the scanner, Tirion)
+   * see a child that ends unsuccessfully after the stop as an interruption (ShiftInterruptedError), never as a result.
+   */
+  signal?: AbortSignal;
 }
 
 export interface Runtime {
@@ -84,7 +89,7 @@ interface SonarWiring {
  * Real mode talks to SonarQube Cloud (read at shift start and after each post-merge re-scan of the base branch); local
  * mode (the demo) measures coverage with the target's own Vitest (read at shift start and end, there being no merge).
  */
-function sonarWiring(options: RuntimeOptions, run: CommandRunner): SonarWiring {
+function sonarWiring(options: RuntimeOptions, run: CommandRunner, stepRun: CommandRunner): SonarWiring {
   const { config, runsDir } = options;
   if (config.runMode === 'local') {
     const cachePath = join(runsDir, LOCAL_BASELINE_FILE);
@@ -102,7 +107,7 @@ function sonarWiring(options: RuntimeOptions, run: CommandRunner): SonarWiring {
   });
   return {
     sonar: traceSonarGate(client),
-    scan: createScanInvoker(run, client, config, resolve(runsDir, SCANNER_WORK_DIR)),
+    scan: createScanInvoker(stepRun, client, config, resolve(runsDir, SCANNER_WORK_DIR)),
     coverage: { source: 'sonar', phases: ['start', 'after-merge'], read: async () => ({ metrics: await client.getOverallCoverage() }) },
   };
 }
@@ -119,6 +124,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     onError: (message) => logger.log('STATE', '-', message),
   });
   const run = withChildRegistry(options.run ?? createCommandRunner(), registry);
+  // The steps of an item get the interruptible runner; start-up work (preflight, coverage readings) keeps the plain one.
+  const stepRun = interruptOnStop(run, options.signal);
   const quota = createQuotaGuard({
     config,
     logger,
@@ -127,8 +134,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const journal = createEffectsJournal({ path: join(runsDir, 'effects.jsonl'), logger });
   const ledger = createItemLedger({ dir: join(runsDir, 'items'), logger });
   const quarantine = createQuarantineMemory({ dir: join(runsDir, 'memory') });
-  const github = createGitHubClient({ run, journal, logger, config, gulaamRoot });
-  const { sonar, scan, coverage: coverageSource } = sonarWiring(options, run);
+  const github = createGitHubClient({ run: stepRun, journal, logger, config, gulaamRoot });
+  const { sonar, scan, coverage: coverageSource } = sonarWiring(options, run, stepRun);
   const coverage = createCoverageRecorder({
     ...coverageSource,
     journal: createCoverageJournal({ path: join(runsDir, COVERAGE_FILE) }),
@@ -139,6 +146,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       accountant,
       pacer: createCallPacer({ minIntervalMs: config.minCallIntervalMs }),
       registry,
+      ...(options.signal === undefined ? {} : { signal: options.signal }),
       log: (message) => logger.log('TESTFORGE', '-', message),
     }),
     quota,
@@ -158,9 +166,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     quarantine,
     github,
     sonar,
-    run,
+    run: stepRun,
     tirion,
-    mutation: createMutationInvoker(run, config),
+    mutation: createMutationInvoker(stepRun, config),
     scan,
     coverage,
     prBodyModel,

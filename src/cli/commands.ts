@@ -17,8 +17,10 @@ import type { CliArgs, Command } from './args.js';
 import {
   DEMO_CYCLE_MINUTES,
   DEMO_HOURS,
+  DEMO_UNLIMITED_QUOTA_NOTE,
   demoEnv,
   demoPaths,
+  demoUsesUnlimitedQuota,
   prepareDemoTarget,
 } from './demo.js';
 import type { ChildShutdown } from './childShutdown.js';
@@ -132,6 +134,7 @@ async function shiftCommand(ctx: CommandContext, kind: ShiftKind): Promise<numbe
     gulaamRoot: ctx.gulaamRoot,
     runsDir,
     run: ctx.run,
+    signal: ctx.signal,
     ...(ctx.fetchFn === undefined ? {} : { fetchFn: ctx.fetchFn }),
   });
   ctx.sink.attach(runtime.logger);
@@ -158,6 +161,9 @@ interface PreparedShift {
 
 async function runPreparedShift({ ctx, kind, config, runtime, env, runsDir, demo }: PreparedShift): Promise<number> {
   if (kind === 'demo') {
+    if (demoUsesUnlimitedQuota(ctx.env)) {
+      runtime.logger.log('QUOTA', '-', DEMO_UNLIMITED_QUOTA_NOTE);
+    }
     await prepareDemoTarget({ run: ctx.run, paths: demo, note: (message) => runtime.logger.log('STATE', '-', message) });
   }
   const preflight = await runPreflight(preflightDeps(ctx, config, runtime, env));

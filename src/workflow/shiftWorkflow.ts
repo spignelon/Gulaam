@@ -16,6 +16,7 @@ import {
   type WorkflowCheckpointer,
 } from '@future-agi/omega-core';
 import { createOmega } from '@future-agi/omega-sdk';
+import { isInterruptedMessage } from '../integrations/errors.js';
 import { emptyContext, parseItemContext, toJson } from './context.js';
 import { createGatekeeperTools } from './gatekeeperRole.js';
 import { createMutationJudgeTools } from './mutationJudgeRole.js';
@@ -156,6 +157,10 @@ export function createShiftWorkflow(deps: WorkflowDeps): ShiftWorkflow {
   async function conclude(app: OmegaApp, item: ShiftItemInput, run: AgentWorkflowRunOutput): Promise<ItemRunResult> {
     if (run.status !== 'succeeded') {
       const error = describeFailure(run);
+      if (isInterruptedMessage(error)) {
+        deps.logger.log('STATE', item.id, `interrupted at ${error}; nothing was recorded, the next start resumes at the same step`);
+        return { status: 'interrupted', itemId: item.id, reason: error };
+      }
       deps.logger.log('STATE', item.id, `workflow stopped at ${error}; the next cycle resumes from the Omega checkpoint`);
       return { status: 'failed', itemId: item.id, error };
     }

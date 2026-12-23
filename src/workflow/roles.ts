@@ -39,7 +39,8 @@ const INSTRUCTIONS: Record<RoleName, string> = {
   GATEKEEPER:
     'Gatekeeper opens the draft PR, runs the SonarQube analysis and merges only when the gate is OK with zero new ' +
     'issues. Its one model step writes a short pull request description from the measured facts you are given. ' +
-    'Use only those facts. Never invent numbers, test names or results.',
+    'Use only those facts. Never invent numbers, test names or results. The PR does not exist yet, so state no ' +
+    'SonarQube verdict and never say an issue was fixed.',
 };
 
 const NAMES: Record<RoleName, string> = {

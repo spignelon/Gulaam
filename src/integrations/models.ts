@@ -10,7 +10,7 @@ import {
 // The only call-budget primitive Omega 1.9.0 exports (not in the omega-core root, /framework or omega-sdk); it wraps the provider in production on purpose.
 import { withCallBudget } from '@future-agi/omega-core/testing';
 import { plannedItems, type GulaamConfig } from '../config.js';
-import { extractPrFacts, GENERIC_PR_BODY, renderPrBodyTemplate, type PrFacts } from './prBody.js';
+import { extractPrFacts, findUnsupportedClaim, GENERIC_PR_BODY, renderPrBodyTemplate, type PrFacts } from './prBody.js';
 
 /** The id the PR-body agent names in `model`. */
 export const PR_BODY_PROVIDER_ID = 'gulaam-pr-body';
@@ -26,6 +26,7 @@ export type PrBodyFallbackReason =
   | 'budget-exceeded'
   | 'rate-limited'
   | 'refusal'
+  | 'unsupported-claim'
   | 'provider-error';
 
 export type PrBodyModelConfig = Pick<
@@ -112,6 +113,10 @@ function templateResponse(facts: PrFacts | undefined): ModelResponse {
   return { content: facts === undefined ? GENERIC_PR_BODY : renderPrBodyTemplate(facts) };
 }
 
+function textOf(response: ModelResponse): string {
+  return typeof response.content === 'string' ? response.content : JSON.stringify(response.content);
+}
+
 function hasText(response: ModelResponse): boolean {
   return typeof response.content === 'string' ? response.content.trim() !== '' : response.content.length > 0;
 }
@@ -165,7 +170,8 @@ export function createPrBodyModel(options: PrBodyModelOptions): ModelProvider {
       if (response.decline !== undefined || !hasText(response)) {
         return fallback(facts, 'refusal', 'the model declined or returned no text');
       }
-      return response;
+      const claim = findUnsupportedClaim(textOf(response));
+      return claim === undefined ? response : fallback(facts, 'unsupported-claim', claim);
     } catch (error) {
       return fallback(facts, classifyModelFailure(error), describe(error));
     }

@@ -3,7 +3,7 @@ import { tmpdir } from 'os';
 import { dirname, basename, join } from 'path';
 import { scriptedModel } from '@future-agi/omega-core/testing';
 import type { CommandRunner } from '../../src/integrations/commandRunner.js';
-import { MergeRefusedError, SonarScanError } from '../../src/integrations/errors.js';
+import { MergeRefusedError, ShiftInterruptedError, SonarScanError } from '../../src/integrations/errors.js';
 import { hardenBranchName } from '../../src/integrations/gitOps.js';
 import type { PrInfo } from '../../src/integrations/githubClient.js';
 import { createPrBodyModel } from '../../src/integrations/models.js';
@@ -43,6 +43,8 @@ export interface World {
   bodyCalls: number;
   /** Crash points still to fire, in order. Each fires once. */
   crashes: string[];
+  /** Points where a stop request ends the child: each throws ShiftInterruptedError once, in order. */
+  interrupts: string[];
   mutations: MutationCheckResult[];
   gate: GateResult;
   tirionStatus: 'success' | 'failed' | 'deferred';
@@ -137,6 +139,7 @@ export function newWorld(overrides: Partial<World> = {}): World {
     mutationCalls: 0,
     bodyCalls: 0,
     crashes: [],
+    interrupts: [],
     mutations: [mutationResult(true, 90)],
     gate: { status: 'OK', newIssues: 0, conditions: [] },
     tirionStatus: 'success',
@@ -155,6 +158,10 @@ export function newWorld(overrides: Partial<World> = {}): World {
 }
 
 function maybeCrash(world: World, point: string): void {
+  if (world.interrupts[0] === point) {
+    world.interrupts.shift();
+    throw new ShiftInterruptedError(`${point} ended by a stop request`);
+  }
   if (world.crashes[0] === point) {
     world.crashes.shift();
     throw new InjectedCrash(point);
@@ -197,6 +204,7 @@ function fakeTirion(world: World): WorkflowDeps['tirion'] {
   return async (options) => {
     const attempt = Number(basename(options.resultFile, '.json').split('-').at(-1));
     world.tirionCalls.push({ attempt, prompt: options.prompt });
+    maybeCrash(world, attempt === 1 ? 'tirion-start' : 'tirion-retry-start');
     if (world.tirionStatus === 'deferred') {
       return { status: 'deferred', reason: 'connection_lost', attempts: 4 };
     }
