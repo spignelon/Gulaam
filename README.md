@@ -185,3 +185,7 @@ More, including a flaky test that got merged: [docs/NIGHT_RESULTS.md](docs/NIGHT
 ## Name and license
 
 "Gulaam" is the author's local-language word for "beautiful and intelligent". Licensed under the [MIT License](LICENSE).
+
+---
+
+<p align="center">Made by <b>Team Malaai</b>: Pushpender Singh · Aakansh Kasana · Priyadarshi Anand · Ujjawal Saini</p>
