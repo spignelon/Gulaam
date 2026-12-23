@@ -173,3 +173,9 @@ How Tirion built Gulaam: one section per task, with each Tirion round (session, 
 
 - README by Tirion, session `sess_29c35e6f620811c6`: pull-the-plug guide, softer "mutation-tested" wording, more of what went wrong, fork PR #7 merged by hand.
 - [BASELINE.md](BASELINE.md): mutation counts before Gulaam, measured after the shift by the supervisor (Claude Code), who also wrote the page.
+
+## README overhaul (2026-12-23)
+
+- README restructured by the supervisor (Claude Code), not by Tirion: problem statement, solution, screenshots from the demo video, hackathon checklist and run steps.
+- Longer sections moved to `docs/ARCHITECTURE.md`, `docs/NIGHT_RESULTS.md` and `docs/PROVENANCE.md`, with links adjusted.
+- No change to `src/`, `tests/` or `runs/`.
