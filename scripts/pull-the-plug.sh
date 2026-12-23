@@ -34,6 +34,8 @@ TIMEOUT="${PULL_THE_PLUG_TIMEOUT:-1200}"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+# shellcheck source=scripts/plug-repeats.sh
+source "$ROOT/scripts/plug-repeats.sh"
 DEMO_DIR="runs/demo"
 LOG="$DEMO_DIR/night-shift.log"
 MANIFEST="$DEMO_DIR/shift-manifest.json"
@@ -75,6 +77,8 @@ is_gulaam_node() {
 
 # --- phase 1: first run, up to the marker -----------------------------------------------------------------------
 BASELINE="$(count_matches "$MARKER")"
+START_LINES=0
+[[ -f "$LOG" ]] && START_LINES="$(wc -l <"$LOG" | tr -d ' ')"
 info "first run: npm run demo (output: $WORK/run1.out); waiting for /$MARKER/ (baseline $BASELINE)"
 npm run demo >"$WORK/run1.out" 2>&1 &
 NPM1=$!
@@ -126,7 +130,8 @@ RUN2_STATUS=0
 wait "$NPM2" || RUN2_STATUS=$?
 info "restarted run finished with exit status $RUN2_STATUS"
 
-head -n "$PRE_LINES" "$LOG" >"$WORK/pre.log"
+# Only what this script's first run logged counts as finished before the kill (earlier shifts in a reused runs/demo/ do not).
+head -n "$PRE_LINES" "$LOG" | tail -n +"$((START_LINES + 1))" >"$WORK/pre.log"
 tail -n +"$((PRE_LINES + 1))" "$LOG" >"$WORK/post.log"
 
 # --- (a) restart and resume lines ------------------------------------------------------------------------------
@@ -148,10 +153,11 @@ fi
 grep '\[RECOVERY\]' "$WORK/post.log" | sed 's/^/INFO  /' || true
 
 # --- (b) nothing that finished before the kill ran again -------------------------------------------------------
-FINISHED='tirion round [0-9]+ (success|failed)|\[TESTS_WRITTEN\] item=[^ ]+ committed|\[BRANCH_READY\]'
-grep -E -- "$FINISHED" "$WORK/pre.log" | sed -E 's/^[^ ]+ //' >"$WORK/pre-finished.txt" || true
-sed -E 's/^[^ ]+ //' "$WORK/post.log" >"$WORK/post-normalised.txt"
-REPEATED="$(grep -Fxf "$WORK/pre-finished.txt" "$WORK/post-normalised.txt" || true)"
+# A step is its item id plus its kind (tirion round N, commit of round N, branch created); session ids, shas and request
+# counts differ on a repeat, so whole lines would never match. See scripts/plug-repeats.sh for the exact lines and the
+# lines a resumed run writes legitimately (effect_already_applied, checked out existing branch, a stored Tirion result).
+plug_step_ids "$WORK/pre.log" >"$WORK/pre-finished.txt"
+REPEATED="$(plug_repeated_steps "$WORK/pre.log" "$WORK/post.log")"
 FINISHED_COUNT="$(wc -l <"$WORK/pre-finished.txt" | tr -d ' ')"
 if [[ "$FINISHED_COUNT" -eq 0 ]]; then
   fail "(b) no finished step was logged before the kill, so there is nothing to compare"

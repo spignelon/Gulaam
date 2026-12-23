@@ -34,6 +34,11 @@ export interface GitOps {
   checkoutBranch(branch: string, base?: string): Promise<boolean>;
   /** Stages everything and commits. Returns the new sha, or undefined when there was nothing to commit. */
   commitAll(message: string): Promise<string | undefined>;
+  /**
+   * Every path the work tree differs in from HEAD: modified, added, deleted and untracked (non-ignored). A rename is
+   * reported as both its old and its new path, so renaming a file out of a protected place cannot hide.
+   */
+  pendingPaths(): Promise<string[]>;
   headSha(): Promise<string>;
   /** The sha of the local branch (`refs/heads/<branch>`). Throws when it does not exist. */
   branchSha(branch: string): Promise<string>;
@@ -161,6 +166,16 @@ export function createGitOps(run: CommandRunner, cwd: string, guard: RecoveryGua
     return headSha();
   }
 
+  function splitNul(output: string): string[] {
+    return output.split('\0').filter((path) => path !== '');
+  }
+
+  async function pendingPaths(): Promise<string[]> {
+    const tracked = await git(['diff', '--name-only', '--no-renames', '-z', 'HEAD']);
+    const untracked = await git(['ls-files', '--others', '--exclude-standard', '-z']);
+    return [...new Set([...splitNul(tracked), ...splitNul(untracked)])];
+  }
+
   async function remoteBranchExists(branch: string): Promise<boolean> {
     return (await git(['ls-remote', '--heads', 'origin', branch])).trim() !== '';
   }
@@ -202,6 +217,7 @@ export function createGitOps(run: CommandRunner, cwd: string, guard: RecoveryGua
     branchExists,
     checkoutBranch,
     commitAll,
+    pendingPaths,
     headSha,
     branchSha,
     remoteBranchExists,

@@ -228,6 +228,44 @@ describe('shift workflow paths', () => {
     expect(snapshot.mutationCalls).toBe(0);
   });
 
+  it('commits a round that only touched test files', async () => {
+    const world = newWorld({ pending: ['tests/events.test.ts', 'test/helpers/x.ts', 'src/sdk/events.spec.ts'] });
+    const { snapshot } = await finish(world);
+    expect(snapshot.context).toMatchObject({ outcome: 'MERGED' });
+    expect(snapshot.commits).toEqual(['tests-r1']);
+  });
+
+  it.each([
+    ['a source edit', ['tests/events.test.ts', 'src/sdk/events.ts']],
+    ['a new non-test file', ['src/sdk/extra.ts']],
+    ['a deleted source file', ['src/sdk/events.ts']],
+    ['a renamed source file (old and new path)', ['src/sdk/events.ts', 'tests/events.test.ts', 'docs/events.md']],
+  ])('%s: nothing is committed, pushed or merged; the item is quarantined and reverted', async (_name, pending) => {
+    const world = newWorld({ pending });
+    const { snapshot } = await finish(world);
+    expect(snapshot.context).toMatchObject({ outcome: 'QUARANTINED' });
+    expect(snapshot.commits).toEqual([]);
+    expect(snapshot.pushes).toEqual([]);
+    expect(snapshot.prs).toBe(0);
+    expect(snapshot.merges).toEqual([]);
+    expect(snapshot.mutationCalls).toBe(0);
+    expect(snapshot.branchDeletes).toEqual(['gulaam/harden-src-sdk-events']);
+    const reason = (snapshot.context as { reason: string }).reason;
+    expect(reason).toContain('tirion-failed: changed non-test files:');
+    expect(reason).toContain(pending.find((path) => !path.includes('test'))!);
+    expect(reason).not.toContain('tests/events.test.ts');
+    expect(logsContaining(world, 'rejected, nothing committed')).toHaveLength(1);
+  });
+
+  it('names at most five non-test files and counts the rest', async () => {
+    const pending = Array.from({ length: 8 }, (_, index) => `src/f${index}.ts`);
+    const { snapshot } = await finish(newWorld({ pending }));
+    const reason = (snapshot.context as { reason: string }).reason;
+    expect(reason).toContain('src/f4.ts');
+    expect(reason).not.toContain('src/f5.ts');
+    expect(reason).toContain('(+3 more)');
+  });
+
   it('a deferred Tirion (connection lost) is not quarantined and starts afresh in a later cycle', async () => {
     const world = newWorld({ tirionStatus: 'deferred' });
     const first = await startProcess(world).runItem(ITEM);
