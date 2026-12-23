@@ -11,7 +11,7 @@ Built by **Team Malaai** for the [Night Shift hackathon](https://www.wemakedevs.
 
 ![Gulaam: the night shift for your test suite](docs/images/title.jpg)
 
-**Contents:** [Problem](#the-problem) · [Solution](#the-solution) · [Results](#one-real-night) · [Screenshots](#see-it-work) · [Checklist](#hackathon-checklist) · [Run it](#run-it) · [Limits](#limits) · [Tools](#tools-used)
+**Contents:** [Problem](#the-problem) · [Solution](#the-solution) · [Results](#one-real-night) · [Screenshots](#see-it-work) · [Morning Report](#the-morning-report) · [Checklist](#hackathon-checklist) · [Run it](#run-it) · [Limits](#limits) · [Tools](#tools-used)
 
 ## The problem
 
@@ -103,9 +103,16 @@ The generated Morning Report says 11 merged out of 13 files, because it also cou
 </tr>
 <tr>
 <td width="50%"><b>Our PRs pass SonarQube too</b><br><img src="docs/images/sonar-on-our-prs.jpg" alt="A pull request with a passing quality gate"></td>
-<td width="50%"><b>The Morning Report</b><br><img src="docs/images/morning-report.jpg" alt="The Morning Report with shift totals and the correction"></td>
 </tr>
 </table>
+
+## The Morning Report
+
+When the shift ends, Gulaam leaves one page to read over coffee: what merged, what was refused or set aside and why, the coverage change, restarts and AI usage. It includes what went wrong, not only the wins.
+
+![The Morning Report with shift totals and the correction](docs/images/morning-report.jpg)
+
+Read the real one from our night: [Markdown](runs/night-shift-2026-12-22/morning-report.md) or [HTML](runs/night-shift-2026-12-22/morning-report.html). It says 11 files merged; the correct figure for the shift is **10**, as it also counted one merged before the shift began.
 
 ## Hackathon checklist
 
