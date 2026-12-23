@@ -2,7 +2,7 @@
 
 How Tirion built Gulaam: one section per task, with each Tirion round (session, requests), the review feedback it got, and every SonarQube Cloud finding it fixed on the same PR.
 
-**Models.** T01 and the first rounds of T02 ran Tirion on `nvidia/nemotron-3.5-super-vl:free` (OpenRouter free tier, 50 requests a day). When that daily quota ran out, development moved to `claude-sonnet-5-5` on a personal Claude plan (2026-12-22 ~11:00 IST). The overnight shift runs on a model key the team owns.
+**Models.** T01 and the first rounds of T02 ran Tirion on `nvidia/nemotron-3.5-super-vl:free` (OpenRouter free tier, 50 requests a day). When that daily quota ran out, development moved to `claude-sonnet-5-5` on a personal Claude plan (2026-12-22 ~11:00 IST). The overnight shift also ran on `claude-sonnet-5-5` through the personal Claude plan (corrected 2026-12-23: this line used to say "a model key the team owns", which was wrong).
 
 ## T00 — Tools and target
 
@@ -151,7 +151,12 @@ How Tirion built Gulaam: one section per task, with each Tirion round (session, 
 
 - #22: `scripts/pull-the-plug.sh` passed (kill -9 during mutation; resumed from the Omega checkpoint; no finished step repeated; every effect key once; no orphans), and the first real `start:once` merged fork PR #1 through the Sonar gate.
 - #23: the real overnight shift, 2026-12-22 20:04:19 → 2026-12-23 02:34:19 +05:30 (6 h 30 m, 13 cycles, 0 restarts), copied unedited:
-  - 11 fork PRs merged after a gate OK with 0 new issues;
+  - 10 fork PRs (#2–#6, #8–#12) merged after a gate OK with 0 new issues (corrected 2026-12-23: this line used to say 11, which counted fork #1, merged at 19:55 before the shift started);
   - 1 refused (fork #7, `src/sdk/events.ts`: the scanner exited with code 1; its error text was not captured);
   - 1 quarantined (`src/sdk/assets.ts`: Tirion `exit_1:incomplete`);
   - fork coverage 94.8% → 97.5% on SonarQube Cloud.
+
+## Corrections after a mock-judge review (2026-12-23)
+
+- README corrected by Tirion, session `sess_0333264a4e1ecf04`: the shift's own totals (10 merged, not 11), what went wrong that night, the model the shift used, and the false claim that TestForge fixes Sonar issues.
+- The generated Morning Report and all logs under `runs/` are left unedited. Known bug, not fixed yet: the report counts items carried over from an earlier run in the same `runs/` folder.
