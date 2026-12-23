@@ -160,3 +160,16 @@ How Tirion built Gulaam: one section per task, with each Tirion round (session, 
 
 - README corrected by Tirion, session `sess_0333264a4e1ecf04`: the shift's own totals (10 merged, not 11), what went wrong that night, the model the shift used, and the false claim that TestForge fixes Sonar issues.
 - The generated Morning Report and all logs under `runs/` are left unedited. Known bug, not fixed yet: the report counts items carried over from an earlier run in the same `runs/` folder.
+
+## Safe stop and verified-head merge ([#26](https://github.com/spignelon/Gulaam/pull/26), 2026-12-23)
+
+- **Found by** a second mock-judge review.
+- **Tirion session `sess_197ddaa1bd8b2447`, r1 (59 tool calls).**
+- **Changes:** a graceful stop is an interruption, never a result; the merge is pinned to the verified commit (`--match-head-commit`) and an old remote branch is no longer trusted; model-written PR descriptions that claim a Sonar result or a fixed issue are replaced by the template; the demo starts without an OpenRouter key.
+- 897/897 tests. Sonar: gate OK, 0 new issues, 98.9 % new coverage. Real runs of the branch in demo mode: `pull-the-plug.sh` and a Ctrl-C during a Tirion round, both followed by a clean resume.
+- Found afterwards: assertion (b) of `pull-the-plug.sh` compared whole log lines, so it could not detect a repeated step. The logs of the runs show no repeat; the check itself is fixed separately.
+
+## Judge guide and baseline (2026-12-23)
+
+- README by Tirion, session `sess_29c35e6f620811c6`: pull-the-plug guide, softer "mutation-tested" wording, more of what went wrong, fork PR #7 merged by hand.
+- [BASELINE.md](BASELINE.md): mutation counts before Gulaam, measured after the shift by the supervisor (Claude Code), who also wrote the page.
