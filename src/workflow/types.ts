@@ -112,6 +112,7 @@ export type WorkflowConfig = Pick<
   | 'targetRepoPath'
   | 'targetBaseBranch'
   | 'targetExcludeGlobs'
+  | 'sonarTargetTestInclusions'
   | 'tirionProviderProfile'
   | 'tirionBaseModel'
   | 'tirionTimeoutSeconds'
@@ -121,7 +122,7 @@ export type WorkflowConfig = Pick<
 export type WorkflowGitHub = Pick<
   GitHubClient,
   'recoverCleanTree' | 'prepareBranch' | 'commit' | 'push' | 'createDraftPr' | 'comment' | 'markReadyAndMerge' | 'labelNeedsHuman'
-> & { git: Pick<GitOps, 'checkoutBranch' | 'changedFiles' | 'currentBranch' | 'branchExists'> };
+> & { git: Pick<GitOps, 'checkoutBranch' | 'changedFiles' | 'currentBranch' | 'branchExists' | 'pendingPaths'> };
 
 export interface WorkflowDeps {
   config: WorkflowConfig;

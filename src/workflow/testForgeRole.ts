@@ -1,6 +1,7 @@
 import { join } from 'path';
 import type { ToolDefinition } from '@future-agi/omega-core';
 import { TirionResultError } from '../integrations/errors.js';
+import { isExcluded } from '../integrations/glob.js';
 import { buildInitialPrompt, buildRetryPrompt } from '../integrations/prompts.js';
 import { readTirionResult, type TirionRunOutcome } from '../integrations/tirionWorker.js';
 import { advance, isStopped } from './context.js';
@@ -150,9 +151,40 @@ async function writeTests(deps: ForgeDeps, ctx: ItemContext, attempt: number): P
   return applyStep(ctx, step);
 }
 
+const MAX_NAMED_FILES = 5;
+
+/** Paths in the work tree that differ from HEAD and are not test files (the configured Sonar test patterns). */
+async function nonTestPaths(deps: ForgeDeps): Promise<string[]> {
+  const patterns = deps.config.sonarTargetTestInclusions;
+  const pending = await deps.github.git.pendingPaths();
+  return pending.filter((path) => !isExcluded(path, patterns));
+}
+
+function describeFiles(files: readonly string[]): string {
+  const named = files.slice(0, MAX_NAMED_FILES).join(', ');
+  return files.length > MAX_NAMED_FILES ? `${named} (+${files.length - MAX_NAMED_FILES} more)` : named;
+}
+
+/**
+ * The round changed something besides tests: nothing is committed. The round counts as failed and the item is
+ * quarantined, which reverts the tree and the item's branch like any failed round.
+ */
+function rejectRound(deps: ForgeDeps, ctx: ItemContext, attempt: number, files: readonly string[]): ItemContext {
+  const reason = `changed non-test files: ${describeFiles(files)}`;
+  deps.logger.log('TESTFORGE', ctx.itemId, `tirion round ${attempt} rejected, nothing committed: ${reason}`);
+  const round = ctx.rounds.find((existing) => existing.attempt === attempt);
+  const next = round === undefined ? ctx : withRound(ctx, { ...round, status: 'failed', reason });
+  return { ...next, quarantineReason: `tirion-failed: ${reason}` };
+}
+
 async function commitRound(deps: ForgeDeps, ctx: ItemContext, attempt: number): Promise<ItemContext> {
   if (skipsRound(ctx, attempt)) {
     return ctx;
+  }
+  // After a crash the round's commit may already exist: the tree is then clean, nothing is pending, and the journalled commit below stays idempotent.
+  const offending = await nonTestPaths(deps);
+  if (offending.length > 0) {
+    return rejectRound(deps, ctx, attempt, offending);
   }
   const note = attempt === 1 ? '' : ' (mutation retry)';
   const sha = await deps.github.commit(ctx.itemId, `test: harden ${ctx.file}${note}`, `tests-r${attempt}`);

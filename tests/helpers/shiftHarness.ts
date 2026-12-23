@@ -58,6 +58,8 @@ export interface World {
   branches: string[];
   /** Files `changedFiles` reports while a given branch is checked out. */
   branchFiles: Record<string, string[]>;
+  /** Paths the target's work tree differs in at commit time (what `pendingPaths` reports). */
+  pending: string[];
   /** What the gate evaluation was asked about, per call. */
   gateChanged: string[][];
   /** The checked-out branch at each gate evaluation. */
@@ -150,6 +152,7 @@ export function newWorld(overrides: Partial<World> = {}): World {
     currentBranch: 'main',
     branches: ['main'],
     branchFiles: {},
+    pending: ['tests/events.test.ts'],
     gateChanged: [],
     gateBranches: [],
     coverageReadings: [],
@@ -230,6 +233,7 @@ function fakeGitHub(world: World, journal: ReturnType<typeof createEffectsJourna
       currentBranch: async () => world.currentBranch,
       branchExists: async (branch) => world.branches.includes(branch),
       changedFiles: async () => world.branchFiles[world.currentBranch] ?? [FILE, 'tests/events.test.ts'],
+      pendingPaths: async () => world.pending,
     },
     recoverCleanTree: async () => false,
     prepareBranch: async (_itemId, slug) => {
@@ -331,6 +335,7 @@ export function startProcess(world: World): ShiftWorkflow {
       targetRepoPath: join(world.dir, 'target'),
       targetBaseBranch: 'main',
       targetExcludeGlobs: [],
+      sonarTargetTestInclusions: ['**/*.test.ts', '**/*.spec.ts', 'test/**'],
       tirionProviderProfile: '',
       tirionBaseModel: '',
       tirionTimeoutSeconds: 60,

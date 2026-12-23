@@ -126,6 +126,28 @@ describe('runSonarScan', () => {
     expect((error as Error).message).not.toContain(TOKEN);
   });
 
+  it('falls back to the scrubbed tail of stdout when stderr is empty', async () => {
+    const noise = 'x'.repeat(800);
+    const run: CommandRunner = async () => ({
+      code: 2,
+      stdout: `${noise}\nERROR Invalid value for ${TOKEN}\nERROR Project not found`,
+      stderr: '   ',
+    });
+    const message = ((await runSonarScan(run, base, () => '').catch((e: unknown) => e)) as Error).message;
+    expect(message).toContain('code 2');
+    expect(message).toContain('ERROR Project not found');
+    expect(message).toContain('ERROR Invalid value for ***');
+    expect(message).not.toContain(TOKEN);
+    expect(message.length).toBeLessThan(600);
+  });
+
+  it('prefers stderr over stdout when stderr has text', async () => {
+    const run: CommandRunner = async () => ({ code: 2, stdout: 'from stdout', stderr: 'from stderr' });
+    const message = ((await runSonarScan(run, base, () => '').catch((e: unknown) => e)) as Error).message;
+    expect(message).toContain('from stderr');
+    expect(message).not.toContain('from stdout');
+  });
+
   it('fails when the report file cannot be read', async () => {
     const run: CommandRunner = async () => ({ code: 0, stdout: '', stderr: '' });
     await expect(

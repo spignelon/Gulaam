@@ -111,6 +111,12 @@ function scrub(text: string, token: string): string {
   return cleaned.slice(-STDERR_TAIL_CHARS).trim();
 }
 
+/** The scanner writes its errors to stdout: use the scrubbed stderr tail, else the scrubbed stdout tail. */
+function failureDetail(result: { stdout: string; stderr: string }, token: string): string {
+  const fromStderr = scrub(result.stderr, token);
+  return fromStderr === '' ? scrub(result.stdout, token) : fromStderr;
+}
+
 function readReportFile(path: string): string {
   return readFileSync(path, { encoding: 'utf8' });
 }
@@ -127,7 +133,7 @@ export async function runSonarScan(
     timeoutMs: opts.timeoutMs ?? DEFAULT_SCAN_TIMEOUT_MS,
   });
   if (result.code !== 0) {
-    throw new SonarScanError(`scanner exited with code ${result.code}: ${scrub(result.stderr, opts.token)}`);
+    throw new SonarScanError(`scanner exited with code ${result.code}: ${failureDetail(result, opts.token)}`);
   }
   const reportPath = join(opts.workingDir, 'report-task.txt');
   let text: string;

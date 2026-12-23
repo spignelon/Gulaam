@@ -81,6 +81,7 @@ describe('TestForge journal reuse', () => {
           targetRepoPath: '/t',
           targetBaseBranch: 'main',
           targetExcludeGlobs: [],
+          sonarTargetTestInclusions: ['**/*.test.ts'],
           tirionProviderProfile: '',
           tirionBaseModel: '',
           tirionTimeoutSeconds: 5,

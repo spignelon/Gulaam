@@ -108,6 +108,20 @@ describe('branches and commits', () => {
     expect(await ops.changedFiles('main')).toEqual(['b.txt']);
   });
 
+  it('lists modified, added, deleted, renamed (both paths) and untracked paths, but nothing when clean', async () => {
+    expect(await ops.pendingPaths()).toEqual([]);
+    writeFileSync(join(repo, 'src one.ts'), 'export const a = 1;\n');
+    sh(repo, 'add', '-A');
+    sh(repo, 'commit', '-m', 'add source');
+    writeFileSync(join(repo, 'a.txt'), 'changed\n');
+    sh(repo, 'mv', 'src one.ts', 'moved.test.ts');
+    writeFileSync(join(repo, 'new.txt'), 'new\n');
+    expect([...(await ops.pendingPaths())].sort()).toEqual(['a.txt', 'moved.test.ts', 'new.txt', 'src one.ts']);
+    await ops.commitAll('test: all');
+    rmSync(join(repo, 'a.txt'));
+    expect(await ops.pendingPaths()).toEqual(['a.txt']);
+  });
+
   it('fails with GitCommandError on a git error', async () => {
     await expect(ops.checkoutBranch('x', 'no-such-base')).rejects.toBeInstanceOf(GitCommandError);
   });
