@@ -1,6 +1,7 @@
 import { existsSync, renameSync } from 'fs';
 import { dirname, join } from 'path';
 import type { GulaamConfig } from '../config.js';
+import { ShiftInterruptedError } from '../integrations/errors.js';
 import { createManifest, finalizeManifest, readManifestLenient, recordRestart } from '../logging/manifest.js';
 import { formatLocalIso, type ShiftLogger } from '../logging/shiftLogger.js';
 import type { CoverageRecorder } from './coverageRecorder.js';
@@ -342,6 +343,9 @@ function record(ctx: LoopContext, item: ShiftItemInput, result: ItemRunResult): 
     return 'continue';
   }
   ctx.stats.started += 1;
+  if (result.status === 'interrupted') {
+    return 'stop-cycle';
+  }
   if (result.status === 'failed') {
     noteFailure(ctx, item, result.error);
     return 'continue';
@@ -366,13 +370,22 @@ function recordDeferred(ctx: LoopContext, item: ShiftItemInput, context: ItemCon
   return 'stop-cycle';
 }
 
+/** A stop that surfaced as a throw is no failure: it is not counted, and the item resumes at the same step. */
+function resultOfThrown(ctx: LoopContext, item: ShiftItemInput, error: unknown): ItemRunResult {
+  if (error instanceof ShiftInterruptedError) {
+    say(ctx, `interrupted: ${error.message}; nothing was recorded, the next start resumes at the same step`, item.id);
+    return { status: 'interrupted', itemId: item.id, reason: error.message };
+  }
+  return { status: 'failed', itemId: item.id, error: describe(error) };
+}
+
 async function runOne(ctx: LoopContext, item: ShiftItemInput): Promise<ItemFlow> {
   say(ctx, `starting in cycle ${ctx.cycle}`, item.id);
   let result: ItemRunResult;
   try {
     result = await ctx.deps.workflow.runItem(item);
   } catch (error) {
-    result = { status: 'failed', itemId: item.id, error: describe(error) };
+    result = resultOfThrown(ctx, item, error);
   }
   return record(ctx, item, result);
 }

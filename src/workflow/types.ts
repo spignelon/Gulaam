@@ -151,4 +151,6 @@ export interface WorkflowDeps {
 export type ItemRunResult =
   | { status: 'completed'; context: ItemContext }
   | { status: 'skipped'; context: ItemContext }
-  | { status: 'failed'; itemId: string; error: string };
+  | { status: 'failed'; itemId: string; error: string }
+  /** A stop request ended a child mid-step. Nothing was recorded; the next start resumes the item at the same step. */
+  | { status: 'interrupted'; itemId: string; reason: string };

@@ -8,6 +8,7 @@ import {
   DEMO_UPSTREAM,
   demoEnv,
   demoPaths,
+  demoUsesUnlimitedQuota,
   prepareDemoTarget,
   type DemoPaths,
 } from '../src/cli/demo.js';
@@ -95,6 +96,30 @@ describe('demoPaths and demoEnv', () => {
     });
     expect(() => assertNotUpstream({ targetGithubRepo: DEMO_GITHUB_REPO, targetUpstream: DEMO_UPSTREAM })).not.toThrow();
     expect(normaliseRepoRef(DEMO_REMOTE_URL)).toBe(DEMO_GITHUB_REPO);
+  });
+});
+
+describe('the demo quota default', () => {
+  const paths = demoPaths('/g');
+
+  it('uses QUOTA_SOURCE=unlimited when neither QUOTA_SOURCE nor OPENROUTER_API_KEY is set (an empty value counts as unset)', () => {
+    for (const env of [{}, { QUOTA_SOURCE: '', OPENROUTER_API_KEY: '  ' }]) {
+      expect(demoUsesUnlimitedQuota(env)).toBe(true);
+      expect(demoEnv(env, paths).QUOTA_SOURCE).toBe('unlimited');
+    }
+  });
+
+  it('lets an explicit QUOTA_SOURCE win, whatever it is', () => {
+    for (const source of ['static', 'openrouter-key', 'unlimited']) {
+      expect(demoUsesUnlimitedQuota({ QUOTA_SOURCE: source })).toBe(false);
+      expect(demoEnv({ QUOTA_SOURCE: source }, paths).QUOTA_SOURCE).toBe(source);
+    }
+  });
+
+  it('keeps the live quota when there is an OpenRouter key', () => {
+    const env = demoEnv({ OPENROUTER_API_KEY: 'test-token-placeholder' }, paths);
+    expect(env.QUOTA_SOURCE).toBeUndefined();
+    expect(demoUsesUnlimitedQuota({ OPENROUTER_API_KEY: 'test-token-placeholder' })).toBe(false);
   });
 });
 

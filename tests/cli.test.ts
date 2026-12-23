@@ -274,6 +274,37 @@ describe('once, start and demo commands', () => {
     expect(w.calls).not.toContain('gh auth status');
   });
 
+  it('demo without QUOTA_SOURCE and without an OpenRouter key runs unlimited and says so', async () => {
+    const w = world({
+      env: { QUOTA_SOURCE: undefined, OPENROUTER_API_KEY: undefined, DAILY_REQUEST_CAP: undefined },
+      replies: { 'git remote get-url origin': { stdout: 'https://github.com/gulaam-demo/demo-target.git\n' } },
+    });
+    const code = await runCli(['demo'], w.deps);
+
+    expect(code).toBe(0);
+    expect(readManifest(w.root, 'demo').config).toMatchObject({ quotaSource: 'unlimited' });
+    const log = readLog(w.root, 'demo');
+    expect(log).toContain('QUOTA_SOURCE=unlimited (no quota pre-check');
+    expect(log).toContain('PASS budget: QUOTA_SOURCE=unlimited');
+  });
+
+  it('demo: an explicit QUOTA_SOURCE beats the unlimited default, with no note', async () => {
+    const w = world({
+      env: { QUOTA_SOURCE: 'static', DAILY_REQUEST_CAP: '1000', OPENROUTER_API_KEY: undefined },
+      replies: { 'git remote get-url origin': { stdout: 'https://github.com/gulaam-demo/demo-target.git\n' } },
+    });
+    await runCli(['demo'], w.deps);
+
+    expect(readManifest(w.root, 'demo').config).toMatchObject({ quotaSource: 'static' });
+    expect(readLog(w.root, 'demo')).not.toContain('so QUOTA_SOURCE=unlimited');
+  });
+
+  it('the preflight command never applies the unlimited default of the demo', async () => {
+    const w = world({ env: { QUOTA_SOURCE: undefined, OPENROUTER_API_KEY: undefined } });
+    await runCli(['preflight'], w.deps);
+    expect(readLog(w.root)).not.toContain('so QUOTA_SOURCE=unlimited');
+  });
+
   it('demo: a flag beats the demo default', async () => {
     const w = world({ replies: { 'git remote get-url origin': { stdout: 'https://github.com/gulaam-demo/demo-target.git\n' } } });
     await runCli(['demo', '--hours', '2'], w.deps);

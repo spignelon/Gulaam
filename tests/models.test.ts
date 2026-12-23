@@ -15,6 +15,7 @@ import {
   buildPrBodyPrompt,
   ensurePrFooter,
   extractPrFacts,
+  findUnsupportedClaim,
   parsePrFacts,
   renderPrBodyTemplate,
   renderPrTitle,
@@ -217,5 +218,72 @@ describe('model helpers', () => {
   it('wraps the budget before the retrying provider', () => {
     const guarded = buildGuardedProvider(scriptedModel({ id: 'p', turns: ['x'] }), 1, 1);
     expect(guarded.id).toBe('p');
+  });
+});
+
+const REAL_FALSE_CLAIMS = [
+  'SonarQube gate approved with zero new issues.',
+  'No new SonarQube issues were introduced.',
+  'Result: No new issues introduced; gate passes with zero new issues.',
+  'One targeted issue was resolved in a single mutation round.',
+];
+
+describe('PR body claims the PR cannot know yet', () => {
+  it('tells the model there is no Sonar verdict and no fixed issue', () => {
+    expect(PROMPT).toContain('does not exist yet, so there is no SonarQube verdict');
+    expect(PROMPT).toContain('No source issue has been fixed');
+    expect(PROMPT).toContain('Never say an issue was resolved, fixed or addressed');
+  });
+
+  it.each(REAL_FALSE_CLAIMS)('rejects: %s', (sentence) => {
+    expect(findUnsupportedClaim(sentence)).toBeDefined();
+    expect(findUnsupportedClaim(`Adds tests for the events module.\n\n${sentence}\n\n- Kill-rate: 82.5%`)).toBeDefined();
+  });
+
+  it.each([
+    'The merge happens only when the gate is OK.',
+    'This PR stays a draft until the SonarQube quality gate passes.',
+    'Fixes two SonarQube issues in the file.',
+    'This addresses the open issues listed.',
+    'There are no new findings.',
+    'The check failed on the quality gate',
+    'SQ GATE: PASSED',
+  ])('also rejects conditional or reworded claims (a false reject only costs the template): %s', (sentence) => {
+    expect(findUnsupportedClaim(sentence)).toBeDefined();
+  });
+
+  it('keeps a body that only states the measured facts', () => {
+    const text = [
+      '## Harden `src/a.ts`',
+      '',
+      'Adds tests with headless Tirion; Stryker kill-rate 82.5% (killed 33, survived 7).',
+      'The file had 2 open SonarQube issues when the tests were briefed.',
+      'Mutation rounds: 1. Tirion requests: 14.',
+    ].join('\n');
+    expect(findUnsupportedClaim(text)).toBeUndefined();
+    expect(findUnsupportedClaim('')).toBeUndefined();
+  });
+
+  it('is linear on a long text with no sentence breaks', () => {
+    const started = Date.now();
+    expect(findUnsupportedClaim('new '.repeat(50_000))).toBeUndefined();
+    expect(findUnsupportedClaim('a'.repeat(200_000))).toBeUndefined();
+    expect(Date.now() - started).toBeLessThan(5000);
+  });
+
+  it.each(REAL_FALSE_CLAIMS)('falls back to the template and logs why when the model says: %s', async (sentence) => {
+    const physical = scriptedModel({ id: 'p', turns: [`Adds tests.\n${sentence}`] });
+    const seen: Array<{ reason: PrBodyFallbackReason; detail: string }> = [];
+    const model = createPrBodyModel({ config: config(), physical, onFallback: (reason, detail) => void seen.push({ reason, detail }) });
+    expect(await body(model)).toBe(renderPrBodyTemplate(FACTS));
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.reason).toBe('unsupported-claim');
+    expect(seen[0]?.detail).toContain(sentence.slice(0, 20));
+  });
+
+  it('uses a model body that makes no such claim', async () => {
+    const physical = scriptedModel({ id: 'p', turns: ['Adds tests for events.ts; kill-rate 82.5%.'] });
+    const model = createPrBodyModel({ config: config(), physical });
+    expect(await body(model)).toBe('Adds tests for events.ts; kill-rate 82.5%.');
   });
 });

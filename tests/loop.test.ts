@@ -16,6 +16,7 @@ import {
 } from '../src/workflow/loop.js';
 import type { CoverageRecorder } from '../src/workflow/coverageRecorder.js';
 import { createQuotaGuard, type QuotaConfig, type QuotaReading } from '../src/workflow/quota.js';
+import { ShiftInterruptedError } from '../src/integrations/errors.js';
 import type { ItemOutcome, ItemRunResult, ShiftItemInput } from '../src/workflow/types.js';
 
 const MINUTE = 60_000;
@@ -502,6 +503,27 @@ describe('items', () => {
     expect(result.failed).toBe(2);
     expect(result.reason).toBe('shift-ended');
     expect(x.lines.some((l) => l.includes('failed (1/3): worktree vanished'))).toBe(true);
+  });
+
+  it('does not count an interrupted item as a failure and runs it again later', async () => {
+    const { h: x, summary } = run({
+      hours: 3,
+      results: (item, call) => (call === 1 ? new ShiftInterruptedError('tirion ended with code 143') : completed(item)),
+    });
+    const result = await summary;
+
+    expect(result.failed).toBe(0);
+    expect(x.lines.some((l) => l.includes('failed ('))).toBe(false);
+    expect(x.lines.some((l) => l.includes('interrupted: ') && l.includes('the next start resumes at the same step'))).toBe(true);
+    expect(result.completed).toBeGreaterThan(0);
+  });
+
+  it('does not count an interrupted result as a failure either', async () => {
+    const { summary } = run({
+      hours: 3,
+      results: (item, call) => (call === 1 ? { status: 'interrupted', itemId: item.id, reason: 'stop' } : completed(item)),
+    });
+    expect((await summary).failed).toBe(0);
   });
 
   it('forgets earlier failures once an item succeeds', async () => {

@@ -142,7 +142,7 @@ async function mergePullRequest(deps: GateDeps, ctx: ItemContext): Promise<ItemC
   if (isStopped(ctx) || ctx.gate === undefined || ctx.prNumber === undefined) {
     return ctx;
   }
-  await deps.github.markReadyAndMerge(ctx.itemId, ctx.prNumber, ctx.gate);
+  await deps.github.markReadyAndMerge(ctx.itemId, ctx.prNumber, ctx.gate, ctx.branch);
   advance(deps.ledger, ctx.itemId, 'MERGED');
   return { ...ctx, merged: true };
 }

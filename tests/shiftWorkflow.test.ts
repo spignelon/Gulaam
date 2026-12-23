@@ -1,7 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { mkdtempSync } from 'fs';
+import { existsSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
+import { createQuarantineMemory } from '../src/state/quarantineMemory.js';
 import {
   FILE,
   ITEM,
@@ -45,6 +47,9 @@ async function finish(world: World): Promise<{ snapshot: Snapshot; restarts: num
   const { result, restarts } = await runUntilDone(world);
   if (result.status === 'failed') {
     throw new Error(result.error);
+  }
+  if (result.status === 'interrupted') {
+    throw new Error(`interrupted: ${result.reason}`);
   }
   return {
     restarts,
@@ -440,5 +445,111 @@ describe('Scout resumes unfinished items first', () => {
     const picked = await startProcess(world).selectItems(3);
     expect(picked.map((item) => item.file)).toEqual([OTHER_FILE]);
     expect(logsContaining(world, 'resuming unfinished item')).toHaveLength(0);
+  });
+});
+
+describe('a stop request ends a child mid-step', () => {
+  const tirionKey = (attempt: number): string => `${ITEM.id}:tirion:r${attempt}`;
+
+  function effectKeysOf(world: World): string[] {
+    return existsSync(join(world.runsDir, 'effects.jsonl')) ? readEffectKeys(world) : [];
+  }
+
+  /** Runs the item until a stop interrupts it, and checks nothing was recorded that a later start would trust. */
+  async function stopped(world: World): Promise<void> {
+    const result = await startProcess(world).runItem(ITEM);
+    expect(result.status).toBe('interrupted');
+    expect(logsContaining(world, 'interrupted at')).toHaveLength(1);
+    expect(logsContaining(world, 'REFUSED')).toEqual([]);
+    expect(logsContaining(world, 'QUARANTINED')).toEqual([]);
+    expect(world.labels).toEqual([]);
+    expect(world.comments).toEqual([]);
+    expect(world.mergeCalls).toBe(0);
+    expect(await createQuarantineMemory({ dir: join(world.runsDir, 'memory') }).isQuarantined(FILE)).toBe(false);
+    const stage = existsSync(join(world.runsDir, 'items', `${encodeURIComponent(ITEM.id)}.json`)) ? readLedgerStage(world) : undefined;
+    expect(stage).not.toBe('QUARANTINED');
+    expect(stage).not.toBe('REFUSED');
+  }
+
+  async function resumed(world: World): Promise<Awaited<ReturnType<typeof runUntilDone>>> {
+    const done = await runUntilDone(world);
+    expect(done.restarts).toBe(0);
+    expect(done.result.status).toBe('completed');
+    if (done.result.status === 'completed') {
+      expect(done.result.context).toMatchObject({ outcome: 'MERGED', merged: true });
+    }
+    expect(readLedgerStage(world)).toBe('MERGED');
+    const keys = effectKeysOf(world);
+    expect(new Set(keys).size).toBe(keys.length);
+    return done;
+  }
+
+  it('during a Tirion round: the round is not journalled, the file is not quarantined, and the next start repeats the round', async () => {
+    const world = newWorld({ interrupts: ['tirion-start'] });
+    await stopped(world);
+    expect(effectKeysOf(world)).not.toContain(tirionKey(1));
+    expect(world.tirionCalls.map((call) => call.attempt)).toEqual([1]);
+
+    await resumed(world);
+    expect(world.tirionCalls.map((call) => call.attempt)).toEqual([1, 1]);
+    expect(effectKeysOf(world).filter((key) => key === tirionKey(1))).toHaveLength(1);
+    expect(logsContaining(world, 'resuming from Omega checkpoint')).toHaveLength(1);
+  });
+
+  it('during the Tirion retry round: round 1 stays journalled, round 2 is not, nothing is quarantined', async () => {
+    const world = retryWorld();
+    world.interrupts = ['tirion-retry-start'];
+    await stopped(world);
+    expect(effectKeysOf(world)).toContain(tirionKey(1));
+    expect(effectKeysOf(world)).not.toContain(tirionKey(2));
+
+    await resumed(world);
+    expect(world.tirionCalls.map((call) => call.attempt)).toEqual([1, 2, 2]);
+  });
+
+  it('during the first mutation check (Vitest or Stryker): the one Tirion retry is not spent', async () => {
+    const world = newWorld({ interrupts: ['mutation'] });
+    await stopped(world);
+    expect(world.tirionCalls.map((call) => call.attempt)).toEqual([1]);
+    expect(world.mutationCalls).toBe(0);
+
+    const { result } = await resumed(world);
+    expect(world.tirionCalls.map((call) => call.attempt)).toEqual([1]);
+    expect(world.mutationCalls).toBe(1);
+    expect(result.status === 'completed' && result.context.mutationRounds).toBe(1);
+    expect(logsContaining(world, 'effect_already_applied key=src-sdk-events:tirion:r1')).toHaveLength(0);
+  });
+
+  it('during the mutation check after the retry: no quarantine, no revert, and the next start judges the retry', async () => {
+    const world = retryWorld();
+    world.interrupts = ['mutation-retry'];
+    await stopped(world);
+    expect(world.branchDeletes).toEqual([]);
+    expect(world.mutationCalls).toBe(1);
+
+    await resumed(world);
+    expect(world.tirionCalls.map((call) => call.attempt)).toEqual([1, 2]);
+    expect(world.mutationCalls).toBe(2);
+    expect(world.branchDeletes).toEqual([]);
+  });
+
+  it('during the Sonar scan: no REFUSED, no label, no comment, and the next start scans again and merges', async () => {
+    const world = newWorld({ interrupts: ['scan'] });
+    await stopped(world);
+    expect(readLedgerStage(world)).toBe('PR_SYNCED');
+    expect(world.prs).toHaveLength(1);
+    expect(world.scans).toEqual([]);
+
+    await resumed(world);
+    expect(world.prs).toHaveLength(1);
+    expect(world.pushes).toHaveLength(1);
+    expect(world.merges).toEqual([12]);
+    expect(world.events).toEqual(['scan:pr', 'gate', 'merge', 'scan:base']);
+  });
+
+  it('a scan that really fails (no stop requested) is still REFUSED', async () => {
+    const world = newWorld({ scanFails: true });
+    const { result } = await runUntilDone(world);
+    expect(result.status === 'completed' && result.context.outcome).toBe('REFUSED');
   });
 });

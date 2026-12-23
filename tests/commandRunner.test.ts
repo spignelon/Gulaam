@@ -5,10 +5,12 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   createCommandRunner,
   EXIT_SPAWN_FAILED,
+  interruptOnStop,
   EXIT_TIMED_OUT,
   withChildRegistry,
   type CommandRunner,
 } from '../src/integrations/commandRunner.js';
+import { ShiftInterruptedError } from '../src/integrations/errors.js';
 import type { ChildEntry, ChildRegistry } from '../src/state/childRegistry.js';
 
 function fakeChild(pid: number | undefined): ChildProcess & { emitClose: (code: number | null) => void } {
@@ -148,5 +150,36 @@ describe('withChildRegistry', () => {
     await withChildRegistry(inner, registry)('a', [], { registry: other });
     expect(inner.mock.calls[0]?.[2]).toMatchObject({ cwd: '/x', registry });
     expect(inner.mock.calls[1]?.[2]).toMatchObject({ registry: other });
+  });
+});
+
+describe('interruptOnStop', () => {
+  const failing: CommandRunner = async () => ({ code: 143, stdout: 'partial', stderr: 'terminated' });
+  const succeeding: CommandRunner = async () => ({ code: 0, stdout: 'done', stderr: '' });
+
+  it('returns the runner unchanged when there is no signal', () => {
+    expect(interruptOnStop(failing, undefined)).toBe(failing);
+  });
+
+  it('passes every result through until a stop was requested', async () => {
+    const controller = new AbortController();
+    const run = interruptOnStop(failing, controller.signal);
+    expect(await run('vitest', [])).toEqual({ code: 143, stdout: 'partial', stderr: 'terminated' });
+  });
+
+  it('turns an unsuccessful child into ShiftInterruptedError once a stop was requested', async () => {
+    const controller = new AbortController();
+    const run = interruptOnStop(async () => {
+      controller.abort();
+      return { code: 143, stdout: '', stderr: '' };
+    }, controller.signal);
+    await expect(run('/usr/bin/npx', ['stryker'])).rejects.toBeInstanceOf(ShiftInterruptedError);
+    await expect(run('/usr/bin/npx', ['stryker'])).rejects.toThrow('npx ended with code 143');
+  });
+
+  it('keeps the result of a child that finished successfully, even after the stop', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    expect(await interruptOnStop(succeeding, controller.signal)('git', ['status'])).toEqual({ code: 0, stdout: 'done', stderr: '' });
   });
 });

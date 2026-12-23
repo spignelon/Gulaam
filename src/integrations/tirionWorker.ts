@@ -2,7 +2,7 @@ import { spawn, type ChildProcess, type SpawnOptions } from 'child_process';
 import { mkdirSync, readFileSync, rmSync } from 'fs';
 import { dirname } from 'path';
 import { trackChild, type ChildRegistry } from '../state/childRegistry.js';
-import { TirionInvocationError, TirionResultError } from './errors.js';
+import { ShiftInterruptedError, TirionInvocationError, TirionResultError } from './errors.js';
 import { terminateChild, type ProcessKill, type TimerFn } from './processGroup.js';
 import type { RequestAccountant } from './quotaReader.js';
 
@@ -80,8 +80,14 @@ export interface CallPacer {
 
 export interface TirionDeps {
   spawn?: TirionSpawner;
-  sleep?: (ms: number) => Promise<void>;
+  /** Resolves after `ms`, or early when `signal` aborts (the default does; an injected one may ignore it). */
+  sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
   now?: () => number;
+  /**
+   * Aborted by the first SIGINT or SIGTERM. A child that then ends unsuccessfully is an interruption (it throws
+   * ShiftInterruptedError instead of returning a failed outcome), and no further call starts, backoff included.
+   */
+  signal?: AbortSignal;
   /** Delays before each retry after exit 75. Its length is the retry maximum. */
   retryDelaysMs?: readonly number[];
   /** The hard kill fires at timeoutSeconds + this grace. */
@@ -98,7 +104,18 @@ export interface TirionDeps {
   setTimer?: TimerFn;
 }
 
-const defaultSleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+const defaultSleep = (ms: number, signal?: AbortSignal): Promise<void> =>
+  new Promise((resolve) => {
+    const onAbort = (): void => {
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
 const defaultSpawn: TirionSpawner = (command, args, options) => spawn(command, [...args], options);
 
 /** The exact argument array from AGENTS.md section 4.2. Never joined into a shell string. */
@@ -313,8 +330,9 @@ interface Attempt {
 
 interface ResolvedDeps {
   spawn: TirionSpawner;
-  sleep: (ms: number) => Promise<void>;
+  sleep: (ms: number, signal?: AbortSignal) => Promise<void>;
   now: () => number;
+  signal: AbortSignal | undefined;
   retryDelaysMs: readonly number[];
   killGraceMs: number;
   pacer: CallPacer;
@@ -331,6 +349,7 @@ function resolveDeps(deps: TirionDeps): ResolvedDeps {
     spawn: deps.spawn ?? defaultSpawn,
     sleep: deps.sleep ?? defaultSleep,
     now: deps.now ?? Date.now,
+    signal: deps.signal,
     retryDelaysMs: deps.retryDelaysMs ?? DEFAULT_RETRY_DELAYS_MS,
     killGraceMs: deps.killGraceMs ?? DEFAULT_KILL_GRACE_MS,
     pacer: deps.pacer ?? { run: (fn) => fn() },
@@ -407,7 +426,28 @@ function readAttemptResult(file: string, durationMs: number): Pick<Attempt, 'res
   }
 }
 
+/** No Tirion call starts once a stop was requested (first call, pacer wait or provider backoff alike). */
+function refuseToStartAfterStop(deps: ResolvedDeps): void {
+  if (deps.signal?.aborted === true) {
+    throw new ShiftInterruptedError('a stop was requested, so no further tirion call is started');
+  }
+}
+
+function finishedSuccessfully(attempt: Attempt): boolean {
+  return attempt.exit.code === 0 && !attempt.exit.killedByWallClock && attempt.result?.classification === 'success';
+}
+
+/** A child that ended unsuccessfully after a stop was requested was interrupted; what it left behind is no result. */
+function interruptIfStopped(deps: ResolvedDeps, attempt: Attempt): void {
+  if (deps.signal?.aborted !== true || attempt.exit.spawnError !== undefined || finishedSuccessfully(attempt)) {
+    return;
+  }
+  const how = attempt.exit.code === null ? `signal ${attempt.exit.signal ?? 'unknown'}` : `code ${attempt.exit.code}`;
+  throw new ShiftInterruptedError(`tirion ended with ${how}`);
+}
+
 async function runAttempt(opts: TirionOptions, args: readonly string[], deps: ResolvedDeps): Promise<Attempt> {
+  refuseToStartAfterStop(deps);
   mkdirSync(dirname(opts.resultFile), { recursive: true });
   // A stale file from an earlier attempt must never be mistaken for this attempt's result.
   rmSync(opts.resultFile, { force: true });
@@ -484,6 +524,7 @@ export async function runTirion(opts: TirionOptions, deps: TirionDeps = {}): Pro
   for (;;) {
     attempts += 1;
     const attempt = await resolved.pacer.run(() => runAttempt(opts, args, resolved));
+    interruptIfStopped(resolved, attempt);
     if (attempt.exit.code !== EXIT_CONNECTION_LOST || attempt.exit.killedByWallClock) {
       return decide(attempt, attempts);
     }
@@ -493,6 +534,6 @@ export async function runTirion(opts: TirionOptions, deps: TirionDeps = {}): Pro
       return { status: 'deferred', reason: 'connection_lost', attempts };
     }
     resolved.log(`tirion connection lost (exit 75); retrying in ${delay} ms (retry ${attempts})`);
-    await resolved.sleep(delay);
+    await (resolved.signal === undefined ? resolved.sleep(delay) : resolved.sleep(delay, resolved.signal));
   }
 }

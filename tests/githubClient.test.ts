@@ -5,7 +5,7 @@ import { tmpdir } from 'os';
 import { dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { createCommandRunner, type CommandResult, type CommandRunner } from '../src/integrations/commandRunner.js';
-import { ForkGuardError, GitHubCommandError, MergeRefusedError, RecoveryRefusedError } from '../src/integrations/errors.js';
+import { ForkGuardError, GitCommandError, GitHubCommandError, MergeRefusedError, RecoveryRefusedError } from '../src/integrations/errors.js';
 import { createGitHubClient, type GitHubClient, type GitHubClientConfig } from '../src/integrations/githubClient.js';
 import type { ShiftLogger } from '../src/logging/shiftLogger.js';
 import { createEffectsJournal, effectKeys, type EffectsJournal } from '../src/state/effectsJournal.js';
@@ -20,14 +20,18 @@ let repoPath = '';
 let journalPath = '';
 
 interface GhState {
-  prs: Array<{ number: number; url: string; state: string }>;
-  view: { state: string; isDraft: boolean };
+  prs: Array<{ number: number; url: string; state: string; headRefOid?: string }>;
+  view: { state: string; isDraft: boolean; headRefOid?: string };
   fail?: string;
   listOutput?: string;
 }
 
 function sh(cwd: string, ...args: string[]): void {
   execFileSync('git', args, { cwd, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
+}
+
+function gitOut(cwd: string, ...args: string[]): string {
+  return execFileSync('git', args, { cwd, encoding: 'utf8', env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } }).trim();
 }
 
 function ok(stdout = ''): CommandResult {
@@ -49,7 +53,7 @@ function fakeGh(state: GhState, calls: string[][]): (args: string[]) => CommandR
       return ok(`https://github.com/${REPO}/pull/12\n`);
     }
     if (key === 'pr view') {
-      return ok(JSON.stringify(state.view));
+      return ok(JSON.stringify({ ...state.view, headRefOid: state.view.headRefOid ?? gitOut(repoPath, 'rev-parse', 'HEAD') }));
     }
     return ok();
   };
@@ -59,6 +63,8 @@ interface Harness {
   client: GitHubClient;
   journal: EffectsJournal;
   calls: string[][];
+  /** Every git invocation of the client, in order. */
+  gitCalls: string[][];
   state: GhState;
   logs: string[];
 }
@@ -73,12 +79,17 @@ function harness(
   gulaamRoot: string = GULAAM_ROOT,
 ): Harness {
   const calls: string[][] = [];
+  const gitCalls: string[][] = [];
   const logs: string[] = [];
   const ghState: GhState = { prs: [], view: { state: 'OPEN', isDraft: true }, ...state };
   const real = createCommandRunner();
   const gh = fakeGh(ghState, calls);
-  const run: CommandRunner = async (cmd, args, opts) =>
-    cmd === 'gh' ? gh([...args]) : real(cmd, args, opts);
+  const run: CommandRunner = async (cmd, args, opts) => {
+    if (cmd === 'git') {
+      gitCalls.push([...args]);
+    }
+    return cmd === 'gh' ? gh([...args]) : real(cmd, args, opts);
+  };
   const journal = createEffectsJournal({ path: journalPath, logger: logger(logs) });
   const config: GitHubClientConfig = {
     targetGithubRepo: REPO,
@@ -89,7 +100,7 @@ function harness(
     ...overrides,
   };
   const client = createGitHubClient({ run, journal, logger: logger(logs), config, gulaamRoot });
-  return { client, journal, calls, state: ghState, logs };
+  return { client, journal, calls, gitCalls, state: ghState, logs };
 }
 
 beforeEach(() => {
@@ -197,6 +208,54 @@ describe('push idempotency', () => {
   });
 });
 
+describe('push against an existing remote branch', () => {
+  async function pushedBranch(): Promise<{ first: Harness; branch: string }> {
+    const first = harness();
+    const branch = await first.client.prepareBranch('i1', 'x');
+    writeFileSync(join(repoPath, 'old.txt'), 'old run\n');
+    await first.client.commit('i1', 'test: old run', 'tests-r1');
+    await first.client.push('i1', branch);
+    return { first, branch };
+  }
+
+  it('pushes normally when the remote branch is behind the local head, then skips once they are equal', async () => {
+    const { first, branch } = await pushedBranch();
+    writeFileSync(join(repoPath, 'b.txt'), 'two\n');
+    await first.client.commit('i1', 'test: more', 'tests-r2');
+    rmSync(journalPath);
+    const second = harness();
+    expect(await second.client.push('i1', branch)).toBe(true);
+    expect(gitOut(repoPath, 'ls-remote', 'origin', `refs/heads/${branch}`).split('\t')[0]).toBe(gitOut(repoPath, 'rev-parse', 'HEAD'));
+    expect(second.logs.some((l) => l.includes('pushing normally'))).toBe(true);
+    const pushes = second.gitCalls.filter((c) => c[0] === 'push');
+    expect(pushes).toEqual([['push', 'origin', branch]]);
+
+    rmSync(journalPath);
+    const third = harness();
+    expect(await third.client.push('i1', branch)).toBe(false);
+    expect(third.gitCalls.some((c) => c[0] === 'push')).toBe(false);
+  });
+
+  it('stops with a git error, never forcing, when the remote branch has a different history', async () => {
+    const { branch } = await pushedBranch();
+    const remoteSha = gitOut(repoPath, 'ls-remote', 'origin', `refs/heads/${branch}`).split('\t')[0];
+    sh(repoPath, 'checkout', 'main');
+    sh(repoPath, 'branch', '-D', branch);
+    rmSync(journalPath);
+    const second = harness();
+    await second.client.prepareBranch('i1', 'x');
+    writeFileSync(join(repoPath, 'c.txt'), 'diverged\n');
+    await second.client.commit('i1', 'test: other history', 'tests-r1');
+
+    await expect(second.client.push('i1', branch)).rejects.toBeInstanceOf(GitCommandError);
+    expect(second.journal.has(effectKeys.push('i1', branch))).toBe(false);
+    expect(gitOut(repoPath, 'ls-remote', 'origin', `refs/heads/${branch}`).split('\t')[0]).toBe(remoteSha);
+    const pushes = second.gitCalls.filter((c) => c[0] === 'push');
+    expect(pushes).toHaveLength(1);
+    expect(pushes[0]?.some((arg) => arg.startsWith('--force') || arg === '-f')).toBe(false);
+  });
+});
+
 describe('draft PR creation', () => {
   it('creates one draft PR on the fork with --repo and --base, and a repeat does not create another', async () => {
     const { client, calls, state } = harness();
@@ -220,6 +279,47 @@ describe('draft PR creation', () => {
     const pr = await client.createDraftPr('i1', 'gulaam/harden-x', 'T', 'B');
     expect(pr?.number).toBe(5);
     expect(calls.some((c) => c[1] === 'create')).toBe(false);
+  });
+
+  describe('which existing PR belongs to this item', () => {
+    const OLD = { number: 4, url: 'https://github.com/me/gulaam-target/pull/4' };
+
+    async function withBranch(prs: GhState['prs']): Promise<{ h: Harness; branch: string; head: string }> {
+      const h = harness({}, { prs });
+      const branch = await h.client.prepareBranch('i1', 'x');
+      return { h, branch, head: gitOut(repoPath, 'rev-parse', 'HEAD') };
+    }
+
+    it('opens a new PR when the only earlier ones are closed or merged at another commit', async () => {
+      const { h, branch } = await withBranch([
+        { ...OLD, state: 'MERGED', headRefOid: 'a'.repeat(40) },
+        { number: 3, url: 'https://github.com/me/gulaam-target/pull/3', state: 'CLOSED', headRefOid: 'b'.repeat(40) },
+      ]);
+      const pr = await h.client.createDraftPr('i1', branch, 'T', 'B');
+      expect(pr?.number).toBe(12);
+      expect(h.calls.filter((c) => c[1] === 'create')).toHaveLength(1);
+    });
+
+    it('does not take a merged PR whose head is unknown for this item', async () => {
+      const { h, branch } = await withBranch([{ ...OLD, state: 'MERGED' }]);
+      expect((await h.client.createDraftPr('i1', branch, 'T', 'B'))?.number).toBe(12);
+    });
+
+    it('reuses a merged PR whose head is the local head (the crash window after a merge)', async () => {
+      const { h, branch, head } = await withBranch([{ ...OLD, state: 'MERGED', headRefOid: 'placeholder' }]);
+      h.state.prs[0] = { ...OLD, state: 'MERGED', headRefOid: head };
+      const pr = await h.client.createDraftPr('i1', branch, 'T', 'B');
+      expect(pr).toMatchObject({ number: 4, state: 'MERGED' });
+      expect(h.calls.some((c) => c[1] === 'create')).toBe(false);
+    });
+
+    it('prefers an open PR over a merged one and finds the merged one again once the journal knows the PR', async () => {
+      const { h, branch, head } = await withBranch([{ ...OLD, state: 'MERGED', headRefOid: 'placeholder' }]);
+      h.state.prs[0] = { ...OLD, state: 'MERGED', headRefOid: head };
+      await h.client.createDraftPr('i1', branch, 'T', 'B');
+      expect((await h.client.createDraftPr('i1', branch, 'T', 'B'))?.number).toBe(4);
+      expect(h.calls.some((c) => c[1] === 'create')).toBe(false);
+    });
   });
 
   it('fails when the new PR cannot be found afterwards', async () => {
@@ -274,10 +374,47 @@ describe('merge', () => {
     const { client, calls, journal } = harness();
     expect(await client.markReadyAndMerge('i1', 12, GOOD_GATE)).toBe(true);
     expect(calls.map((c) => `${c[0]} ${c[1]}`)).toEqual(['pr view', 'pr ready', 'pr merge']);
-    expect(calls[2]).toEqual(['pr', 'merge', '12', '--repo', REPO, '--merge']);
+    expect(calls[2]).toEqual(['pr', 'merge', '12', '--repo', REPO, '--merge', '--match-head-commit', gitOut(repoPath, 'rev-parse', 'HEAD')]);
     expect(journal.has(effectKeys.merge('i1', 12))).toBe(true);
     expect(await client.markReadyAndMerge('i1', 12, GOOD_GATE)).toBe(false);
     expect(calls).toHaveLength(3);
+  });
+
+  describe('only the verified commit is merged', () => {
+    const head = (): string => gitOut(repoPath, 'rev-parse', 'HEAD');
+
+    it('passes the local head of the item branch as --match-head-commit', async () => {
+      const { client, calls, state } = harness({}, { view: { state: 'OPEN', isDraft: false } });
+      const branch = await client.prepareBranch('i1', 'x');
+      writeFileSync(join(repoPath, 'v.txt'), 'verified\n');
+      await client.commit('i1', 'test: verified', 'tests-r1');
+      sh(repoPath, 'checkout', 'main');
+      const sha = gitOut(repoPath, 'rev-parse', `refs/heads/${branch}`);
+      state.view.headRefOid = sha;
+      calls.length = 0;
+      await client.markReadyAndMerge('i1', 12, GOOD_GATE, branch);
+      expect(calls.at(-1)).toEqual(['pr', 'merge', '12', '--repo', REPO, '--merge', '--match-head-commit', sha]);
+    });
+
+    it.each([['OPEN'], ['MERGED']])('refuses a %s PR whose head is not the local head, touching nothing', async (state) => {
+      const { client, calls, journal } = harness({}, { view: { state, isDraft: true, headRefOid: 'f'.repeat(40) } });
+      await expect(client.markReadyAndMerge('i1', 12, GOOD_GATE)).rejects.toBeInstanceOf(MergeRefusedError);
+      expect(calls.map((c) => c[1])).toEqual(['view']);
+      expect(journal.has(effectKeys.merge('i1', 12))).toBe(false);
+    });
+
+    it('refuses a closed PR', async () => {
+      const { client, calls } = harness({}, { view: { state: 'CLOSED', isDraft: false, headRefOid: head() } });
+      await expect(client.markReadyAndMerge('i1', 12, GOOD_GATE)).rejects.toBeInstanceOf(MergeRefusedError);
+      expect(calls.some((c) => c[1] === 'merge')).toBe(false);
+    });
+
+    it('treats a merged PR at the local head as already merged', async () => {
+      const { client, calls, logs } = harness({}, { view: { state: 'MERGED', isDraft: false, headRefOid: head() } });
+      expect(await client.markReadyAndMerge('i1', 12, GOOD_GATE)).toBe(true);
+      expect(calls.some((c) => c[1] === 'merge')).toBe(false);
+      expect(logs.some((l) => l.includes('already merged'))).toBe(true);
+    });
   });
 
   it('skips ready for a non-draft PR and does nothing for an already merged PR', async () => {

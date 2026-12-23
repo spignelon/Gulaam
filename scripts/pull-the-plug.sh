@@ -82,7 +82,11 @@ NPM1=$!
 deadline=$((SECONDS + TIMEOUT))
 while (( $(count_matches "$MARKER") <= BASELINE )); do
   if ! kill -0 "$NPM1" 2>/dev/null; then
-    die "the first run exited before the marker appeared (see $WORK/run1.out)"
+    RUN1_STATUS=0
+    wait "$NPM1" || RUN1_STATUS=$?
+    info "the first run exited with status $RUN1_STATUS before the marker; the last 20 lines of $WORK/run1.out:"
+    tail -n 20 "$WORK/run1.out" | sed 's/^/      /' || true
+    die "the first run exited before the marker appeared (full output: $WORK/run1.out)"
   fi
   if (( SECONDS >= deadline )); then
     kill -0 "$NPM1" 2>/dev/null && info "timed out; leaving the first run alone"
