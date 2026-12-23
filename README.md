@@ -5,58 +5,40 @@
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=spignelon_Gulaam&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=spignelon_Gulaam)
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=spignelon_Gulaam&metric=coverage)](https://sonarcloud.io/summary/new_code?id=spignelon_Gulaam)
 
-Gulaam is a night shift for your test suite: a crew of four [Omega](https://github.com/future-agi) agents that writes the missing tests while you sleep, proves with mutation testing that they can catch bugs, and merges only what SonarQube Cloud passes. In the morning it tells you what it did, including what went wrong.
+Four [Omega](https://github.com/future-agi) agents that write the missing tests while you sleep, prove with mutation testing that they catch bugs, and merge only what SonarQube Cloud passes.
 
 Built by **Team Malaai** for the [Night Shift hackathon](https://www.wemakedevs.org/hackathons/nightshift), with **Tirion**, **Omega** and **SonarQube Cloud**.
 
 ![Gulaam: the night shift for your test suite](docs/images/title.jpg)
 
-**Contents:** [Problem](#the-problem) · [Solution](#the-solution) · [Results](#one-real-night) · [Screenshots](#see-it-work) · [Hackathon checklist](#hackathon-checklist) · [Run it](#run-it) · [Limits](#what-went-wrong-and-what-it-does-not-do) · [Tools used](#tools-used)
+**Contents:** [Problem](#the-problem) · [Solution](#the-solution) · [Results](#one-real-night) · [Screenshots](#see-it-work) · [Checklist](#hackathon-checklist) · [Run it](#run-it) · [Limits](#limits) · [Tools](#tools-used)
 
 ## The problem
 
 > **Your tests pass. Your coverage is green. Your bug ships anyway.**
 
-### Maya's Friday
-
-*Maya is made up. The line of code, the deleted check and the passing tests are real.*
-
-Maya builds an app on [`@comfyorg/sdk`](https://github.com/Comfy-Org/comfy-typescript-sdk), Comfy-Org's TypeScript SDK for running [ComfyUI](https://github.com/Comfy-Org/ComfyUI) workflows. Her users watch a progress bar while their images render.
-
-On Friday afternoon, a small "cleanup" drops one type check in the SDK:
+Let's suppose Maya is a software engineer building an app on [`@comfyorg/sdk`](https://github.com/Comfy-Org/comfy-typescript-sdk), the TypeScript SDK for [ComfyUI](https://github.com/Comfy-Org/ComfyUI) (152,000+ stars). Her users watch a progress bar while their images render. One Friday, a small "cleanup" drops a type check in the SDK:
 
 ```diff
 - value: typeof data.value === "number" ? data.value : 0,
 + value: true ? data.value : 0,
 ```
 
-CI runs. **1,204 tests pass.** The SDK's coverage is **94.1%**, and this line is covered. She ships.
-
-Now any progress event without a numeric value hands her app something that is not a number, where it used to get `0`. No test noticed, because tests ran the line but **none checked what it did**.
+CI runs, **all 1,204 tests pass**, coverage reads **94.1%**, and she ships. Now a progress event without a number hands her app something that is not a number. The tests ran that line, but **none checked what it did**.
 
 ![The type check is deleted and all tests still pass](docs/images/broken-line-passes.jpg)
 
-Coverage was there. The test cases were too weak to catch the bug.
+This is not one unlucky line:
 
-### This is not one unlucky line
+- Coverage has only a **low to moderate** link to fault detection once suite size is controlled for (31,000 test suites: [Inozemtseva & Holmes, ICSE 2014](https://www.cs.ubc.ca/~rtholmes/papers/icse_2014_inozemtseva.pdf)).
+- Methods that tests run but never really check turned up in **every project studied** ([Vera-Pérez et al.](https://arxiv.org/abs/1807.05030)).
+- Coverage-style criteria "may be misleading even if they are satisfied" ([Fraser & Walkinshaw, 2015](https://doi.org/10.1002/stvr.1575)).
+- **77%** of 198 real production failures could be reproduced by a unit test ([Yuan et al., OSDI 2014](https://www.usenix.org/system/files/conference/osdi14/osdi14-paper-yuan.pdf)).
+- **73%** of 357 real faults were coupled to the artificial bugs that mutation testing plants ([Just et al., FSE 2014](https://homes.cs.washington.edu/~rjust/publ/mutants_real_faults_fse_2014.pdf)).
 
-| What researchers found | Source |
-|---|---|
-| Across **31,000 test suites** on programs of up to 724,000 lines, coverage had only a **low to moderate** correlation with fault detection once suite size was controlled for. It "should not be used as a quality target". | [Inozemtseva & Holmes, ICSE 2014](https://www.cs.ubc.ca/~rtholmes/papers/icse_2014_inozemtseva.pdf) |
-| **Pseudo-tested methods**, which tests run but never really check, existed in **every project studied** (28,000+ methods analysed). | [Vera-Pérez et al., Empirical Software Engineering](https://arxiv.org/abs/1807.05030) |
-| Coverage-style criteria "can be impractical and may be misleading even if they are satisfied". | [Fraser & Walkinshaw, STVR 2015](https://doi.org/10.1002/stvr.1575) |
-| In 198 real production failures of distributed systems, **77% could be reproduced by a unit test**. In **58%** of the catastrophic ones, simple testing of error-handling code could easily have found the fault. | [Yuan et al., OSDI 2014](https://www.usenix.org/system/files/conference/osdi14/osdi14-paper-yuan.pdf) |
-| **Mutation testing** (break the code on purpose, see if a test fails) tracks real fault detection independently of coverage. **73%** of 357 real faults were coupled to such artificial bugs. | [Just et al., FSE 2014](https://homes.cs.washington.edu/~rjust/publ/mutants_real_faults_fse_2014.pdf) |
+As Dijkstra put it, testing can be used "to show the presence of bugs but never to show their absence" ([EWD303](https://www.cs.utexas.edu/~EWD/transcriptions/EWD03xx/EWD303.html)). What a team *can* do is make its tests much harder to fool.
 
-No test suite can prove code is bug-free. As Dijkstra put it, testing can be used "to show the presence of bugs but never to show their absence" ([EWD303](https://www.cs.utexas.edu/~EWD/transcriptions/EWD03xx/EWD303.html)). What a team *can* do is make its tests much harder to fool.
-
-### The chore nobody does
-
-The Night Shift brief: **pick a boring developer chore, and build AI agents that do it overnight without you.**
-
-Our chore is strengthening tests: finding the code they do not really check, writing better ones, and proving they are better. It is slow, dull work that loses to every feature deadline. An agent doing it unwatched must also be safe: no unverified merges, no repeated work after a crash, no flattering report.
-
-With the tests Gulaam wrote that night, Maya's broken line now makes **3 tests fail**. (The PR with these tests was [merged by hand the next morning](docs/NIGHT_RESULTS.md).)
+That is our chore for the Night Shift brief: strengthening weak tests overnight, with nobody watching. With the tests Gulaam wrote, the same broken line makes **3 tests fail** ([that PR was merged by hand the next morning](docs/NIGHT_RESULTS.md)).
 
 ![The same change now makes three tests fail](docs/images/broken-line-caught.jpg)
 
@@ -81,17 +63,11 @@ flowchart LR
 
 Every file ends as `MERGED`, `REFUSED` or `QUARANTINED` (or `DEFERRED` / `LOCAL_ONLY`, explained in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
 
-**Why you could leave it running**
-
-- **Nothing merges without SonarQube.** The merge call itself throws unless the gate is OK with zero new issues.
-- **It survives `kill -9`.** Omega checkpoints each file, and a journal of side effects makes commits, pushes, PRs and merges happen once.
-- **It cannot write upstream.** It refuses to start if the target repo is the upstream one.
-- **No model decides what runs.** Git, Stryker, the scanner and the merge are deterministic tool steps. Models only write tests (Tirion) and, optionally, the PR description.
-- **It is honest in the morning.** Refusals, quarantines, surviving mutants and restarts are listed plainly.
+**Safe to leave running:** nothing merges without SonarQube; it survives `kill -9` without repeating commits, PRs or merges; it refuses to write to the upstream repo; and no model decides what runs, since git, Stryker, the scanner and the merge are deterministic steps.
 
 ## One real night
 
-Target: [`PushpenderIndia/gulaam-target`](https://github.com/PushpenderIndia/gulaam-target), our fork of [`Comfy-Org/comfy-typescript-sdk`](https://github.com/Comfy-Org/comfy-typescript-sdk) (npm name `@comfyorg/sdk`; 16 GitHub stars on 2026-12-23). It is the TypeScript client for [ComfyUI](https://github.com/Comfy-Org/ComfyUI) (152,000+ stars). Shift: 2026-12-22 20:04 to 2026-12-23 02:34 IST.
+Target: [`PushpenderIndia/gulaam-target`](https://github.com/PushpenderIndia/gulaam-target), our fork of [`Comfy-Org/comfy-typescript-sdk`](https://github.com/Comfy-Org/comfy-typescript-sdk) (16 GitHub stars on 2026-12-23). Shift: 2026-12-22 20:04 to 2026-12-23 02:34 IST.
 
 | Measure | Result |
 |---|---|
@@ -109,27 +85,16 @@ The generated Morning Report says 11 merged out of 13 files, because it also cou
 
 ## See it work
 
-Screenshots from our demo video.
-
-**Tirion building Gulaam**
-
-![A headless Tirion session editing Gulaam's source and running tests](docs/images/tirion-building.jpg)
-
-**Pull the plug:** `kill -9` during mutation testing, then the same command resumes from the Omega checkpoint without calling Tirion again.
-
-![The restarted run resuming from its Omega checkpoint](docs/images/pull-the-plug-resume.jpg)
-
-**The night, from the committed log**
-
-![Merged, quarantined and refused lines from the overnight log](docs/images/night-log.jpg)
-
-**Our own PRs go through SonarQube too**
-
-![A Gulaam pull request with a passing SonarQube Cloud quality gate](docs/images/sonar-on-our-prs.jpg)
-
-**The Morning Report**
-
-![The Morning Report with shift totals and the correction](docs/images/morning-report.jpg)
+<table>
+<tr>
+<td width="50%"><b>Tirion building Gulaam</b><br><img src="docs/images/tirion-building.jpg" alt="A headless Tirion session editing source and running tests"></td>
+<td width="50%"><b>Resume after kill -9</b><br><img src="docs/images/pull-the-plug-resume.jpg" alt="The restarted run resuming from its Omega checkpoint"></td>
+</tr>
+<tr>
+<td width="50%"><b>Our PRs pass SonarQube too</b><br><img src="docs/images/sonar-on-our-prs.jpg" alt="A pull request with a passing quality gate"></td>
+<td width="50%"><b>The Morning Report</b><br><img src="docs/images/morning-report.jpg" alt="The Morning Report with shift totals and the correction"></td>
+</tr>
+</table>
 
 ## Hackathon checklist
 
@@ -158,10 +123,8 @@ bash scripts/pull-the-plug.sh --fresh
 
 It runs the real pipeline on `fixtures/demo-target`, kills it with `kill -9` mid-file, restarts it, and prints PASS or FAIL for: the resume happened, no finished step ran again, every side effect appears once, and no child process was left behind.
 
-- **Do not create a `.env` for this.** `.env.example` holds a placeholder OpenRouter key and the budget check would refuse to start. If you already have one, prefix the command with `QUOTA_SOURCE=unlimited`.
-- Pick a model with `TIRION_PROVIDER_PROFILE` (names as in `tirion providers list`) and `TIRION_BASE_MODEL`.
-- It took about 5 minutes with `claude-sonnet-5-5`. For a slower model raise `PULL_THE_PLUG_TIMEOUT` (seconds per phase, default 1200).
-- By hand: `npm run demo`, `kill -9` the node process while a file is in progress, run `npm run demo` again, and read `runs/demo/night-shift.log`.
+- **Do not create a `.env` for this.** The example file's placeholder key makes the budget check refuse to start. If you have one, prefix the command with `QUOTA_SOURCE=unlimited`.
+- Pick a model with `TIRION_PROVIDER_PROFILE` and `TIRION_BASE_MODEL`. A run took about 5 minutes with `claude-sonnet-5-5`; for slower models raise `PULL_THE_PLUG_TIMEOUT` (default 1200 seconds).
 
 ### Run a real shift
 
@@ -176,30 +139,17 @@ npm run start               # the overnight shift (6.5 hours by default)
 npm run report              # rebuild the Morning Report from saved state
 ```
 
-| Setting | Meaning |
-|---|---|
-| `TARGET_REPO_PATH`, `TARGET_GITHUB_REPO` | The local clone of your fork, and its `owner/name` |
-| `SONAR_TARGET_PROJECT_KEY`, `SONAR_TARGET_ORG` | The fork's SonarQube Cloud project |
-| `RUN_MODE` | `real` (default), or `local`: no push, PR, scan or merge |
-| `SHIFT_DURATION_HOURS`, `CYCLE_INTERVAL_MINUTES` | Shift pacing (also `--hours`, `--cycle-minutes`) |
-| `MIN_MUTATION_SCORE` | Kill-rate a file must reach (default 70) |
-| `QUOTA_SOURCE` | `openrouter-key` (live quota), `static` or `unlimited` |
+Set the fork clone, its `owner/name` and its SonarQube project in `.env`; every setting is documented in [`.env.example`](.env.example). `RUN_MODE=local` skips push, PR, scan and merge. Output goes to `runs/`: the night log, a shift manifest and the Morning Report.
 
-All settings are documented in [`.env.example`](.env.example).
+## Limits
 
-You get `runs/night-shift.log` (timestamped events and heartbeats), `runs/shift-manifest.json`, and `runs/morning-report.html` and `.md`.
+- The one refusal was a scanner crash, not a failed gate; we did not capture its error text.
+- The one quarantine was probably good work thrown away: 78 of 78 tests passed, but Tirion ended `incomplete`.
+- No file fell below the 70% bar, so the retry with surviving mutants never ran that night.
+- The bar is a floor, not proof: the [before and after counts](docs/BASELINE.md) are the real measure.
+- It adds tests only, and does not fix Sonar issues in source files.
 
-## What went wrong, and what it does not do
-
-- **The one refusal** was a SonarScanner crash, not a failed gate. We did not capture its error text. That PR was re-scanned and merged by hand the next morning.
-- **The one quarantine** was probably good work thrown away: Tirion reported 78 of 78 tests passing but ended `incomplete`.
-- **The retry with surviving mutants never ran that night**, because no file fell below 70%.
-- **The 70% bar is a floor, not proof** that the new tests helped: every measured file cleared it beforehand. [The before and after counts](docs/BASELINE.md) are the real measure.
-- **It adds tests only.** It does not fix Sonar issues in source files.
-- **A load-sensitive test got merged** and later deferred another file by one cycle.
-- **Some model-written PR descriptions claimed results they could not know.** Such text is now rejected ([#26](https://github.com/spignelon/Gulaam/pull/26)).
-
-Details: [docs/NIGHT_RESULTS.md](docs/NIGHT_RESULTS.md).
+More, including a flaky test that got merged: [docs/NIGHT_RESULTS.md](docs/NIGHT_RESULTS.md).
 
 ## Tools used
 
