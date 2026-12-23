@@ -15,6 +15,22 @@ Gulaam is an overnight agent crew built on Omega. It reads SonarQube Cloud cover
 - SonarQube Cloud: [Gulaam](https://sonarcloud.io/summary/new_code?id=spignelon_Gulaam) and [gulaam-target](https://sonarcloud.io/summary/new_code?id=spignelon_gulaam-target)
 - PRs the agents opened: [PushpenderIndia/gulaam-target pull requests](https://github.com/PushpenderIndia/gulaam-target/pulls?q=is%3Apr)
 - Sonar findings fixed by Tirion on our own PRs: [#4](https://github.com/spignelon/Gulaam/pull/4), [#5](https://github.com/spignelon/Gulaam/pull/5), [#6](https://github.com/spignelon/Gulaam/pull/6), [#8](https://github.com/spignelon/Gulaam/pull/8), [#15](https://github.com/spignelon/Gulaam/pull/15)
+- Before and after: [docs/BASELINE.md](docs/BASELINE.md): the ten files merged during the shift went from 2,572 to 2,834 killed mutants (+262)
+
+## Run pull-the-plug yourself
+
+- Needs Node >= 22.18 and `tirion` on PATH with any provider configured. No GitHub login, SonarQube token or OpenRouter key.
+
+```bash
+git clone https://github.com/spignelon/Gulaam && cd Gulaam
+npm ci
+bash scripts/pull-the-plug.sh --fresh
+```
+
+- **Do not create a `.env` for this.** `.env.example` selects the OpenRouter quota reader with a placeholder key, and the budget check then refuses to start. If you already have a `.env`, run `QUOTA_SOURCE=unlimited bash scripts/pull-the-plug.sh --fresh`.
+- To pick a provider or model, set `TIRION_PROVIDER_PROFILE` (names as in `tirion providers list`) and `TIRION_BASE_MODEL` in front of the command.
+- It took about 5 minutes with `claude-sonnet-5-5`. For a slow model raise `PULL_THE_PLUG_TIMEOUT` (seconds per phase, default 1200).
+- By hand: `npm run demo`, then `kill -9` the node process or press Ctrl-C while an item is running, then `npm run demo` again and read `runs/demo/night-shift.log`. After Ctrl-C the interrupted step is not recorded and runs again; finished steps are not repeated.
 
 ## What it does overnight
 
@@ -43,7 +59,7 @@ Each item ends as one of:
 
 ## Why it is different
 
-- **Mutation-proven tests, not coverage padding.** A test that never fails when the code is broken does not pass MutationJudge. The kill-rate is measured for the whole test suite after the new tests are added, not for the new tests alone.
+- **Mutation-tested, not coverage padding.** The whole suite must kill at least 70% of the file's mutants after the new tests are added. That is a floor, not proof that the new tests helped: every measured file already cleared it before Gulaam. See [docs/BASELINE.md](docs/BASELINE.md) for the measured difference.
 - **Nothing merges without SonarQube.** The merge call itself throws unless the gate is OK with zero new issues.
 - **Crash-safe and idempotent.** One Omega checkpoint thread per item, a durable Omega tool journal, and an append-only effects journal (`runs/effects.jsonl`) so commits, pushes, PRs, labels and merges each happen once.
 - **Honest Morning Report.** Refusals, quarantines, surviving mutants, restarts and deferrals are listed plainly. Logs and manifests are append-only or written by the harness, never edited.
@@ -79,6 +95,8 @@ npm run start:once          # one item end to end, then stop
 npm run start               # the overnight shift (SHIFT_DURATION_HOURS, default 6.5)
 npm run report              # regenerate runs/morning-report.{md,html} from saved state
 ```
+
+The demo and pull-the-plug need no `.env`; `cp .env.example .env` is for real mode.
 
 `--hours <n>` and `--cycle-minutes <n>` override `SHIFT_DURATION_HOURS` and `CYCLE_INTERVAL_MINUTES`. Settings are read from the environment and `.env` (see `.env.example`; real environment variables win).
 
@@ -119,7 +137,7 @@ Shift 2026-12-22 20:04 to 2026-12-23 02:34 IST:
 | Files worked | 12 |
 | PRs opened | 11 |
 | Merged | 10 (fork #2-#6, #8-#12) |
-| Refused | 1 (#7, `src/sdk/events.ts`) |
+| Refused | 1 (#7, `src/sdk/events.ts`; merged by hand the next morning, see below) |
 | Quarantined | 1 (`src/sdk/assets.ts`) |
 | Tirion calls | 13 |
 | Mean kill-rate | 89.67% over 11 scored files |
@@ -130,10 +148,15 @@ Shift 2026-12-22 20:04 to 2026-12-23 02:34 IST:
 ### What went wrong
 
 - The one refusal was a SonarScanner crash (exit code 1; its error text was not captured), not a Quality Gate rejection. Gulaam refuses when there is no verdict.
-- The one quarantine was a Tirion run that ended `incomplete`; those tests were never mutation-tested. No file fell below the 70% bar, so the retry with surviving mutants was not exercised that night. The only retry followed two failing tests in the Vitest run.
-- Gulaam merged a load-sensitive test (fork PR #6, a very long run of trailing slashes). 27 minutes later it timed out at 5 s in Stryker's initial test run and deferred `src/sdk/events.ts` to the next cycle, which resumed from the checkpoint without calling Tirion again for that work.
+- The one quarantine was a Tirion run that ended `incomplete`; those tests were never mutation-tested. Tirion's saved result for `src/sdk/assets.ts` reports 78 of 78 tests passing, but the run ended `incomplete`, so Gulaam discarded the tests. That was probably wasted good work. No file fell below the 70% bar, so the retry with surviving mutants was not exercised that night. The only retry followed two failing tests in the Vitest run. Those two tests were in `src/sdk/jobs.test.ts`, not in the file being worked on; Gulaam does not re-run Vitest to rule out a flaky test.
+- Gulaam merged a load-sensitive test (fork PR #6, a very long run of trailing slashes). 27 minutes later it timed out at 5 s in Stryker's initial test run and deferred `src/sdk/events.ts` to the next cycle. The next cycle started the item's workflow again from the beginning, and the effects journal kept the finished Tirion rounds and commits from being repeated.
 - Fork PR #6's model-written description says a targeted issue was resolved. It was not: `typescript:S8786` in `src/sdk/client.ts` is still open.
+- The model-written descriptions of fork PRs #1, #2, #9 and #10 state a SonarQube result (for example "gate approved") although they were written before the scan ran. All four passed the gate afterwards. Since [#26](https://github.com/spignelon/Gulaam/pull/26) such text is rejected and replaced by the template.
 - The shift's PRs change tests only, so Stryker is the real quality check and the Sonar gate is the merge lock.
+
+### After the shift
+
+On 2026-12-23 fork PR #7 was re-scanned by hand on the same commit (gate OK, 0 new issues) and merged by hand, with a comment on the PR. It is not counted in the shift's results. [PR #26](https://github.com/spignelon/Gulaam/pull/26) fixed four defects found in review: Ctrl-C lost the file being worked on, an old remote branch could be merged unverified, PR descriptions could claim Sonar results, and the demo needed an OpenRouter key.
 
 ## How it was built
 
