@@ -15,17 +15,48 @@ Built by **Team Malaai** for the [Night Shift hackathon](https://www.wemakedevs.
 
 ## The problem
 
-The Night Shift brief: **pick a boring developer chore, and build AI agents that do it overnight without you.**
+> **Your tests pass. Your coverage is green. Your bug ships anyway.**
 
-Our chore is writing the tests nobody gets round to. It is slow and dull, and the usual yardstick, coverage, is easy to satisfy: a line counts as covered when a test runs it, even if no test would notice it being wrong.
+### Maya's Friday
 
-We checked this on a real SDK with 1,204 tests. One line in `src/sdk/events.ts` was covered. We deleted its type check, ran the whole suite, and every test still passed.
+*Maya is made up. The line of code, the deleted check and the passing tests are real.*
+
+Maya builds an app on [`@comfyorg/sdk`](https://github.com/Comfy-Org/comfy-typescript-sdk), Comfy-Org's TypeScript SDK for running [ComfyUI](https://github.com/Comfy-Org/ComfyUI) workflows. Her users watch a progress bar while their images render.
+
+On Friday afternoon, a small "cleanup" drops one type check in the SDK:
+
+```diff
+- value: typeof data.value === "number" ? data.value : 0,
++ value: true ? data.value : 0,
+```
+
+CI runs. **1,204 tests pass.** The SDK's coverage is **94.1%**, and this line is covered. She ships.
+
+Now any progress event without a numeric value hands her app something that is not a number, where it used to get `0`. No test noticed, because tests ran the line but **none checked what it did**.
 
 ![The type check is deleted and all tests still pass](docs/images/broken-line-passes.jpg)
 
-So an agent that only chases coverage can produce a green number and protect nothing. It also has to be safe to leave alone: no unverified merges, no repeated work after a crash, no flattering report.
+Coverage was there. The test cases were too weak to catch the bug.
 
-With the tests Gulaam wrote that night, the same broken line now makes 3 tests fail. (The PR with these tests was [merged by hand the next morning](docs/NIGHT_RESULTS.md).)
+### This is not one unlucky line
+
+| What researchers found | Source |
+|---|---|
+| Across **31,000 test suites** on programs of up to 724,000 lines, coverage had only a **low to moderate** correlation with fault detection once suite size was controlled for. It "should not be used as a quality target". | [Inozemtseva & Holmes, ICSE 2014](https://www.cs.ubc.ca/~rtholmes/papers/icse_2014_inozemtseva.pdf) |
+| **Pseudo-tested methods**, which tests run but never really check, existed in **every project studied** (28,000+ methods analysed). | [Vera-Pérez et al., Empirical Software Engineering](https://arxiv.org/abs/1807.05030) |
+| Coverage-style criteria "can be impractical and may be misleading even if they are satisfied". | [Fraser & Walkinshaw, STVR 2015](https://doi.org/10.1002/stvr.1575) |
+| In 198 real production failures of distributed systems, **77% could be reproduced by a unit test**. In **58%** of the catastrophic ones, simple testing of error-handling code could easily have found the fault. | [Yuan et al., OSDI 2014](https://www.usenix.org/system/files/conference/osdi14/osdi14-paper-yuan.pdf) |
+| **Mutation testing** (break the code on purpose, see if a test fails) tracks real fault detection independently of coverage. **73%** of 357 real faults were coupled to such artificial bugs. | [Just et al., FSE 2014](https://homes.cs.washington.edu/~rjust/publ/mutants_real_faults_fse_2014.pdf) |
+
+No test suite can prove code is bug-free. As Dijkstra put it, testing can be used "to show the presence of bugs but never to show their absence" ([EWD303](https://www.cs.utexas.edu/~EWD/transcriptions/EWD03xx/EWD303.html)). What a team *can* do is make its tests much harder to fool.
+
+### The chore nobody does
+
+The Night Shift brief: **pick a boring developer chore, and build AI agents that do it overnight without you.**
+
+Our chore is strengthening tests: finding the code they do not really check, writing better ones, and proving they are better. It is slow, dull work that loses to every feature deadline. An agent doing it unwatched must also be safe: no unverified merges, no repeated work after a crash, no flattering report.
+
+With the tests Gulaam wrote that night, Maya's broken line now makes **3 tests fail**. (The PR with these tests was [merged by hand the next morning](docs/NIGHT_RESULTS.md).)
 
 ![The same change now makes three tests fail](docs/images/broken-line-caught.jpg)
 
@@ -60,7 +91,7 @@ Every file ends as `MERGED`, `REFUSED` or `QUARANTINED` (or `DEFERRED` / `LOCAL_
 
 ## One real night
 
-Target: [`PushpenderIndia/gulaam-target`](https://github.com/PushpenderIndia/gulaam-target), our fork of [`Comfy-Org/comfy-typescript-sdk`](https://github.com/Comfy-Org/comfy-typescript-sdk). Shift: 2026-12-22 20:04 to 2026-12-23 02:34 IST.
+Target: [`PushpenderIndia/gulaam-target`](https://github.com/PushpenderIndia/gulaam-target), our fork of [`Comfy-Org/comfy-typescript-sdk`](https://github.com/Comfy-Org/comfy-typescript-sdk) (npm name `@comfyorg/sdk`; 16 GitHub stars on 2026-12-23). It is the TypeScript client for [ComfyUI](https://github.com/Comfy-Org/ComfyUI) (152,000+ stars). Shift: 2026-12-22 20:04 to 2026-12-23 02:34 IST.
 
 | Measure | Result |
 |---|---|
