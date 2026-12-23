@@ -28,13 +28,15 @@ CI runs, **all 1,204 tests pass**, coverage reads **94.1%**, and she ships. Now 
 
 ![The type check is deleted and all tests still pass](docs/images/broken-line-passes.jpg)
 
-This is not one unlucky line:
+### It is not just this one line
 
-- Coverage has only a **low to moderate** link to fault detection once suite size is controlled for (31,000 test suites: [Inozemtseva & Holmes, ICSE 2014](https://www.cs.ubc.ca/~rtholmes/papers/icse_2014_inozemtseva.pdf)).
-- Methods that tests run but never really check turned up in **every project studied** ([Vera-Pérez et al.](https://arxiv.org/abs/1807.05030)).
-- Coverage-style criteria "may be misleading even if they are satisfied" ([Fraser & Walkinshaw, 2015](https://doi.org/10.1002/stvr.1575)).
-- **77%** of 198 real production failures could be reproduced by a unit test ([Yuan et al., OSDI 2014](https://www.usenix.org/system/files/conference/osdi14/osdi14-paper-yuan.pdf)).
-- **73%** of 357 real faults were coupled to the artificial bugs that mutation testing plants ([Just et al., FSE 2014](https://homes.cs.washington.edu/~rjust/publ/mutants_real_faults_fse_2014.pdf)).
+Two words first. **Coverage** is how much of the code your tests *run*. It does not tell you whether they would *notice* if that code were wrong.
+
+- As per a [study by University of Waterloo researchers](https://www.cs.ubc.ca/~rtholmes/papers/icse_2014_inozemtseva.pdf) (2014), **high coverage does not mean good tests**. Across `31,000` test suites, the link between coverage and catching bugs was only `low to moderate` once the number of tests was taken into account.
+- As per a [study of `21` open-source projects](https://arxiv.org/abs/1807.05030), about `9%` of the methods analysed (from `1%` to `46%`, depending on the project) could have their **code removed and no test would fail**.
+- As per [researchers Fraser and Walkinshaw](https://doi.org/10.1002/stvr.1575) (2015), tests can meet the usual coverage targets and `still be misleading`.
+- As per a [University of Toronto study](https://www.usenix.org/system/files/conference/osdi14/osdi14-paper-yuan.pdf) (2014), `77%` of `198` real system failures **could have been reproduced by a simple unit test**.
+- As per a [University of Washington led study](https://homes.cs.washington.edu/~rjust/publ/mutants_real_faults_fse_2014.pdf) (2014), `73%` of `357` real bugs were linked to the small fake bugs that **mutation testing** plants. So breaking code on purpose is a good exam for tests.
 
 As Dijkstra put it, testing can be used "to show the presence of bugs but never to show their absence" ([EWD303](https://www.cs.utexas.edu/~EWD/transcriptions/EWD03xx/EWD303.html)). What a team *can* do is make its tests much harder to fool.
 
@@ -44,7 +46,14 @@ That is our chore for the Night Shift brief: strengthening weak tests overnight,
 
 ## The solution
 
-Four Omega agents, one crash-safe workflow per file.
+Gulaam works the night shift on your tests. In simple words:
+
+1. **Find** the file whose tests are weakest.
+2. **Write** better tests for it, using Tirion.
+3. **Check** them by breaking the code on purpose (mutation testing). If the tests don't notice, they are not good enough.
+4. **Merge** them only if SonarQube Cloud approves.
+
+Each step is done by one Omega agent, one file at a time.
 
 ```mermaid
 flowchart LR
